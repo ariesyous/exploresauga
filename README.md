@@ -1,1 +1,61 @@
-Coming soon
+# ExploreSauga
+
+[Play ExploreSauga](https://ariesyous.github.io/exploresauga/)
+
+Explore a two-kilometre square of Mississauga City Centre in a free Babylon.js game. Start in Celebration Square and follow the stars to discover the Civic Centre, Living Arts Centre, Square One, Kariya Park and Absolute World.
+
+The game runs in a WebGL 2 browser on a phone or computer. There's no account, paid API or multiplayer server. Landmark cards and settings are saved in this browser when local storage is available.
+
+## Controls
+
+| Action | Keyboard and mouse | Touch |
+| --- | --- | --- |
+| Move | WASD or arrow keys | Left joystick |
+| Look around | Drag, or turn with Q and E | Drag the scene |
+| Walk, bike, scooter | 1, 2, 3 | Tap a travel mode |
+| Map and destination selection | M | Tap the minimap |
+| Discovered cards | L | Tap the star counter |
+| Return to Celebration Square | R | Tap the reset arrow |
+| How to play | H | Tap the question mark |
+
+Follow the distance marker to get within range of each star. The dotted line shows the direction to the destination. Find a way around buildings and water. You can select any destination on the city map and change travel modes at any time. The gear menu offers lighter graphics, ambient motion controls and camera sensitivity.
+
+## Develop and test
+
+Use Node.js 24 and npm. The map is included.
+
+```sh
+npm ci
+npm run dev
+```
+
+Check the map, collision and movement logic, then type-check and build the static site.
+
+```sh
+npm test
+npm run build
+npm run preview
+```
+
+Playwright tests serve the production build at the GitHub Pages subpath. Install the browsers once for your environment.
+
+```sh
+npx playwright install --with-deps chromium firefox webkit
+npm run test:browser
+```
+
+To use an installed Chromium executable on Linux, run `CHROMIUM_PATH=/usr/bin/chromium npm run test:browser -- --project=chromium`. WebKit and touch emulation provide useful checks alongside real-device testing.
+
+## Publish
+
+In GitHub Pages settings, use **GitHub Actions** as the source. The Pages workflow tests pull requests and deploys the contents of `dist/` after a successful build and Chromium tests on `main`. You can also run it manually on `main`. The cross-browser workflow checks Firefox and WebKit on pull requests and on demand.
+
+All runtime assets use relative URLs and ship with the game. No secrets or map downloads are required for a regular build. Use a web server to serve the files, since the app fetches the map with HTTP.
+
+## Geography and assets
+
+[Map data](public/city.json) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licensed under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The derived database includes the source timestamp, bounding box, coordinate origin, grid rotation and playable limits. It is distributed separately from the game code. [Third-party notices](public/credits.txt) cover the renderer, triangulation library and fonts.
+
+The importer projects longitude and latitude to local metres, rotates the city grid around Celebration Square and rounds to decimetres. One world unit represents one metre. The street layout and footprints are based on the extract. Heights and widths use recorded values with estimates where needed. The pavement, flat terrain, architecture, characters, planting and traffic are stylized for exploration. This game is unsuitable for real-world navigation.
+
+To update the map, run the **Refresh the City Centre map** workflow and review the resulting `city-centre` artifact, or run `npm run map` locally with curl and Overpass access. For a previously downloaded Overpass JSON response, run `npm run map -- path/to/response.json`. The update is deliberately separate from deployment. Check the resulting map, run the tests and commit the reviewed snapshot. Changes to OSM object IDs or plaza geometry may require updates to the landmark models and approach points.

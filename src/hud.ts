@@ -1,0 +1,308 @@
+import { Atlas, overviewOffsets } from './map.ts'
+import { icon, type Icon } from './icons.ts'
+import { Controls } from './input.ts'
+import { landmarks, modes, loadProgress, storageKey, clamp, type Player, type World } from './world.ts'
+import type { View } from './render.ts'
+
+const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector<T>(q)!
+export const initIcons = () =>
+  document
+    .querySelectorAll<HTMLElement>('i[data-icon]')
+    .forEach((i) => (i.innerHTML = icon(i.dataset.icon as Icon)))
+const distance = (p: Player, i: number) => Math.hypot(p.x - landmarks[i].x, p.z - landmarks[i].z)
+const meters = (d: number) => (d >= 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m')
+function saved(key: string) {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+function save(key: string, v: string) {
+  try {
+    localStorage.setItem(key, v)
+    return true
+  } catch {
+    return false
+  }
+}
+const settingsKey = 'exploresauga.preferences'
+export class HUD {
+  panel = $<HTMLDialogElement>('#panel')
+  content = $('#content')
+  found = loadProgress(saved(storageKey))
+  player: Player
+  world: World
+  view: View
+  input: Controls
+  atlas: Atlas
+  tracking = -1
+  timer = 0
+  motion = !matchMedia('(prefers-reduced-motion:reduce)').matches
+  lastMap = 0
+  marker = $('#marker')
+  edge = $('#edgeMarker')
+  mini = $<HTMLCanvasElement>('#mini')
+  lock = false
+  constructor(player: Player, world: World, view: View, canvas: HTMLCanvasElement) {
+    this.view = view
+    this.world = world
+    this.player = player
+    this.input = new Controls(canvas, player, (k) => this.key(k))
+    this.atlas = new Atlas(world.city, player, this.found)
+    try {
+      const prefs = JSON.parse(saved(settingsKey) || '{}')
+      if (typeof prefs.reduced === 'boolean') view.reduced = prefs.reduced
+      if (typeof prefs.motion === 'boolean') this.motion = prefs.motion
+      if (typeof prefs.look === 'number') this.input.sensitivity = clamp(prefs.look, 0.5, 2)
+    } catch {
+      /* Use platform defaults if unavailable. */
+    }
+    document.documentElement.dataset.motion = this.motion ? 'on' : 'off'
+    view.resize()
+    this.next()
+    $('#modes').innerHTML = modes
+      .map(
+        (m, i) =>
+          `<button title="${m} (${i + 1})" aria-label="${m}" aria-pressed="false"><i>${icon(m)}</i>${m}<kbd>${i + 1}</kbd></button>`,
+      )
+      .join('')
+    document
+      .querySelectorAll<HTMLButtonElement>('#modes button')
+      .forEach((b, i) => (b.onclick = () => this.mode(i)))
+    this.mode(0)
+    $('#count').innerText = String(this.found.size)
+    $('#home').onclick = () => this.reset()
+    $('#location').onclick = $('#map').onclick = () => this.places(true)
+    $('#collection').onclick = () => this.places(false)
+    $('#settings').onclick = () => this.settings()
+    $('#guide').onclick = $('#hints').onclick = () => this.help()
+    $('#close').onclick = () => this.panel.close()
+    this.panel.onclick = (e) => {
+      if (e.target === this.panel) {
+        const r = this.panel.getBoundingClientRect()
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+          this.panel.close()
+      }
+    }
+    this.panel.onclose = () => {
+      canvas.focus({ preventScroll: true })
+      this.input.clear()
+    }
+    this.update()
+  }
+  key(key: string) {
+    if (['Digit1', 'Digit2', 'Digit3'].includes(key)) this.mode(+key.at(-1)! - 1)
+    if (key === 'KeyM') this.places(true)
+    if (key === 'KeyL') this.places(false)
+    if (key === 'KeyR') this.reset()
+    if (key === 'KeyH' || key === 'Slash') this.help()
+    if (key === 'Escape') this.settings()
+  }
+  mode(i: number) {
+    this.player.mode = i
+    this.player.speed = 0
+    document.querySelectorAll('#modes button').forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)))
+  }
+  reset() {
+    this.player.reset()
+    this.input.clear()
+    this.notice('Back at Celebration Square')
+    this.panel.close()
+    this.lastMap = 0
+  }
+  open(page: string, title: string, html: string) {
+    this.input.clear()
+    this.panel.dataset.page = page
+    $('#title').textContent = title
+    this.content.innerHTML = html
+    if (!this.panel.open) this.panel.showModal()
+    this.panel.scrollTop = 0
+  }
+  notice(msg: string, click?: () => void) {
+    const el = $('#notice')
+    el.innerHTML = msg
+    el.hidden = false
+    window.clearTimeout(this.timer)
+    el.onclick = () => {
+      el.hidden = true
+      click?.()
+    }
+    this.timer = window.setTimeout(() => (el.hidden = true), click ? 6400 : 2300)
+  }
+  help() {
+    const mobile = this.view.mobile
+    const rows = [
+      ['Move', mobile ? 'Left joystick' : 'W A S D or arrows'],
+      ['Look around', mobile ? 'Drag the scene' : 'Drag or Q / E'],
+      ['Switch ride', mobile ? 'Tap a travel mode' : '1 · 2 · 3'],
+      ['Open map', mobile ? 'Tap the map' : 'M'],
+      ['Landmarks', mobile ? 'Tap the star' : 'L'],
+      ['Reset position', mobile ? 'Tap the reset arrow' : 'R'],
+    ]
+    this.open(
+      'guide',
+      'How to play',
+      `
+      <p>Explore Mississauga City Centre at your own pace. Get close to the gold stars to collect six landmark cards.</p>
+      ${rows.map(([a, b]) => `<div class="control">${a}<strong>${b}</strong></div>`).join('')}
+      <p>Choose a landmark on the map to follow its star. Distances are straight-line estimates. Go around buildings and ponds.</p>
+      <button class="primary rim">Explore Sauga <i>${icon('arrow')}</i></button>`,
+    )
+    $('#content .primary').onclick = () => this.panel.close()
+  }
+  settings() {
+    this.open(
+      'settings',
+      'Settings',
+      `
+      <label class="control">Lighter graphics<input id="lite" type="checkbox" ${this.view.reduced ? 'checked' : ''}></label>
+      <label class="control">Ambient motion<input id="animate" type="checkbox" ${this.motion ? 'checked' : ''}></label>
+      <label class="control">Look sensitivity<input id="look" type="range" min=".5" max="2" step=".1" value="${this.input.sensitivity}"></label>
+      <button class="rim primary" id="reset"><i>${icon('reset')}</i>Back to Celebration Square</button>
+      <small>Landmark cards are saved in this browser. Resetting your position keeps your discoveries.</small>
+      <small>Street and building data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a> · <a href="./city.json" download>Map data</a> · <a href="./credits.txt" target="_blank" rel="noopener">Credits</a>. This is a stylized game world. Use a navigation app for real trips.</small>`,
+    )
+    $('#reset').onclick = () => this.reset()
+    this.content.querySelectorAll('input').forEach(
+      (el) =>
+        (el.oninput = () => {
+          this.view.reduced = $<HTMLInputElement>('#lite').checked
+          this.motion = $<HTMLInputElement>('#animate').checked
+          this.input.sensitivity = Number($<HTMLInputElement>('#look').value)
+          document.documentElement.dataset.motion = this.motion ? 'on' : 'off'
+          this.view.quality = 1
+          this.view.resize()
+          save(
+            settingsKey,
+            JSON.stringify({ reduced: this.view.reduced, motion: this.motion, look: this.input.sensitivity }),
+          )
+        }),
+    )
+  }
+  places(map: boolean, selected = -1) {
+    const buttons = landmarks
+      .map((l, i) => {
+        const done = this.found.has(l.id)
+        const status = done ? 'Discovered' : this.tracking === i ? 'Tracking' : ''
+        return `<button class="place" data-selected="${i === selected || (selected === -1 && i === this.tracking)}">
+        <span class="medal" style="background:${done ? l.color : '#fff9ea'}">${map ? i + 1 : icon(done ? 'check' : 'star')}</span>
+        <span>${l.name}<em>${status ? status + ' · ' : ''}${meters(distance(this.player, i))}</em></span></button>`
+      })
+      .join('')
+    const l = landmarks[selected]
+    const known = l && this.found.has(l.id)
+    const card = l
+      ? `<div class="fact"><h3>${l.name}</h3><p>${known ? l.fact : 'Visit the star at this landmark to unlock its card.'}</p>
+      <button id="track" class="primary rim"><i>${icon('compass')}</i>${this.tracking === selected ? 'Stop tracking' : 'Track landmark'}</button></div>`
+      : ''
+    this.open(
+      map ? 'map' : 'collection',
+      map ? 'City Centre map' : 'Landmarks · ' + this.found.size + ' / 6',
+      (map
+        ? '<div class="mapBody"><canvas width="950" height="950" id="atlas" aria-label="City Centre overview showing numbered landmarks"></canvas>'
+        : '') +
+        '<div class="places">' +
+        buttons +
+        '</div>' +
+        (map ? '</div>' : '') +
+        card +
+        (!l ? '<small>Choose a landmark to see its card or follow its star.</small>' : ''),
+    )
+    if (map) {
+      const canvas = $<HTMLCanvasElement>('#atlas')
+      this.atlas.draw(canvas, selected < 0 ? this.tracking : selected, true)
+      canvas.onclick = (e) => {
+        const rect = canvas.getBoundingClientRect()
+        const x = ((e.clientX - rect.left) / rect.width) * 2000 - 820,
+          z = 1100 - ((e.clientY - rect.top) / rect.height) * 2000
+        const index = landmarks.findIndex((p, i) => {
+          const [dx, dy] = overviewOffsets[i]
+          return Math.hypot((x - p.x) * 0.475 - dx, (z - p.z) * 0.475 + dy) < 33
+        })
+        if (index >= 0) this.places(true, index)
+      }
+    }
+    this.content
+      .querySelectorAll<HTMLButtonElement>('.place')
+      .forEach((el, i) => (el.onclick = () => this.places(map, i)))
+    if (l) {
+      $('#track').onclick = () => {
+        this.tracking = this.tracking === selected ? -1 : selected
+        this.lock = this.tracking >= 0
+        this.panel.close()
+        this.notice(this.tracking < 0 ? 'Tracking off' : 'Tracking ' + l.name)
+      }
+      $('#track').scrollIntoView({ block: 'nearest' })
+      $('#track').focus({ preventScroll: true })
+    }
+  }
+  next() {
+    let nearest = Infinity
+    this.tracking = -1
+    landmarks.forEach((l, i) => {
+      const d = distance(this.player, i)
+      if (!this.found.has(l.id) && d < nearest) {
+        nearest = d
+        this.tracking = i
+      }
+    })
+  }
+  discover() {
+    landmarks.forEach((l, i) => {
+      if (distance(this.player, i) > l.radius) return
+      if (!this.found.has(l.id)) {
+        this.found.add(l.id)
+        const stored = save(storageKey, JSON.stringify([...this.found]))
+        $('#count').innerText = String(this.found.size)
+        const title = this.found.size === landmarks.length ? 'All six discovered!' : l.name
+        this.notice(
+          `<i>${icon('star')}</i><span><b>${title}</b>${stored ? 'Landmark discovered · View card' : 'Found this session · Storage unavailable'}</span>`,
+          () => this.places(false, i),
+        )
+        if (!this.lock || this.tracking === i) {
+          this.lock = false
+          this.next()
+        }
+      } else if (this.tracking === i) {
+        this.tracking = -1
+        this.lock = false
+        this.notice('Arrived at ' + l.name)
+      }
+    })
+  }
+  update() {
+    const p = this.player
+    if (performance.now() - this.lastMap > 80 || !this.lastMap) {
+      this.discover()
+      this.atlas.draw(this.mini, this.tracking)
+      $('#location span').textContent = p.atEdge ? 'City Centre boundary' : this.world.street(p.x, p.z)
+      this.lastMap = performance.now()
+    }
+    const l = landmarks[this.tracking]
+    if (!l) {
+      this.marker.hidden = this.edge.hidden = true
+      return
+    }
+    const dx = l.x - p.x,
+      dz = l.z - p.z
+    const relative = Math.atan2(Math.sin(Math.atan2(dx, dz) - p.yaw), Math.cos(Math.atan2(dx, dz) - p.yaw))
+    const dist = distance(p, this.tracking)
+    const scale = (0.5 * innerHeight) / Math.tan(this.view.camera.fov / 2)
+    const depth = Math.cos(relative) * dist + this.view.distance
+    const x = innerWidth / 2 + (scale * dist * Math.sin(relative)) / depth
+    const visible = depth > 1 && x > 44 && x < innerWidth - 44 && Math.abs(relative) < Math.PI / 2
+    this.marker.hidden = !visible
+    this.edge.hidden = visible
+    if (visible) {
+      const y = innerHeight * 0.5 - scale * (Math.tan(p.pitch) + 2.55 / depth)
+      this.marker.style.left = x + 'px'
+      this.marker.style.top = clamp(y, innerHeight * 0.23, innerHeight * 0.53) + 'px'
+      this.marker.lastElementChild!.textContent = meters(dist)
+    } else {
+      this.edge.style.left = relative > 0 ? 'calc(100% - 43px)' : '43px'
+      this.edge.firstElementChild!.setAttribute('style', 'transform:rotate(' + (relative > 0 ? 0 : 180) + 'deg)')
+      this.edge.lastElementChild!.textContent = meters(dist)
+    }
+  }
+}

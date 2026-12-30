@@ -1,0 +1,19 @@
+ExploreSauga
+
+The City Centre dataset in city.json is adapted from OpenStreetMap.
+© OpenStreetMap contributors. Available under the Open Database License 1.0.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+https://ariesyous.github.io/exploresauga/city.json
+
+The snapshot includes the Overpass source timestamp and geographic extent.
+It contains projected, rounded coordinates, simplified tags and estimated
+widths and heights. The conversion script is in the GitHub repository.
+https://github.com/ariesyous/exploresauga
+
+Software and fonts distributed with this site
+
+Babylon.js · Apache 2.0 · licenses/Babylon.md
+Earcut · ISC · licenses/Earcut.txt
+Nunito · SIL Open Font License · licenses/Nunito.txt
+Lilita One · SIL Open Font License · licenses/Lilita-One.txt

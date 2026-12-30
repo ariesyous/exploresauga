@@ -1,0 +1,21 @@
+name: Refresh the City Centre map
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run map
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: city-centre
+          path: public/city.json
+          if-no-files-found: error

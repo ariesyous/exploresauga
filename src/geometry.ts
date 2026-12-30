@@ -1,0 +1,207 @@
+import { Mesh } from '@babylonjs/core/Meshes/mesh.js'
+import type { Scene } from '@babylonjs/core/scene.js'
+import type { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial.js'
+import earcut from 'earcut'
+import type { Point, Shape } from './world.ts'
+
+export type V = [number, number, number]
+export const tau = Math.PI * 2
+export const { sin, cos } = Math
+export const tint = (c: number, n: number) =>
+  (Math.min(255, Math.round((c >> 16) * n)) << 16) +
+  (Math.min(255, Math.round(((c >> 8) & 255) * n)) << 8) +
+  Math.min(255, Math.round((c & 255) * n))
+export const types = {
+  plain: 0,
+  paving: 1,
+  brick: 2,
+  office: 3,
+  condo: 4,
+  water: 5,
+  sky: 6,
+  cloud: 7,
+  lawn: 8,
+  road: 9,
+  glow: 10,
+  flag: 11,
+}
+export function offset([x, y, z]: V, [a, b, c]: V): V {
+  return [x + a, y + b, z + c]
+}
+export function yrot(x: number, y: number, z: number, angle: number): V {
+  return [x * cos(angle) + z * sin(angle), y, -x * sin(angle) + z * cos(angle)]
+}
+export function cross(a: V, b: V): V {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+}
+export function unit(v: V): V {
+  const n = Math.hypot(...v) || 1
+  return [v[0] / n, v[1] / n, v[2] / n]
+}
+
+// A batch has one vertex-colour draw call. The fourth colour channel chooses a surface finish.
+export class Batch {
+  positions: number[] = []
+  colors: number[] = []
+  indices: number[] = []
+  uv: number[] = []
+  private point(v: V, c: number, k: number, u = 0, t = 0) {
+    this.positions.push(...v)
+    this.colors.push((c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255, k)
+    this.uv.push(u, t)
+  }
+  tri(a: V, b: V, c: V, color: number, k = 0) {
+    const n = this.positions.length / 3
+    this.point(a, color, k)
+    this.point(b, color, k)
+    this.point(c, color, k)
+    this.indices.push(n, n + 1, n + 2)
+  }
+  quad(a: V, b: V, c: V, d: V, color: number, k = 0, w = 1, h = 1) {
+    const n = this.positions.length / 3
+    this.point(a, color, k, 0, 0)
+    this.point(b, color, k, w, 0)
+    this.point(c, color, k, w, h)
+    this.point(d, color, k, 0, h)
+    this.indices.push(n, n + 1, n + 2, n, n + 2, n + 3)
+  }
+  ground(x: number, z: number, w: number, d: number, y: number, color: number, k = 0, angle = 0) {
+    const v = (a: number, b: number): V => offset([x, y, z], yrot(w * a * 0.5, 0, d * b * 0.5, angle))
+    this.quad(v(-1, -1), v(1, -1), v(1, 1), v(-1, 1), color, k, w, d)
+  }
+  box(x: number, y: number, z: number, w: number, h: number, d: number, color: number, angle = 0, k = 0) {
+    const v = (a: number, b: number, e: number): V =>
+      offset([x, y, z], yrot((a * w) / 2, (b * h) / 2, (e * d) / 2, angle))
+    const a = v(-1, -1, -1),
+      b = v(1, -1, -1),
+      c = v(1, -1, 1),
+      e = v(-1, -1, 1)
+    const A = v(-1, 1, -1),
+      B = v(1, 1, -1),
+      C = v(1, 1, 1),
+      E = v(-1, 1, 1)
+    this.quad(a, b, B, A, color, k, w, h)
+    this.quad(b, c, C, B, color, k, d, h)
+    this.quad(c, e, E, C, color, k, w, h)
+    this.quad(e, a, A, E, color, k, d, h)
+    this.quad(A, B, C, E, color)
+    this.quad(a, b, c, e, color)
+  }
+  rod(a: V, b: V, r: number, color: number, n = 8, r2 = r, cap = true, k = 0) {
+    const dir = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]])
+    const s = unit(cross(dir, Math.abs(dir[2]) > 0.95 ? [1, 0, 0] : [0, 0, 1])),
+      t = cross(dir, s)
+    const point = (v: V, r: number, i: number): V => {
+      const u = cos((tau * i) / n) * r,
+        f = sin((tau * i) / n) * r
+      return [v[0] + s[0] * u + t[0] * f, v[1] + s[1] * u + t[1] * f, v[2] + s[2] * u + t[2] * f]
+    }
+    // Flat shading is computed from screen derivatives. Adjacent plain faces can share vertices.
+    if (k === 0) {
+      const first = this.positions.length / 3
+      for (let i = 0; i < n; i++) {
+        this.point(point(a, r, i), color, 0)
+        this.point(point(b, r2, i), color, 0)
+        const u = first + 2 * i,
+          v = first + 2 * ((i + 1) % n)
+        this.indices.push(u, v, v + 1, u, v + 1, u + 1)
+        if (cap && i > 0 && i < n - 1) this.indices.push(first, v, u, first + 1, u + 1, v + 1)
+      }
+      return
+    }
+    for (let i = 0; i < n; i++) {
+      const a0 = point(a, r, i),
+        a1 = point(a, r, i + 1),
+        b0 = point(b, r2, i),
+        b1 = point(b, r2, i + 1)
+      this.quad(a0, a1, b1, b0, color, k, (tau * r) / n, Math.abs(b[1] - a[1]))
+      if (cap) {
+        this.tri(a, a1, a0, color)
+        this.tri(b, b0, b1, color)
+      }
+    }
+  }
+  cylinder(x: number, y: number, z: number, r: number, h: number, color: number, n = 10, r2 = r, k = 0) {
+    this.rod([x, y, z], [x, y + h, z], r, color, n, r2, true, k)
+  }
+  // Stagger the latitude rings for faceted leaves, pebbles, and articulated character parts.
+  ball(x: number, y: number, z: number, a: number, b: number, d: number, color: number, n = 8, m = 5, k = 0) {
+    const start = this.positions.length / 3
+    for (let j = 0; j <= m; j++) {
+      const v = Math.PI * (j / m - 0.5)
+      for (let i = 0; i < n; i++) {
+        const u = (tau * (i + 0.5 * (j % 2))) / n
+        this.point([x + a * sin(u) * cos(v), y + b * sin(v), z + d * cos(u) * cos(v)], color, k)
+        if (j === m) continue
+        const l = start + j * n + i,
+          h = start + j * n + ((i + 1) % n)
+        if (j > 0) this.indices.push(l, h, j % 2 ? h + n : l + n)
+        if (j < m - 1) this.indices.push(j % 2 ? l : h, h + n, l + n)
+      }
+    }
+  }
+  // Extrude the real rings, including courtyards.
+  polygon({ p, holes = [] }: Shape, top: number, color: number, k = 0, base?: number, roof = color) {
+    const points: number[] = [],
+      indices: number[] = [],
+      first = this.positions.length / 3
+    for (const ring of [p, ...holes]) {
+      if (ring !== p) indices.push(points.length / 2)
+      for (const [x, z] of ring) {
+        points.push(x, z)
+        this.point([x, top, z], roof, base === undefined ? k : 0)
+      }
+    }
+    for (const i of earcut(points, indices)) this.indices.push(i + first)
+    if (base === undefined) return
+    for (const ring of [p, ...holes])
+      for (let i = 0; i < ring.length; i++) {
+        const [x, z] = ring[i],
+          [u, v] = ring[(i + 1) % ring.length]
+        this.quad(
+          [x, base, z],
+          [u, base, v],
+          [u, top, v],
+          [x, top, z],
+          color,
+          k,
+          Math.hypot(x - u, z - v),
+          top - base,
+        )
+      }
+  }
+  path(p: Point[], width: number, y: number, color: number, k = 0) {
+    // Share a pair of vertices at each joint. Limit the miter on sharp bends.
+    const points = p.filter(([x, z], i) => i === 0 || x !== p[i - 1][0] || z !== p[i - 1][1])
+    if (points.length < 2) return
+    const angle = (i: number) => Math.atan2(points[i + 1][0] - points[i][0], points[i + 1][1] - points[i][1])
+    let prev = angle(0)
+    for (let i = 0; i < points.length; i++) {
+      const [x, z] = points[i]
+      const next = i < points.length - 1 ? angle(i) : prev
+      const half = Math.atan2(sin(next - prev), cos(next - prev)) * 0.5
+      const r = (width * 0.5) / Math.max(0.5, cos(half))
+      const a = cos(prev + half) * r,
+        b = -sin(prev + half) * r,
+        idx = this.positions.length / 3
+      this.point([x + a, y, z + b], color, k)
+      this.point([x - a, y, z - b], color, k)
+      if (i) this.indices.push(idx - 2, idx - 1, idx, idx - 1, idx + 1, idx)
+      prev = next
+    }
+  }
+  mesh(name: string, scene: Scene, mat: ShaderMaterial) {
+    const mesh = new Mesh(name, scene)
+    mesh.setVerticesData('position', new Float32Array(this.positions), false, 3)
+    mesh.setVerticesData('color', new Float32Array(this.colors), false, 4)
+    mesh.setVerticesData('uv', new Float32Array(this.uv), false, 2)
+    mesh.setIndices(this.indices)
+    mesh.material = mat
+    mesh.isPickable = false
+    this.positions = []
+    this.indices = []
+    this.colors = []
+    this.uv = []
+    return mesh
+  }
+}
