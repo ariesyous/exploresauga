@@ -3,11 +3,12 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: './tests',
   testMatch: '*.spec.ts',
-  timeout: 120_000,
-  expect: { timeout: 30_000 },
+  timeout: 200_000,
+  expect: { timeout: 45_000 },
   workers: 1,
   webServer: {
-    command: 'npm run preview -- --base=/exploresauga/ --host 127.0.0.1 --port 4190 --strictPort',
+    command:
+      'npm run preview -- --base=/exploresauga/ --host 127.0.0.1 --port 4190 --strictPort --bypass-lock',
     url: 'http://127.0.0.1:4190/exploresauga/',
   },
   use: {

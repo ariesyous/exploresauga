@@ -70,9 +70,18 @@ export const landmarks = [
     fact: 'These curving towers have 56 and 50 storeys. Their changing floor rotations give each tower a different silhouette.',
   },
 ]
-export const modes = ['Walk', 'Bike', 'Scooter'] as const
-export const speeds = [5 / 3.6, 18 / 3.6, 15 / 3.6]
-export const start = { x: 3, z: 74, yaw: 0, pitch: 0.055 }
+// The corner on Burnhamthorpe gives a second view of the south tower from a vehicle.
+export function atLandmark(p: Point, index: number) {
+  const l = landmarks[index]
+  return (
+    Math.hypot(p[0] - l.x, p[1] - l.z) <= l.radius ||
+    (l.id === 'towers' && Math.hypot(p[0] - 943, p[1] + 36) < 23)
+  )
+}
+export const modes = ['Walk', 'Bike', 'Scooter', 'Drive'] as const
+export const speeds = [5 / 3.6, 18 / 3.6, 15 / 3.6, 80 / 3.6]
+// Eastbound on Burnhamthorpe just west of Sussex Gate. The parked camera looks up at Absolute World.
+export const start = { x: 701, z: -45.9, facing: Math.PI / 2 + 0.001, yaw: 1.293, pitch: -0.093 }
 export const storageKey = 'exploresauga.v1'
 export const clamp = (x: number, min: number, max: number) => Math.min(max, Math.max(min, x))
 export const approachAngle = (a: number, b: number, k: number) =>
@@ -119,12 +128,23 @@ const key = (x: number, z: number) => Math.floor(x / 40) * 10000 + Math.floor(z 
 export class World {
   city: City
   grid = new Map<number, Obstacle[]>()
+  tarmac = new Map<number, Road[]>()
   streets = new Map<number, Road[]>()
   constructor(city: City) {
     this.city = city
     for (const b of city.buildings) this.obstacle(b)
     for (const w of city.surfaces) if (w.kind === 'water') this.obstacle({ ...w, height: 0.1 })
-    for (const road of city.roads) if (road.name) this.index(road, this.streets, 48)
+    for (const road of city.roads) {
+      if (road.name) this.index(road, this.streets, 48)
+      if (road.width >= 3) this.index(road, this.tarmac, road.width / 2 + 2)
+    }
+  }
+  onRoad(x: number, z: number, margin = 0.35) {
+    for (const r of this.tarmac.get(key(x, z)) || []) {
+      for (let i = 1; i < r.p.length; i++)
+        if (nearEdge(x, z, r.p[i - 1], r.p[i], r.width / 2 + margin)) return true
+    }
+    return false
   }
   index<T extends Shape>(item: T, grid: Map<number, T[]>, r: number) {
     const xs = item.p.map((p) => p[0]),
@@ -138,7 +158,7 @@ export class World {
     }
   }
   obstacle(o: Obstacle) {
-    this.index(o, this.grid, 1)
+    this.index(o, this.grid, 1.1)
   }
   block(x: number, z: number, w: number, d: number, height = 1) {
     const a = w / 2,
@@ -183,18 +203,88 @@ export class Player {
   z = start.z
   yaw = start.yaw
   pitch = start.pitch
-  facing = 0
-  mode = 0
+  facing = start.facing
+  mode = 3
+  steering = 0
+  braking = false
+  freeLook = 0
+  firstPerson = false
+  get driving() {
+    return this.mode === 3
+  }
   speed = 0
   stride = 0
   distance = 0
   atEdge = false
   reset() {
     Object.assign(this, start)
-    this.speed = this.stride = this.facing = 0
+    this.speed = this.stride = this.steering = this.freeLook = 0
+    this.braking = false
+    this.firstPerson = false
+    if (!this.driving) this.pitch = 0
     this.atEdge = false
   }
-  step(dt: number, right: number, forward: number, world: World) {
+  switchTo(mode: number, world: World) {
+    if (mode === this.mode) return true
+    if (mode === 3 && !this.canPark(this.x, this.z, this.yaw, world)) return false
+    this.mode = mode
+    this.facing = this.yaw
+    this.pitch = this.speed = this.steering = this.freeLook = this.stride = 0
+    this.braking = false
+    return true
+  }
+  // Overlapping discs approximate the body, including both overhangs.
+  canPark(x: number, z: number, facing: number, world: World) {
+    const [l, b, r, t] = world.city.bounds
+    for (const u of [-1.34, 0, 1.34]) {
+      const a = x + Math.sin(facing) * u,
+        c = z + Math.cos(facing) * u
+      if (a < l + 1 || a > r - 1 || c < b + 1 || c > t - 1 || world.blocked(a, c, 0, 1)) return false
+    }
+    return true
+  }
+  drive(dt: number, turn: number, throttle: number, world: World, brake: boolean) {
+    turn = clamp(turn, -1, 1)
+    throttle = clamp(throttle, -1, 1)
+    const speed = Math.abs(this.speed)
+    this.braking = brake || throttle * this.speed < 0
+    const decel = brake ? 14 : this.braking ? 10 : 1.45 + 0.06 * speed
+    if (this.braking || !throttle) {
+      this.speed -= Math.sign(this.speed) * Math.min(speed, dt * decel)
+    } else {
+      const acceleration = throttle < 0 ? 3.5 : 5.8 - speed * 0.137
+      this.speed = clamp(this.speed + throttle * acceleration * dt, -5.5, speeds[3])
+    }
+    // Bicycle steering model with speed-sensitive lock and a quicker return to centre.
+    this.steering += (turn - this.steering) * (1 - Math.exp(-dt * (turn ? 7.5 : 14)))
+    const lock = 0.59 / (1 + 0.011 * speed * speed)
+    const ds = this.speed * dt
+    const da = (Math.tan(this.steering * lock) * ds) / 2.75
+    const a = this.facing + da * 0.5
+    const x = this.x + Math.sin(a) * ds,
+      z = this.z + Math.cos(a) * ds
+    let travel = Math.abs(ds)
+    this.atEdge = false
+    if (travel && this.canPark(x, z, this.facing + da, world)) {
+      this.x = x
+      this.z = z
+      this.facing += da
+      this.distance += travel
+      this.stride += ds / 0.36
+    } else if (travel) {
+      const [l, b, r, t] = world.city.bounds
+      this.atEdge = Math.min(x - l, r - x, z - b, t - z) < 2.4
+      travel = this.speed = 0
+    }
+    this.freeLook = Math.max(0, this.freeLook - dt)
+    if (!this.freeLook && speed > 0.1) {
+      this.yaw = approachAngle(this.yaw, this.facing, 1 - Math.exp(-dt * 6.5))
+      this.pitch += ((this.firstPerson ? 0 : 0.032) - this.pitch) * (1 - Math.exp(-dt * 2.8))
+    }
+    return travel
+  }
+  step(dt: number, right: number, forward: number, world: World, brake = false) {
+    if (this.driving) return this.drive(dt, right, forward, world, brake)
     const mag = Math.hypot(right, forward)
     const strength = Math.min(mag, 1)
     this.speed += (strength * speeds[this.mode] - this.speed) * (1 - Math.exp(-dt * 14))

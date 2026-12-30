@@ -1,7 +1,7 @@
 import { landmarks, type City, type Player, type Point } from './world.ts'
-import { isPath } from './city.ts'
+import { isPath } from './streets.ts'
 
-const ink = '#172d40'
+const ink = '#0a151d'
 const tau = Math.PI * 2
 const create = () => document.createElement('canvas')
 type Ctx = CanvasRenderingContext2D
@@ -25,7 +25,7 @@ function star(g: Ctx, x: number, y: number, r: number, found: boolean) {
     g.lineTo(x + size * Math.sin((tau * i) / 10), y - size * Math.cos((tau * i) / 10))
   }
   g.closePath()
-  g.fillStyle = found ? '#23c499' : '#ffce2e'
+  g.fillStyle = found ? '#75ffe3' : '#ffce2e'
   g.strokeStyle = ink
   g.lineWidth = 4
   g.lineJoin = 'round'
@@ -55,12 +55,12 @@ export class Atlas {
     this.tile.width = this.tile.height = 2048
     const g = this.tile.getContext('2d')!
     g.setTransform(1, 0, 0, -1, 844, 1124)
-    g.fillStyle = '#efdfc0'
+    g.fillStyle = '#22323e'
     g.fillRect(-844, -924, 2048, 2048)
     for (const s of city.surfaces) {
       line(g, s.p)
       g.fillStyle = (
-        { park: '#9bd27c', water: '#65cde4', paving: '#ebddc3', parking: '#ded4bf' } as Record<string, string>
+        { park: '#23594e', water: '#2889aa', paving: '#293843', parking: '#293944' } as Record<string, string>
       )[s.kind]
       g.fill()
     }
@@ -69,27 +69,27 @@ export class Atlas {
       if (isPath(r)) {
         line(g, r.p)
         g.lineWidth = r.width
-        g.strokeStyle = '#fff4d8'
+        g.strokeStyle = '#445665'
         g.stroke()
       }
     for (const stroke of [true, false])
       for (const r of city.roads)
         if (!isPath(r)) {
           line(g, r.p)
-          g.strokeStyle = stroke ? '#b9b3a5' : '#fffef6'
+          g.strokeStyle = stroke ? '#0e1c28' : r.name ? '#b0c2c8' : '#596b78'
           g.lineWidth = r.width + (stroke ? 4 : 1.5)
           g.stroke()
         }
     for (const b of city.buildings) {
       line(g, b.p)
       g.closePath()
-      g.fillStyle = '#c8bda9'
+      g.fillStyle = '#364752'
       g.fill()
-      g.strokeStyle = '#b4ab98'
+      g.strokeStyle = '#172a36'
       g.lineWidth = 1
       g.stroke()
     }
-    g.fillStyle = '#85cfdf'
+    g.fillStyle = '#2889aa'
     g.fillRect(-19, 109, 44, 46)
   }
   draw(canvas: HTMLCanvasElement, tracking: number, overview = false) {
@@ -97,7 +97,7 @@ export class Atlas {
       p = this.player
     const half = canvas.width / 2,
       yaw = overview ? 0 : p.yaw
-    const scale = overview ? canvas.width / 2000 : 1.44
+    const scale = overview ? canvas.width / 2000 : 1.17
     const centerX = overview ? 180 : p.x,
       centerZ = overview ? 100 : p.z
     const map = (x: number, z: number): Point => [
@@ -105,13 +105,43 @@ export class Atlas {
       half - scale * ((x - centerX) * Math.sin(yaw) + (z - centerZ) * Math.cos(yaw)),
     ]
     g.save()
-    g.fillStyle = '#9abb92'
+    g.fillStyle = '#1e2f36'
     g.fillRect(0, 0, canvas.width, canvas.height)
     g.translate(half, half)
     g.rotate(-yaw)
     g.scale(scale, scale)
     g.drawImage(this.tile, -844 - centerX, centerZ - 1124)
     g.restore()
+    if (!overview) {
+      const drawn = new Set<string>()
+      g.font = '600 20px Inter, sans-serif'
+      g.textAlign = 'center'
+      g.lineJoin = 'round'
+      for (const road of this.city.roads) {
+        if (!road.name || road.width < 6 || drawn.has(road.name)) continue
+        for (let j = 1; j < road.p.length; j++) {
+          const a = map(...road.p[j - 1]),
+            b = map(...road.p[j])
+          const x = (a[0] + b[0]) / 2,
+            z = (a[1] + b[1]) / 2
+          const d = Math.hypot(x - half, z - half)
+          if (d > half - 25 || d < 74 || Math.hypot(b[0] - a[0], b[1] - a[1]) < 112) continue
+          drawn.add(road.name)
+          let angle = Math.atan2(b[1] - a[1], b[0] - a[0])
+          if (Math.abs(angle) > Math.PI / 2) angle += Math.PI
+          g.save()
+          g.translate(x, z)
+          g.rotate(angle)
+          g.lineWidth = 5
+          g.strokeStyle = '#1b252d'
+          g.fillStyle = 'white'
+          const label = road.name.split(' ')[0]
+          g.strokeText(label, 0, -12)
+          g.fillText(label, 0, -12)
+          g.restore()
+        }
+      }
+    }
     const [px, py] = map(p.x, p.z)
     if (tracking >= 0) {
       const l = landmarks[tracking]
@@ -119,7 +149,7 @@ export class Atlas {
       g.moveTo(px, py)
       g.lineTo(...map(l.x, l.z))
       g.lineWidth = overview ? 5 : 4
-      g.strokeStyle = '#ed7d2f'
+      g.strokeStyle = '#5ff5d9'
       g.setLineDash([5, 8])
       g.stroke()
       g.setLineDash([])
@@ -151,14 +181,14 @@ export class Atlas {
         y += dy
         dot(g, x, y, 22, i === tracking ? '#ffca30' : this.found.has(l.id) ? '#61ddb7' : '#fffdf3', 4)
         g.fillStyle = ink
-        g.font = '1000 23px Nunito'
+        g.font = '1000 23px Inter'
         g.fillText(String(i + 1), x, y + 1)
       } else star(g, x, y, 21, this.found.has(l.id))
     })
     g.save()
     g.translate(px, py)
-    g.rotate(p.yaw - yaw)
-    const a = overview ? 0.72 : 1
+    g.rotate(p.facing - yaw)
+    const a = overview ? 0.72 : 1.27
     g.scale(a, a)
     g.beginPath()
     g.moveTo(0, -27)
@@ -173,14 +203,14 @@ export class Atlas {
     g.lineWidth = 6
     g.strokeStyle = ink
     g.stroke()
-    g.fillStyle = '#12aedd'
+    g.fillStyle = '#54efd0'
     g.fill()
     g.restore()
     const north = this.city.rotation - yaw
     const x = half + (half - 31) * Math.sin(north),
       y = half - (half - 31) * Math.cos(north)
     dot(g, x, y, 22, ink, 1)
-    g.font = '1000 27px Nunito'
+    g.font = '1000 27px Inter'
     g.fillStyle = 'white'
     g.fillText('N', x, y + 1)
   }

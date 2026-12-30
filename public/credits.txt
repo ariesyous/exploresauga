@@ -15,5 +15,13 @@ Software and fonts distributed with this site
 
 Babylon.js · Apache 2.0 · licenses/Babylon.md
 Earcut · ISC · licenses/Earcut.txt
-Nunito · SIL Open Font License · licenses/Nunito.txt
-Lilita One · SIL Open Font License · licenses/Lilita-One.txt
+Inter · SIL Open Font License · licenses/Inter.txt
+
+Environment assets from Poly Haven · CC0 1.0
+https://polyhaven.com/license
+Kloofendal 48d Partly Cloudy (Pure Sky), sky.jpg
+https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+Asphalt 02 diffuse, asphalt.jpg
+https://polyhaven.com/a/asphalt_02
+Potsdamer Platz, reflections.jpg (used for glass and paint reflections)
+https://polyhaven.com/a/potsdamer_platz

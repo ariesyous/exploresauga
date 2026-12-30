@@ -19,11 +19,22 @@ export const types = {
   condo: 4,
   water: 5,
   sky: 6,
-  cloud: 7,
+  concrete: 7,
   lawn: 8,
   road: 9,
   glow: 10,
   flag: 11,
+  paint: 12,
+  windscreen: 13,
+  balcony: 14,
+  crown: 15,
+  foliage: 16,
+  sign: 17,
+  brake: 18,
+  railing: 19,
+  window: 20,
+  lines: 21,
+  plaster: 22,
 }
 export function offset([x, y, z]: V, [a, b, c]: V): V {
   return [x + a, y + b, z + c]
@@ -49,6 +60,37 @@ export class Batch {
     this.positions.push(...v)
     this.colors.push((c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255, k)
     this.uv.push(u, t)
+  }
+  // Smooth closed cross sections. Store the unit normal as two octahedral coordinates
+  // on clearcoat and glass, which do not otherwise need texture coordinates.
+  shell(rows: V[][], color: number, k: number) {
+    const start = this.positions.length / 3,
+      n = rows[0].length
+    const diff = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+    for (let j = 0; j < rows.length; j++) {
+      const row = rows[j]
+      for (let i = 0; i < n; i++) {
+        const normal = cross(
+          diff(row[(i + 1) % n], row[(i + n - 1) % n]),
+          diff(rows[Math.min(rows.length - 1, j + 1)][i], rows[Math.max(0, j - 1)][i]),
+        )
+        const len = Math.abs(normal[0]) + Math.abs(normal[1]) + Math.abs(normal[2]) || 1
+        const u = normal[0] / len,
+          v = normal[1] / len
+        const wrap = normal[2] < 0
+        this.point(
+          row[i],
+          color,
+          k,
+          wrap ? (1 - Math.abs(v)) * Math.sign(u || 1) : u,
+          wrap ? (1 - Math.abs(u)) * Math.sign(v || 1) : v,
+        )
+        if (!j) continue
+        const a = start + j * n + i,
+          b = start + j * n + ((i + 1) % n)
+        this.indices.push(a - n, b - n, b, b, a, a - n)
+      }
+    }
   }
   tri(a: V, b: V, c: V, color: number, k = 0) {
     const n = this.positions.length / 3
@@ -175,7 +217,8 @@ export class Batch {
     const points = p.filter(([x, z], i) => i === 0 || x !== p[i - 1][0] || z !== p[i - 1][1])
     if (points.length < 2) return
     const angle = (i: number) => Math.atan2(points[i + 1][0] - points[i][0], points[i + 1][1] - points[i][1])
-    let prev = angle(0)
+    let prev = angle(0),
+      distance = 0
     for (let i = 0; i < points.length; i++) {
       const [x, z] = points[i]
       const next = i < points.length - 1 ? angle(i) : prev
@@ -184,8 +227,9 @@ export class Batch {
       const a = cos(prev + half) * r,
         b = -sin(prev + half) * r,
         idx = this.positions.length / 3
-      this.point([x + a, y, z + b], color, k)
-      this.point([x - a, y, z - b], color, k)
+      if (i) distance += Math.hypot(x - points[i - 1][0], z - points[i - 1][1])
+      this.point([x + a, y, z + b], color, k, width, distance)
+      this.point([x - a, y, z - b], color, k, 0, distance)
       if (i) this.indices.push(idx - 2, idx - 1, idx, idx - 1, idx + 1, idx)
       prev = next
     }

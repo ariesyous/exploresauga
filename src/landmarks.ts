@@ -115,7 +115,14 @@ export function square(g: Batch, world: World) {
     const x = -16.6 + i * 2.8,
       h = 1.3 + 1.45 * (1 + cos(i * 2))
     for (let j = 0; j < 3; j++)
-      g.rod([x, 0.3, 114], [x + 0.18 * (j - 1), h * (1 - Math.abs(1 - j) * 0.25), 114], 0.098, 0xabf8fc, 6, 0.04)
+      g.rod(
+        [x, 0.3, 114],
+        [x + 0.18 * (j - 1), h * (1 - Math.abs(1 - j) * 0.25), 114],
+        0.098,
+        0xabf8fc,
+        6,
+        0.04,
+      )
     g.cylinder(x, 0.34, 114, 0.74, 0.1, 0xb0fbf6)
   }
   letters(g)
@@ -179,30 +186,38 @@ export function square(g: Batch, world: World) {
 }
 
 export function towers(g: Batch, x: number, z: number, h: number, levels: number) {
-  for (let i = 0; i < levels; i++) {
-    const f = i / levels,
-      dy = h / levels
-    // Each elliptical floor plate is rotated relative to the floor below.
-    const a = (levels === 56 ? -0.72 : 0.22) + f * 1.1 + (1 - cos(f * Math.PI)) * 1.32
-    const p = (j: number, s: number, y: number): V => {
-      const [u, , v] = yrot(20 * cos((j * tau) / 28) * s, 0, 14 * sin((j * tau) / 28) * s, a)
-      return [x + u, i * dy + y, z + v]
-    }
-    for (let j = 0; j < 28; j++) {
-      g.quad(
-        p(j, 0.94, 0),
-        p(j + 1, 0.94, 0),
-        p(j + 1, 0.94, dy),
-        p(j, 0.94, dy),
-        0x3a8199,
-        types.office,
-        3,
-        3.25,
+  const south = levels === 56
+  const dy = (h - 6.5) / levels
+  const sides = 56
+  for (let i = 0; i <= levels; i++) {
+    const f = i / levels
+    // South accelerates through the pinch and eases off at the top.
+    // The shorter north tower has a nearly constant twist.
+    const a = south ? -1.07 + 1.12 * f + 2.52 / (1 + Math.exp((0.52 - f) * 9)) : -0.11 + 2.98 * f
+    const p = (j: number, scale: number, y: number): V => {
+      const theta = (tau * j) / sides
+      const [u, , v] = yrot(
+        (south ? 21.3 : 20.6) * cos(theta) * scale,
+        0,
+        (south ? 13.45 : 14.3) * sin(theta) * scale,
+        a,
       )
-      g.quad(p(j, 1, 0.35), p(j + 1, 1, 0.35), p(j + 1, 1, 1.08), p(j, 1, 1.08), 0x89b5c9)
-      g.quad(p(j, 1, 0), p(j + 1, 1, 0), p(j + 1, 1, 0.41), p(j, 1, 0.41), 0xf4f2e9)
-      g.tri(p(j, 1, 0), p(j + 1, 1, 0), [x, i * dy, z], 0xdde1e4)
-      if (i === levels - 1) g.tri(p(j, 1, dy), p(j + 1, 1, dy), [x, h, z], 0x456074)
+      return [x + u, dy * i + y, z + v]
+    }
+    for (let j = 0; j < sides; j++) {
+      const band = (scale: number, y: number, top: number, c: number, k = 0, w = 1, h = 1) =>
+        g.quad(p(j, scale, y), p(j + 1, scale, y), p(j + 1, scale, top), p(j, scale, top), c, k, w, h)
+      if (i === levels) {
+        band(0.957, 0, 6.5, 0xd0dee4, types.crown, 1, 3)
+        band(0.96, 6.43, 6.64, 0xbfc9c8)
+        g.tri(p(j, 0.96, 6.6), p(j + 1, 0.96, 6.6), [x, h, z], 0x65747c)
+      } else {
+        band(0.883, 0.2, dy + 0.24, 0x6092ac, types.balcony, 1, 1)
+        band(0.992, 0.28, 1.35, 0x618798, types.railing, 1, 1)
+        band(0.997, 1.35, 1.435, 0xb9c2c3)
+      }
+      band(1, -0.04, 0.335, 0xfaf8ef)
+      g.quad(p(j, 1, -0.04), p(j + 1, 1, -0.04), p(j + 1, 0.78, -0.04), p(j, 0.78, -0.04), 0x797d7f)
     }
   }
 }
@@ -287,7 +302,8 @@ export function kariya(g: Batch, world: World) {
     if (!world.blocked(x, z) && Math.hypot(x - 483, z + 209) > 9) {
       tree(g, x, z, 5 + (i % 4) * 0.88, i + 60, i % 4 !== 1)
       world.block(x, z, 0.43, 0.43, 3)
-      for (let j = 0; j < 3; j++) g.ball(x + r() * 2 - 1, 0.38, z + r() * 2 - 1, 1, 0.56, 0.85, 0x62af51, 7, 4)
+      for (let j = 0; j < 3; j++)
+        g.ball(x + r() * 2 - 1, 0.38, z + r() * 2 - 1, 1, 0.56, 0.85, 0x62af51, 7, 4)
     }
   }
   for (const s of [-1, 1]) {
@@ -303,5 +319,6 @@ export function kariya(g: Batch, world: World) {
     g.box(505, y, -248, 10 - i * 1.4, 0.32, 10 - i * 1.4, 0x304954)
   }
   hip(g, 505, 4.1, -248, 6, 1.4, 6, ink)
-  for (const s of [-1, 1]) for (const t of [-1, 1]) g.cylinder(505 + 3 * s, 0, -248 + 3 * t, 0.19, 3, 0x814134)
+  for (const s of [-1, 1])
+    for (const t of [-1, 1]) g.cylinder(505 + 3 * s, 0, -248 + 3 * t, 0.19, 3, 0x814134)
 }

@@ -1,4 +1,5 @@
 const paths = {
+  Drive: '<path d="m3 10 2.5-6h13l2.5 6v8H3Zm0 0h18M6 14h2m8 0h2M5 18v2m14-2v2M3 9H1m20 0h2"/>',
   pin: '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 23S3 14.2 3 9.8a9 9 0 1 1 18 0C21 14.2 12 23 12 23ZM8.5 9.7a3.5 3.5 0 1 0 7 0 3.5 3.5 0 1 0-7 0"/>',
   Walk: '<circle cx="13.8" cy="3.6" r="2.4" fill="currentColor" stroke="none"/><path d="m7.7 21.5 2.9-5.4 1.9-8.5-4.1 1.7-1.9 3.4m5.7-4.8 2.2 3.8 3.4 1.3m-6.5.5 4.4 3.2 1 4.5" stroke-width="2.6"/>',
   Bike: '<circle cx="5.1" cy="16.7" r="4.2"/><circle cx="19.1" cy="16.7" r="4.2"/><path d="m5.1 16.7 4.6-8.1 3 7.9H5.1m7.6 0 4.5-8-7.5.1m9.4 8.1-3.2-12H13M6.8 6h4"/>',
@@ -14,15 +15,16 @@ const paths = {
     '<circle cx="12" cy="12" r="7.8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>',
   check: '<path d="m4.5 12 5 5L20 6.5" stroke-width="3"/>',
   reset: '<path d="M3.4 10A8.6 8.6 0 1 1 5 17M3.4 4v6h6"/>',
-  mouse: '<rect x="5" y="1.5" width="14" height="21" rx="7" fill="white"/><path d="M12 6v4"/>',
-  star: '<path d="m12 2.2 3.2 6 6.8 1.1-4.9 4.8 1.1 6.9-6.2-3.1L5.8 21l1.1-6.9L2 9.3l6.8-1.1z" fill="#ffbd12" stroke-width="2.4"/><path d="m12 4.6-2.6 5-5.1.8L8 14l-.8 4.9 4.8-2.6z" stroke="none" fill="#ffe260"/>',
+  camera: '<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',
+  mouse: '<rect x="5" y="1.5" width="14" height="21" rx="7"/><path d="M12 6v4"/>',
+  star: '<path d="m12 2.2 3.2 6 6.8 1.1-4.9 4.8 1.1 6.9-6.2-3.1L5.8 21l1.1-6.9L2 9.3l6.8-1.1z" fill="currentColor" stroke-width="1.5"/>',
   eye: '<path d="M1 12S5 5 12 5s11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/>',
   compass: '<path d="m21 2-6.6 19-3-8-8.2-3.4Z" fill="currentColor"/>',
 }
 export type Icon = keyof typeof paths
 export function icon(key: Icon) {
   return (
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     paths[key] +
     '</svg>'
   )

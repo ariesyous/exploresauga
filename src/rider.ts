@@ -6,15 +6,15 @@ import { maple, white } from './props.ts'
 import { clamp, type Player } from './world.ts'
 import type { View } from './render.ts'
 
-const skin = 0xf5a66c,
-  red = 0xf33b29,
+const skin = 0xce926d,
+  red = 0x81232c,
   hair = 0x39232a,
-  hood = 0xffb30e,
-  gold = 0xea7c13
+  hood = 0x33414c,
+  gold = 0x242d36
 const denim = 0x2d4662,
   edge = 0x142942,
-  bag = 0x2189ad,
-  light = 0x64bbd7,
+  bag = 0x735842,
+  light = 0x9b8067,
   rubber = 0x142336
 
 function torso(g: Batch) {
@@ -37,7 +37,7 @@ function torso(g: Batch) {
   g.ball(0, 0.304, -0.32, 0.231, 0.254, 0.153, bag, 14, 9)
   g.box(0, 0.233, -0.35, 0.387, 0.335, 0.158, bag)
   g.box(0, 0.172, -0.461, 0.371, 0.195, 0.083, edge)
-  g.box(0, 0.164, -0.475, 0.339, 0.152, 0.067, 0x137399)
+  g.box(0, 0.164, -0.475, 0.339, 0.152, 0.067, 0x6c523e)
   g.box(0, 0.211, -0.511, 0.306, 0.014, 0.01, light)
   g.box(0.107, 0.185, -0.524, 0.021, 0.049, 0.018, 0xffb829)
   g.box(0, 0.076, -0.408, 0.394, 0.065, 0.164, 0xa35329)
@@ -72,11 +72,11 @@ function head(g: Batch) {
     )
   g.ball(0, 0.71, 0.293, 0.036, 0.034, 0.033, skin)
   g.ball(0, 0.928, -0.008, 0.36, 0.271, 0.346, red, 18, 9)
-  g.ball(0, 0.937, 0.275, 0.355, 0.043, 0.295, 0xd52b22, 16)
-  g.cylinder(0, 0.902, -0.009, 0.361, 0.047, 0xce2822, 20, 0.36)
+  g.ball(0, 0.937, 0.275, 0.355, 0.043, 0.295, 0x91232d, 16)
+  g.cylinder(0, 0.902, -0.009, 0.361, 0.047, 0x601821, 20, 0.36)
   g.ball(0, 1.194, -0.013, 0.043, 0.026, 0.043, 0xbe2f24)
   g.ball(0, 0.939, -0.339, 0.111, 0.098, 0.031, hair, 10, 5)
-  g.box(0, 0.916, -0.37, 0.224, 0.05, 0.027, 0xbd2927)
+  g.box(0, 0.916, -0.37, 0.224, 0.05, 0.027, 0x611a20)
   g.box(0.059, 0.919, -0.385, 0.049, 0.037, 0.01, 0xfcd09e)
   g.ball(0, 1.058, 0.278, 0.078, 0.08, 0.032, white)
   maple(g, 0, 1.061, 0.311, 0.06, red)
@@ -151,6 +151,9 @@ export class Rider {
     }
     this.body = make('explorer', torso)
     this.face = make('cap', head, this.body)
+    this.body.scaling.set(0.8, 1.047, 0.68)
+    this.face.scaling.set(0.485, 0.427, 0.667)
+    this.face.position.set(0, 0.424, 0.021)
     for (const s of [-1, 1]) {
       const part = (color: number, r: number, r2: number, patch?: number) =>
         make('limb', (g) => {
@@ -160,11 +163,11 @@ export class Rider {
           if (patch) g.cylinder(0, 0.85, 0, r2 * 1.05, 0.14, patch, 10)
         })
       this.limbs.push([
-        part(denim, 0.122, 0.101),
-        part(0x375877, 0.105, 0.077, white),
+        part(denim, 0.106, 0.09),
+        part(0x2b3845, 0.092, 0.065, edge),
         make('shoe', shoe),
-        part(hood, 0.113, 0.092),
-        part(hood, 0.095, 0.078, gold),
+        part(hood, 0.089, 0.073),
+        part(hood, 0.076, 0.064, gold),
         make('hand', (g) => g.ball(0, 0, 0, 0.083, 0.092, 0.084, skin)),
       ])
     }
@@ -197,7 +200,7 @@ export class Rider {
       }
     }
     const phase = p.stride
-    const y = bike ? 0.97 : scoot ? 0.998 : 0.839 + 0.036 * k * Math.abs(cos(phase))
+    const y = bike ? 0.97 : scoot ? 0.998 : 0.894 + 0.036 * k * Math.abs(cos(phase))
     const z = bike ? -0.21 : scoot ? -0.07 : 0,
       lean = bike ? 0.38 : scoot ? 0.12 : k * 0.11
     this.body.position.set(0, y + 0.009 * sin(time * 2.6), z)
@@ -223,12 +226,12 @@ export class Rider {
       segment(thigh, hips, knee)
       segment(calf, knee, feet)
       foot.position.set(...feet)
-      const shoulder: V = [side * 0.243, y + 0.428 * cos(lean), z + 0.428 * sin(lean)]
+      const shoulder: V = [side * 0.204, y + 0.428 * cos(lean), z + 0.428 * sin(lean)]
       const wrist: V = walk
-        ? [side * 0.327, y - 0.104 + 0.081 * Math.abs(swing), 0.045 - 0.264 * swing]
+        ? [side * 0.287, y - 0.104 + 0.081 * Math.abs(swing), 0.045 - 0.264 * swing]
         : [side * 0.309, bike ? 1.059 : 1.21, bike ? 0.365 : 0.39]
       const elbow: V = [
-        side * 0.35,
+        side * 0.301,
         (wrist[1] + shoulder[1]) / 2 - (walk ? 0 : 0.076),
         (shoulder[2] + wrist[2]) / 2 - (walk ? 0.066 : 0.028),
       ]

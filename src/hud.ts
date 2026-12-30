@@ -1,7 +1,16 @@
 import { Atlas, overviewOffsets } from './map.ts'
 import { icon, type Icon } from './icons.ts'
 import { Controls } from './input.ts'
-import { landmarks, modes, loadProgress, storageKey, clamp, type Player, type World } from './world.ts'
+import {
+  atLandmark,
+  landmarks,
+  modes,
+  loadProgress,
+  storageKey,
+  clamp,
+  type Player,
+  type World,
+} from './world.ts'
 import type { View } from './render.ts'
 
 const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector<T>(q)!
@@ -41,7 +50,9 @@ export class HUD {
   motion = !matchMedia('(prefers-reduced-motion:reduce)').matches
   lastMap = 0
   marker = $('#marker')
-  edge = $('#edgeMarker')
+  speed = $('#speed')
+  gear = $('#gear')
+  arc = $('#speedArc')
   mini = $<HTMLCanvasElement>('#mini')
   lock = false
   constructor(player: Player, world: World, view: View, canvas: HTMLCanvasElement) {
@@ -70,8 +81,10 @@ export class HUD {
     document
       .querySelectorAll<HTMLButtonElement>('#modes button')
       .forEach((b, i) => (b.onclick = () => this.mode(i)))
-    this.mode(0)
+    this.mode(3)
     $('#count').innerText = String(this.found.size)
+    $('#marker').onclick = () => this.places(true, this.tracking)
+    $('#camera').onclick = () => this.camera()
     $('#home').onclick = () => this.reset()
     $('#location').onclick = $('#map').onclick = () => this.places(true)
     $('#collection').onclick = () => this.places(false)
@@ -92,22 +105,42 @@ export class HUD {
     this.update()
   }
   key(key: string) {
-    if (['Digit1', 'Digit2', 'Digit3'].includes(key)) this.mode(+key.at(-1)! - 1)
+    if (['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(key)) this.mode(+key.at(-1)! - 1)
+    if (key === 'KeyC') this.camera()
     if (key === 'KeyM') this.places(true)
     if (key === 'KeyL') this.places(false)
     if (key === 'KeyR') this.reset()
     if (key === 'KeyH' || key === 'Slash') this.help()
     if (key === 'Escape') this.settings()
   }
+  camera() {
+    const p = this.player
+    this.view.shadow.resetRefreshCounter()
+    p.firstPerson = !p.firstPerson
+    p.pitch = 0
+    if (p.driving) p.yaw = p.facing
+    $('#camera').setAttribute('aria-pressed', String(p.firstPerson))
+  }
   mode(i: number) {
-    this.player.mode = i
-    this.player.speed = 0
-    document.querySelectorAll('#modes button').forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)))
+    if (!this.player.switchTo(i, this.world)) {
+      this.notice('Move to an open spot to get in the car')
+      return
+    }
+    this.input.clear()
+    this.view.shadow.resetRefreshCounter()
+    document.body.classList.toggle('driving', i === 3)
+    $('#action').textContent = i === 3 ? 'Drive' : 'Move'
+    document
+      .querySelectorAll('#modes button')
+      .forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)))
   }
   reset() {
     this.player.reset()
+    this.view.distance = 7
+    this.view.shadow.resetRefreshCounter()
     this.input.clear()
-    this.notice('Back at Celebration Square')
+    $('#camera').setAttribute('aria-pressed', 'false')
+    this.notice('Back on Burnhamthorpe Road West')
     this.panel.close()
     this.lastMap = 0
   }
@@ -133,9 +166,14 @@ export class HUD {
   help() {
     const mobile = this.view.mobile
     const rows = [
-      ['Move', mobile ? 'Left joystick' : 'W A S D or arrows'],
+      ['Accelerate', mobile ? 'Gas pedal' : 'W or ↑'],
+      ['Brake, then reverse', mobile ? 'Hold Brake' : 'Hold S or ↓'],
+      ...(mobile ? [] : [['Handbrake', 'Space']]),
+      ['Steer', mobile ? 'Left joystick' : 'A / D or ← / →'],
+      ['Walk or ride', mobile ? 'Left joystick' : 'WASD or arrows'],
+      ['Switch camera', mobile ? 'Camera button' : 'C'],
       ['Look around', mobile ? 'Drag the scene' : 'Drag or Q / E'],
-      ['Switch ride', mobile ? 'Tap a travel mode' : '1 · 2 · 3'],
+      ['Switch ride', mobile ? 'Tap a travel mode' : '1 · 2 · 3 · 4'],
       ['Open map', mobile ? 'Tap the map' : 'M'],
       ['Landmarks', mobile ? 'Tap the star' : 'L'],
       ['Reset position', mobile ? 'Tap the reset arrow' : 'R'],
@@ -144,10 +182,10 @@ export class HUD {
       'guide',
       'How to play',
       `
-      <p>Explore Mississauga City Centre at your own pace. Get close to the gold stars to collect six landmark cards.</p>
+      <p>Explore Mississauga City Centre at your own pace. Get close to the stars on the map to collect six landmark cards.</p>
       ${rows.map(([a, b]) => `<div class="control">${a}<strong>${b}</strong></div>`).join('')}
       <p>Choose a landmark on the map to follow its star. Distances are straight-line estimates. Go around buildings and ponds.</p>
-      <button class="primary rim">Explore Sauga <i>${icon('arrow')}</i></button>`,
+      <button class="primary rim">Resume <i>${icon('arrow')}</i></button>`,
     )
     $('#content .primary').onclick = () => this.panel.close()
   }
@@ -156,10 +194,10 @@ export class HUD {
       'settings',
       'Settings',
       `
-      <label class="control">Lighter graphics<input id="lite" type="checkbox" ${this.view.reduced ? 'checked' : ''}></label>
+      <label class="control">Shorter view distance<input id="lite" type="checkbox" ${this.view.reduced ? 'checked' : ''}></label>
       <label class="control">Ambient motion<input id="animate" type="checkbox" ${this.motion ? 'checked' : ''}></label>
       <label class="control">Look sensitivity<input id="look" type="range" min=".5" max="2" step=".1" value="${this.input.sensitivity}"></label>
-      <button class="rim primary" id="reset"><i>${icon('reset')}</i>Back to Celebration Square</button>
+      <button class="rim primary" id="reset"><i>${icon('reset')}</i>Return to Burnhamthorpe</button>
       <small>Landmark cards are saved in this browser. Resetting your position keeps your discoveries.</small>
       <small>Street and building data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a> · <a href="./city.json" download>Map data</a> · <a href="./credits.txt" target="_blank" rel="noopener">Credits</a>. This is a stylized game world. Use a navigation app for real trips.</small>`,
     )
@@ -171,7 +209,6 @@ export class HUD {
           this.motion = $<HTMLInputElement>('#animate').checked
           this.input.sensitivity = Number($<HTMLInputElement>('#look').value)
           document.documentElement.dataset.motion = this.motion ? 'on' : 'off'
-          this.view.quality = 1
           this.view.resize()
           save(
             settingsKey,
@@ -186,7 +223,7 @@ export class HUD {
         const done = this.found.has(l.id)
         const status = done ? 'Discovered' : this.tracking === i ? 'Tracking' : ''
         return `<button class="place" data-selected="${i === selected || (selected === -1 && i === this.tracking)}">
-        <span class="medal" style="background:${done ? l.color : '#fff9ea'}">${map ? i + 1 : icon(done ? 'check' : 'star')}</span>
+        <span class="medal" style="background:${done ? l.color : '#31414c'}">${map ? i + 1 : icon(done ? 'check' : 'star')}</span>
         <span>${l.name}<em>${status ? status + ' · ' : ''}${meters(distance(this.player, i))}</em></span></button>`
       })
       .join('')
@@ -250,7 +287,7 @@ export class HUD {
   }
   discover() {
     landmarks.forEach((l, i) => {
-      if (distance(this.player, i) > l.radius) return
+      if (!atLandmark([this.player.x, this.player.z], i)) return
       if (!this.found.has(l.id)) {
         this.found.add(l.id)
         const stored = save(storageKey, JSON.stringify([...this.found]))
@@ -279,30 +316,16 @@ export class HUD {
       $('#location span').textContent = p.atEdge ? 'City Centre boundary' : this.world.street(p.x, p.z)
       this.lastMap = performance.now()
     }
+    const speed = Math.round(Math.abs(p.speed) * 3.6)
+    this.speed.textContent = String(speed)
+    this.gear.textContent = p.braking ? 'B' : p.speed < 0 ? 'R' : 'D'
+    this.arc.setAttribute('stroke-dasharray', Math.max(2, (265 * speed) / 80) + ' 360')
     const l = landmarks[this.tracking]
-    if (!l) {
-      this.marker.hidden = this.edge.hidden = true
-      return
-    }
-    const dx = l.x - p.x,
-      dz = l.z - p.z
-    const relative = Math.atan2(Math.sin(Math.atan2(dx, dz) - p.yaw), Math.cos(Math.atan2(dx, dz) - p.yaw))
-    const dist = distance(p, this.tracking)
-    const scale = (0.5 * innerHeight) / Math.tan(this.view.camera.fov / 2)
-    const depth = Math.cos(relative) * dist + this.view.distance
-    const x = innerWidth / 2 + (scale * dist * Math.sin(relative)) / depth
-    const visible = depth > 1 && x > 44 && x < innerWidth - 44 && Math.abs(relative) < Math.PI / 2
-    this.marker.hidden = !visible
-    this.edge.hidden = visible
-    if (visible) {
-      const y = innerHeight * 0.5 - scale * (Math.tan(p.pitch) + 2.55 / depth)
-      this.marker.style.left = x + 'px'
-      this.marker.style.top = clamp(y, innerHeight * 0.23, innerHeight * 0.53) + 'px'
-      this.marker.lastElementChild!.textContent = meters(dist)
-    } else {
-      this.edge.style.left = relative > 0 ? 'calc(100% - 43px)' : '43px'
-      this.edge.firstElementChild!.setAttribute('style', 'transform:rotate(' + (relative > 0 ? 0 : 180) + 'deg)')
-      this.edge.lastElementChild!.textContent = meters(dist)
-    }
+    this.marker.hidden = !l
+    if (!l) return
+    this.marker.querySelector('b')!.textContent = l.name
+    this.marker.querySelector('span')!.textContent = meters(distance(p, this.tracking))
+    this.marker.querySelector('i')!.style.transform =
+      'rotate(' + (Math.atan2(l.x - p.x, l.z - p.z) - p.yaw - Math.PI / 2) + 'rad)'
   }
 }

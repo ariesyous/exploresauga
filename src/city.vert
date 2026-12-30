@@ -7,12 +7,13 @@ uniform float time;
 #ifdef INSTANCES
 attribute vec4 world0,world1,world2,world3;
 #endif
+varying vec4 vCol;
+varying vec2 tex;
 #ifndef DEPTH_PASS
 uniform mat4 sunVP;
-varying vec4 vCol;
 varying vec3 pos;
-varying vec2 tex;
 varying vec3 light;
+varying vec3 smoothN;
 #endif
 void main(){
   mat4 model=world;
@@ -20,12 +21,17 @@ void main(){
     model=world*mat4(world0,world1,world2,world3);
   #endif
   vec4 p=model*vec4(position,1.);
-  if(color.a>10.5) p.z+=.17*uv.x*sin(4.*time-3.6*p.x+p.y);
+  if(color.a==11.) p.z+=.17*uv.x*sin(4.*time-3.6*p.x+p.y);
   gl_Position=viewProjection*p;
+  vCol=color;
+  tex=uv;
   #ifndef DEPTH_PASS
-    vCol=color;
-    tex=uv;
     pos=p.xyz;
     light=(sunVP*p).xyz*.5+.5;
+    if(color.a==12.||color.a==13.){
+      vec3 n=vec3(uv,1.-abs(uv.x)-abs(uv.y));
+      n.xy+=mix(vec2(1.),vec2(-1.),step(vec2(0.),n.xy))*max(0.,-n.z);
+      smoothN=mat3(model)*normalize(n);
+    } else smoothN=vec3(0.);
   #endif
 }

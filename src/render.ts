@@ -9,14 +9,19 @@ import { RenderTargetTexture } from '@babylonjs/core/Materials/Textures/renderTa
 import { Texture } from '@babylonjs/core/Materials/Textures/texture.js'
 import '@babylonjs/core/Meshes/thinInstanceMesh.js'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
-import { Batch, sin, cos, tau, types } from './geometry.ts'
-import { random, clamp, type Player, type World } from './world.ts'
+import { Batch, sin, cos, types } from './geometry.ts'
+import { clamp, type Player, type World } from './world.ts'
+import { leaves, signage } from './textures.ts'
 import vertexSource from './city.vert?raw'
 import fragmentSource from './city.frag?raw'
 
 const depthFragment = `
 precision highp float;
+varying vec4 vCol;
+varying vec2 tex;
+uniform sampler2D foliage;
 void main(){
+  if (abs(vCol.a-16.)<.5 && texture2D(foliage,tex).a<.38) discard;
   float z=gl_FragCoord.z*255.0;
   gl_FragColor=vec4(floor(z)/255.0,fract(z),0.,1.);
 }`
@@ -33,8 +38,8 @@ export class View {
   casters: Mesh[] = []
   mobile: boolean
   reduced: boolean
-  quality = 1
-  distance = 4
+  lowPower: boolean
+  distance = 7
   time = 0
   constructor(canvas: HTMLCanvasElement) {
     this.mobile = matchMedia('(pointer: coarse)').matches
@@ -44,6 +49,8 @@ export class View {
       stencil: false,
       powerPreference: 'high-performance',
     })
+    this.lowPower =
+      this.mobile || /swiftshader|llvmpipe|software renderer/i.test(this.engine.getGlInfo().renderer)
     const scene = (this.scene = new Scene(this.engine))
     scene.clearColor = new Color4(0.68, 0.87, 1, 1)
     scene.skipPointerMovePicking = true
@@ -61,7 +68,7 @@ export class View {
     sun.orthoRight = sun.orthoTop = 33
     this.shadow = new RenderTargetTexture(
       'shadow',
-      this.mobile ? 1024 : 2048,
+      this.lowPower ? 1024 : 2048,
       scene,
       false,
       true,
@@ -81,6 +88,7 @@ export class View {
         attributes: ['position', 'color', 'uv'],
         uniforms: ['world', 'viewProjection', 'time'],
         defines: ['#define DEPTH_PASS'],
+        samplers: ['foliage'],
       },
     )
     this.depth.backFaceCulling = false
@@ -90,13 +98,26 @@ export class View {
       { vertexSource, fragmentSource },
       {
         attributes: ['position', 'color', 'uv'],
-        uniforms: ['world', 'viewProjection', 'sunVP', 'eye', 'time', 'shadowPixel'],
-        samplers: ['shadowMap'],
+        uniforms: ['world', 'viewProjection', 'sunVP', 'eye', 'time', 'shadowPixel', 'vehicle', 'braking'],
+        samplers: ['shadowMap', 'atmosphere', 'reflections', 'asphalt', 'foliage', 'signs'],
       },
     )
     this.mat.backFaceCulling = false
     this.mat.setTexture('shadowMap', this.shadow)
     this.mat.setFloat('shadowPixel', 1 / this.shadow.getSize().width)
+    for (const [key, file] of [
+      ['atmosphere', 'sky'],
+      ['reflections', 'reflections'],
+      ['asphalt', 'asphalt'],
+    ]) {
+      const tex = new Texture('./' + file + '.jpg', scene)
+      tex.anisotropicFilteringLevel = this.lowPower ? 2 : 8
+      this.mat.setTexture(key, tex)
+    }
+    const canopy = leaves(scene)
+    this.depth.setTexture('foliage', canopy)
+    this.mat.setTexture('foliage', canopy)
+    this.mat.setTexture('signs', signage(scene))
     this.sky = this.atmosphere()
     this.resize()
   }
@@ -109,49 +130,37 @@ export class View {
     return m
   }
   atmosphere() {
-    const g = new Batch(),
-      r = random(23454)
+    const g = new Batch()
     g.ball(0, 0, 0, 1440, 1440, 1440, 0xffffff, 26, 14, types.sky)
-    for (let i = 0; i < 44; i++) {
-      const t = (i / 44) * tau
-      const x = sin(t) * 780,
-        z = cos(t) * 780,
-        y = 44 + r() * 310
-      const s = 18 + r() * 35
-      for (let j = 0; j < 6; j++) {
-        const w = (j - 2.5) * s * 0.84
-        const h = s * (0.35 + 0.75 * r()) * (1 - Math.abs(j - 2.5) / 5)
-        g.ball(x + w * cos(t), y + h * 0.34, z - w * sin(t), s * 1.15, h, s * 0.93, 0xffffff, 8, 5, types.cloud)
-      }
-    }
     const mesh = this.mesh(g, 'sky', false)
     mesh.alwaysSelectAsActiveMesh = true
     return mesh
   }
   resize() {
     const ratio = innerWidth / innerHeight
-    const resolution = this.reduced ? 1024 : 2048
+    const resolution = this.reduced || this.lowPower ? 1024 : 2048
     if (this.shadow.getSize().width !== resolution) {
       this.shadow.resize(resolution)
       this.mat.setFloat('shadowPixel', 1 / resolution)
     }
-    const max = (this.reduced ? 1.05 : 2.5) * 1e6
-    const scale =
-      Math.min(devicePixelRatio || 1, Math.sqrt(max / (innerWidth * innerHeight)), this.mobile ? 1.6 : 2) *
-      this.quality
+    // Keep at least one rendered pixel per CSS pixel, even on slow frames.
+    const cap = this.reduced ? 1.8e6 : 5.2e6
+    const scale = Math.max(1, Math.min(devicePixelRatio || 1, Math.sqrt(cap / (innerWidth * innerHeight)), 2))
     this.engine.setSize(Math.round(innerWidth * scale), Math.round(innerHeight * scale))
-    this.camera.fov = clamp(1.34 + (1.18 - ratio) * 0.46, 1.335, 1.67)
+    this.camera.fov = clamp(1.195 + (1.05 - ratio) * 0.43, 1.195, 1.53)
   }
   update(p: Player, w: World, dt: number, animate: boolean) {
     const cam = this.camera,
       pos = cam.position,
       sun = this.sun
     if (animate) this.time += dt
-    const dist = (p.mode === 0 ? 4.15 : 5.1) * (innerHeight > innerWidth ? 1.06 : 1)
-    const aim = 1.35
-    const dx = -sin(p.yaw) * cos(p.pitch),
-      dz = -cos(p.yaw) * cos(p.pitch),
-      dy = sin(p.pitch)
+    const portrait = innerHeight > innerWidth
+    const dist = (p.driving ? 6.72 : p.mode === 0 ? 3.9 : 4.5) * (portrait ? 1.24 : 1)
+    const aim = p.driving ? 2.14 : 1.87
+    const pitch = p.driving ? p.pitch * 0.83 : p.pitch
+    const dx = -sin(p.yaw) * cos(pitch),
+      dz = -cos(p.yaw) * cos(pitch),
+      dy = sin(pitch)
     let safe = dist
     for (let d = 0.35; d < dist + 0.2; d += 0.18) {
       if (w.blocked(p.x + dx * d, p.z + dz * d, aim + dy * d, 0.12)) {
@@ -161,11 +170,11 @@ export class View {
     }
     this.distance = Math.min(safe, this.distance + (safe - this.distance) * (1 - Math.exp(-dt * 10)))
     const reach = this.distance
-    // Frame the character below the horizon and stay on the player's side of walls.
-    pos.set(p.x + dx * reach, Math.max(0.35, aim + dy * reach + 0.64), p.z + dz * reach)
+    pos.set(p.x + dx * reach, Math.max(p.driving ? 0.76 : 0.45, aim + dy * reach), p.z + dz * reach)
+    if (p.firstPerson || (p.driving && reach <= 2.5)) pos.set(p.x, p.driving ? 1.29 : 1.66, p.z)
     cam.rotation.set(p.pitch, p.yaw, 0)
+    this.mat.setVector3('vehicle', new Vector3(p.x, p.z, p.driving ? p.facing % (2 * Math.PI) : 999))
     this.sky.position.copyFrom(pos)
-    this.sky.rotation.y = this.time * 0.0018
     const center = new Vector3(Math.round(p.x / 3) * 3, 0, Math.round(p.z / 3) * 3)
     sun.position.set(center.x - 82, 130, center.z - 62)
     sun.setTarget(center)
@@ -173,6 +182,9 @@ export class View {
     this.mat.setVector3('eye', pos)
     this.mat.setFloat('time', this.time)
     this.depth.setFloat('time', this.time)
+    // Parked shadows can be reused while scenery moves outside the local shadow map.
+    const rate = Math.abs(p.speed) > 0.01 ? 1 : 4
+    if (this.shadow.refreshRate !== rate) this.shadow.refreshRate = rate
     const nearby = this.shadow.renderList!
     nearby.length = 0
     for (const mesh of this.casters) {

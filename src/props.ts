@@ -7,35 +7,31 @@ export const ink = 0x243c51,
   wood = 0xac6639
 export function tree(g: Batch, x: number, z: number, s: number, seed: number, pink = false, detail = true) {
   const r = random(seed)
-  const palette = pink
-    ? [0xfa819a, 0xffacbf, 0xffc3c2, 0xd95b83]
-    : [
-        [0x5cae4c, 0x96cc50, 0x81c946, 0x439851],
-        [0x24895c, 0x4dbb64, 0x6dce70, 0x1c7859],
-        [0x72ad35, 0xb4d741, 0x89c94b, 0x409452],
-        [0x249d79, 0x63c46c, 0x66cf8c, 0x218866],
-      ][seed % 4]
-  g.cylinder(x, 0, z, s * 0.035, s * 0.66, 0x804834, 7, s * 0.021)
-  const count = detail ? 6 : 3
-  for (let j = 0; j < count; j++) {
-    const a = (j * tau) / count + r() * 0.3,
-      u = sin(a) * s * 0.18,
-      v = cos(a) * s * 0.18
-    if (detail) g.rod([x, 0.28 * s, z], [x + u, 0.61 * s, z + v], s * 0.022, 0x754334, 5, 0.008 * s, false)
-    const h = 0.52 + r() * 0.2
-    g.ball(
-      x + u,
-      h * s,
-      z + v,
-      s * (0.17 + r() * 0.11),
-      s * (0.15 + r() * 0.14),
-      s * 0.21,
-      palette[j % 4],
-      detail ? 7 : 5,
-      detail ? 4 : 3,
-    )
+  const color = pink ? 0xffacc5 : [0x59772a, 0x688730, 0x849836, 0x395823][seed % 4]
+  const bark = 0x514639
+  g.cylinder(x, 0, z, s * 0.021, s * 0.685, bark, 7, 0.007 * s)
+  const count = detail ? 15 : 10
+  for (let i = 0; i < count; i++) {
+    const t = 2.4 * i + r() * 0.3,
+      y = 0.45 + (0.47 * i) / count
+    const a = sin(t),
+      b = cos(t),
+      d = s * (0.27 - (0.12 * i) / count) * (0.65 + r() * 0.5)
+    const u = x + a * d,
+      v = z + b * d
+    const size = s * (0.19 + r() * 0.09) * (1 - (0.3 * i) / count)
+    g.rod([x, s * (y - 0.216), z], [u, y * s, v], s * 0.011, bark, 4, 0.003 * s, false)
+    for (let j = 0; j < 3; j++) {
+      const angle = j * 2.1 + t,
+        angleY = (j - 1) * 0.89
+      const pt = (l: number, h: number): V => [
+        u + size * (cos(angle) * l - sin(angle) * h * sin(angleY)),
+        s * y + size * h * cos(angleY),
+        v + size * (sin(angle) * l + cos(angle) * h * sin(angleY)),
+      ]
+      g.quad(pt(-1, -1), pt(1, -1), pt(1, 1), pt(-1, 1), color, types.foliage)
+    }
   }
-  g.ball(x + 0.04 * s, 0.83 * s, z, s * 0.28, s * 0.245, s * 0.275, palette[1], detail ? 8 : 6, detail ? 5 : 3)
 }
 export function bench(g: Batch, x: number, z: number, a: number) {
   const box = (u: number, y: number, v: number, w: number, h: number, d: number, c: number) => {
@@ -48,7 +44,8 @@ export function bench(g: Batch, x: number, z: number, a: number) {
     box(end, 0.52, -0.22, 0.06, 0.24, 0.05, ink)
   }
   for (let i = 0; i < 4; i++) box(0, 0.455, 0.16 - i * 0.134, 2.18, 0.075, 0.116, i % 2 ? 0xdb8747 : 0xc36b39)
-  for (let i = 0; i < 3; i++) box(0, 0.655 + i * 0.146, 0.207, 2.18, 0.123, 0.062, i % 2 ? 0xc56d3d : 0xe39054)
+  for (let i = 0; i < 3; i++)
+    box(0, 0.655 + i * 0.146, 0.207, 2.18, 0.123, 0.062, i % 2 ? 0xc56d3d : 0xe39054)
 }
 export function lamp(g: Batch, x: number, z: number, h = 6) {
   g.cylinder(x, 0, z, 0.155, 0.36, ink)
@@ -119,22 +116,6 @@ export function planter(g: Batch, x: number, z: number, w: number, d: number, se
         5,
         3,
       )
-  }
-}
-export function car(g: Batch, c: number) {
-  g.box(0, 0.48, 0, 1.85, 0.6, 4.2, c)
-  g.box(0, 0.77, 0.06, 1.84, 0.19, 4.02, c)
-  g.box(0, 1.06, -0.23, 1.68, 0.58, 2.37, 0x23445a)
-  g.box(0, 1.375, -0.24, 1.68, 0.095, 2.38, c)
-  for (const s of [-1, 1]) {
-    g.box(0, 0.53, s * 2.1, 1.84, 0.15, 0.08, ink)
-    g.box(s * 0.62, 0.68, 2.13, 0.45, 0.18, 0.08, 0xfffcec)
-    g.box(s * 0.63, 0.67, -2.13, 0.4, 0.19, 0.08, 0xf64432)
-    g.box(s * 0.837, 1.05, -0.36, 0.052, 0.58, 0.09, ink)
-    for (const e of [-1, 1]) {
-      g.rod([s * 0.77, 0.36, e * 1.33], [s * 0.97, 0.36, e * 1.33], 0.36, 0x1f2e3d, 10)
-      g.rod([s * 0.97, 0.36, e * 1.33], [s * 0.99, 0.36, e * 1.33], 0.19, 0xa3b2ba, 8)
-    }
   }
 }
 export function person(g: Batch, shirt: number, skin: number, pants: number) {

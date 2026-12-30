@@ -1,21 +1,20 @@
 import { Matrix } from '@babylonjs/core/Maths/math.vector.js'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import { Batch, types, sin, cos, tau, tint } from './geometry.ts'
-import { car, tree, bench, lamp, person, ink, white } from './props.ts'
-import { random, type Road, type Point, type World, type Building } from './world.ts'
+import { coupe as car } from './car.ts'
+import { tree, bench, lamp, person, ink, white } from './props.ts'
+import { random, type Point, type World, type Building } from './world.ts'
 import { arts, kariya, mall, square, towers } from './landmarks.ts'
 import type { View } from './render.ts'
 
-const pedestrian = ['footway', 'cycleway', 'path', 'steps', 'pedestrian', 'track']
-export function isPath(r: Road) {
-  return pedestrian.includes(r.kind)
-}
-const colors = [0xf9f2dd, 0xe0523d, 0x245984, 0x91b6be, 0xf6ba46, 0x284157]
-const palette = [0xe9dfd2, 0xeab591, 0x99b9c1, 0xe7c4b1, 0xeae8dc, 0xc3cecf, 0xc06e4c]
+import { roadShape, isPath, crossings, streetlight } from './streets.ts'
+const colors = [0xf9f6ee, 0x90232a, 0x244574, 0xaab6be, 0xc3bfb5, 0x1f252b]
+const palette = [0xc3c7c6, 0xb2aba4, 0x7a98a4, 0xa4b3be, 0xe0ded5, 0xb5b5ae, 0x9b7863]
 const onSquare = (x: number, z: number) => x > -36 && x < 58 && z > -10 && z < 171
 
 function building(g: Batch, b: Building) {
-  if ([20666451, 76584389, 76584402, 92045505, 288862659, 288862660, 55970881, 55970894].includes(b.id)) return
+  if ([20666451, 76584389, 76584402, 92045505, 288862659, 288862660, 55970881, 55970894].includes(b.id))
+    return
   const xs = b.p.map((p) => p[0]),
     zs = b.p.map((p) => p[1])
   const l = Math.min(...xs),
@@ -30,7 +29,7 @@ function building(g: Batch, b: Building) {
   const c = palette[b.id % palette.length]
   const h = b.id === 373162246 ? 14 : b.height
   const home = h < 10 && !office
-  const finish = h < 4 ? types.plain : office ? types.office : types.condo
+  const finish = h < 4 ? types.plaster : office ? types.office : types.condo
   g.polygon(b, h, c, finish, 0, home ? 0x746a68 : 0xbdbab4)
   if (h >= 15 && w > 13 && d > 13) {
     g.box(x, h + 1.3, z, w * 0.45, 2.62, d * 0.47, 0xb1b8bc)
@@ -39,59 +38,6 @@ function building(g: Batch, b: Building) {
   if (h > 10 && b.kind !== 'part' && b.p.length < 80) {
     g.polygon(b, 1.2, tint(c, 0.8), 0, 0)
     g.polygon(b, h + 0.32, white, 0, h)
-  }
-}
-
-function roadShape(g: Batch, r: Road) {
-  const w = r.width
-  const walk = isPath(r)
-  if (!walk) g.path(r.p, w + (r.kind === 'service' ? 0.7 : 4), 0.008, 0xd8d6ca)
-  g.path(
-    r.p,
-    w,
-    walk ? 0.014 : 0.021,
-    walk ? (r.kind === 'cycleway' ? 0x84b797 : 0xe9e3d8) : 0x737d88,
-    walk ? types.plain : types.road,
-  )
-  if (walk || w < 6) return
-  const one = r.oneway
-  for (let i = 1; i < r.p.length; i++) {
-    const [x, z] = r.p[i - 1],
-      [a, b] = r.p[i]
-    const length = Math.hypot(a - x, b - z),
-      yaw = Math.atan2(a - x, b - z)
-    if (length < 5) continue
-    for (const side of [-1, 1]) {
-      const v = side * (w / 2 - 0.34)
-      g.ground(
-        (a + x) * 0.5 + cos(yaw) * v,
-        (b + z) * 0.5 - sin(yaw) * v,
-        0.105,
-        length - 0.18,
-        0.027,
-        0xfffae3,
-        0,
-        yaw,
-      )
-    }
-    for (let j = 3; j < length - 2; j += 6)
-      g.ground(x + sin(yaw) * j, z + cos(yaw) * j, 0.17, 2.72, 0.029, one ? 0xfff9df : 0xffcc63, 0, yaw)
-  }
-  if (w >= 8) {
-    const [[x, z], [a, b]] = r.p,
-      yaw = Math.atan2(a - x, b - z)
-    if (Math.hypot(x - a, z - b) > 24)
-      for (let i = -w / 2 + 0.8; i < w / 2 - 0.4; i += 1.02)
-        g.ground(
-          x + sin(yaw) * 7 + cos(yaw) * i,
-          z + cos(yaw) * 7 - sin(yaw) * i,
-          0.58,
-          3.36,
-          0.031,
-          0xfff9ef,
-          0,
-          yaw,
-        )
   }
 }
 
@@ -104,6 +50,7 @@ type Actor = {
   t: number
   speed: number
   walking: boolean
+  oneWay: boolean
   offset: number
 }
 
@@ -125,8 +72,8 @@ export class CityScene {
     for (const s of city.surfaces) {
       if (s.kind === 'water') ground.polygon(s, 0.012, 0x58c8d5, types.water)
       if (s.kind === 'park') ground.polygon(s, -0.036, 0x91c95c, types.lawn)
-      if (s.kind === 'paving') ground.polygon(s, -0.048, 0xddd8c8)
-      if (s.kind === 'parking') ground.polygon(s, -0.027, 0xa5acb3)
+      if (s.kind === 'paving') ground.polygon(s, -0.048, 0xb0afa6, types.concrete)
+      if (s.kind === 'parking') ground.polygon(s, -0.027, 0x858883, types.road)
     }
     view.mesh(ground, 'parks and water', false)
     const groups = new Map<string, Batch>()
@@ -136,6 +83,9 @@ export class CityScene {
       return groups.get(key)!
     }
     for (const b of city.buildings) building(group(...b.p[0], 'building'), b)
+    const junctions = new Batch()
+    crossings(junctions)
+    this.chunk(view.mesh(junctions, 'traffic lights'), false)
     const placements = new Map<string, Placement[]>(),
       rng = random(758)
     function prop(id: string, x: number, z: number, a = 0, scale = 1) {
@@ -144,14 +94,15 @@ export class CityScene {
       placements.get(k)!.push([x, z, a, scale])
     }
     function plant(x: number, z: number) {
-      if (onSquare(x, z) || world.blocked(x, z)) return
+      if (onSquare(x, z) || world.blocked(x, z) || world.onRoad(x, z, 1.45)) return
+      if (x > 606 && x < 981 && z > -51 && z < -27) return
       if (x > 340 && x < 390 && z > 197 && z < 222) return
       prop('tree' + Math.floor(rng() * 3), x, z, rng() * tau, 0.8 + 0.63 * rng())
       world.block(x, z, 0.54, 0.54, 3.8)
     }
     for (const r of city.roads) {
-      roadShape(group(...r.p[0], 'street'), r)
-      if (isPath(r) || r.width < 6) continue
+      roadShape(group(...r.p[0], 'street'), r, world)
+      if (isPath(r) || r.width < 6 || !r.name) continue
       for (let i = 1; i < r.p.length; i++) {
         const [x, z] = r.p[i - 1],
           [a, b] = r.p[i]
@@ -163,20 +114,29 @@ export class CityScene {
             v = z + cos(yaw) * t
           if (rng() < 0.84)
             plant(u + cos(yaw) * (r.width * 0.5 + 3) * side, v - sin(yaw) * (r.width * 0.5 + 3) * side)
-          if (rng() < 0.46)
-            prop('lamp', u - cos(yaw) * (r.width * 0.5 + 1) * side, v + sin(yaw) * (r.width * 0.5 + 1) * side)
-          if (rng() < 0.14)
-            prop(
-              'auto' + Math.floor(4 * rng()),
-              u + cos(yaw) * (r.width * 0.5 - 1.25),
-              v - sin(yaw) * (r.width * 0.5 - 1.25),
-              yaw,
-            )
+          if (t % 32 === 14 && !(u > 590 && u < 1040 && v > -60 && v < -20)) {
+            const tx = u + cos(yaw) * (r.width * 0.5 + 0.65),
+              tz = v - sin(yaw) * (r.width * 0.5 + 0.65)
+            if (!world.onRoad(tx, tz)) prop('streetlight', tx, tz, yaw + Math.PI)
+          }
         }
       }
     }
+    for (let i = 0; i < 12; i++) {
+      const x = 612 + i * 38
+      const z = x > 806 ? -52.24 : x > 729 ? -53.81 : -45.62 - (x - 600) * 0.041
+      prop('streetlight', x, z, -Math.PI / 2)
+      if (x < 852 || x > 915) {
+        prop('streetlight', x + 9, x < 710 ? -22.3 : -26.8, Math.PI / 2)
+        for (const t of [5, 17, 24]) {
+          plant(x + t, z - 4)
+          plant(x + t, -20)
+        }
+      }
+    }
+    for (const x of [751, 768, 788, 801, 817, 836, 849]) plant(x, -64)
     for (const [x, z] of city.trees) plant(x, z)
-    for (const [x, z] of city.lamps) if (!onSquare(x, z)) prop('lamp', x, z)
+    for (const [x, z] of city.lamps) if (!onSquare(x, z) && !world.onRoad(x, z)) prop('lamp', x, z)
     for (const [x, z] of city.benches) if (!onSquare(x, z)) prop('bench', x, z)
     for (const [key, groupBatch] of groups)
       if (groupBatch.indices.length) {
@@ -187,9 +147,9 @@ export class CityScene {
       const id = key.split(':')[0]
       // Instance attributes are owned by the geometry, so each section needs its own mesh.
       const g = new Batch()
-      if (id === 'lamp') lamp(g, 0, 0, 6.3)
+      if (id === 'streetlight') streetlight(g)
+      else if (id === 'lamp') lamp(g, 0, 0, 6.3)
       else if (id === 'bench') bench(g, 0, 0, 0)
-      else if (id.startsWith('auto')) car(g, colors[+id.at(-1)!])
       else tree(g, 0, 0, 7.6, 10 + Number(id.at(-1)), false, false)
       const m = view.mesh(g, id)
       const data = new Float32Array(all.length * 16)
@@ -218,7 +178,32 @@ export class CityScene {
     towers(twin, 948, 24, 175.6, 56)
     towers(twin, 954, 94, 157.9, 50)
     this.chunk(view.mesh(twin, 'Absolute World'), false)
+    const traffic: Point[] = [
+      [1077, -31],
+      [968, -32.3],
+      [898, -32.8],
+      [772, -32.9],
+      [680, -31.2],
+      [590, -26],
+      [557, -26],
+    ]
+    for (let i = 0; i < 9; i++) {
+      this.actor(traffic, false, rng, ((i % 3) - 1) * 2.95, true)
+      this.actors.at(-1)!.t = 40 + i * 55
+    }
     const walks: Point[][] = [
+      [
+        [751, -54.9],
+        [851, -55],
+      ],
+      [
+        [664, -23],
+        [772, -25.5],
+      ],
+      [
+        [836, -26],
+        [760, -25.3],
+      ],
       [
         [-22, 89],
         [26, 89],
@@ -257,7 +242,7 @@ export class CityScene {
       const lines = city.roads.filter(
         (r) =>
           isWalk === isPath(r) &&
-          (isWalk || r.width >= 6) &&
+          (isWalk || (r.width >= 6 && !r.oneway && r.name !== '')) &&
           r.p.length > 1 &&
           Math.hypot(r.p[0][0] - r.p.at(-1)![0], r.p[0][1] - r.p.at(-1)![1]) > 65,
       )
@@ -272,11 +257,11 @@ export class CityScene {
     this.groups.push({ mesh, x: centerWorld.x, z: centerWorld.z, radius: radiusWorld, detail })
     mesh.freezeWorldMatrix()
   }
-  actor(points: Point[], walking: boolean, rng: () => number, offset = 0) {
+  actor(points: Point[], walking: boolean, rng: () => number, offset = 0, oneWay = false) {
     const g = new Batch()
     const color = colors[Math.floor(rng() * colors.length)]
     if (walking) person(g, color, rng() > 0.5 ? 0xc07b54 : 0xf7b98f, rng() > 0.5 ? ink : 0x486c98)
-    else car(g, color)
+    else car(g, color, true)
     const mesh = this.view.mesh(g, walking ? 'pedestrian' : 'traffic')
     const lengths = points.slice(1).map(([x, z], i) => Math.hypot(x - points[i][0], z - points[i][1]))
     const total = lengths.reduce((a, v) => a + v, 0)
@@ -288,6 +273,7 @@ export class CityScene {
       t: total * rng(),
       speed: walking ? 0.85 + 0.6 * rng() : 8 + rng() * 5,
       walking,
+      oneWay,
       offset,
     })
   }
@@ -313,7 +299,7 @@ export class CityScene {
       this.wasReduced = small
     }
     for (const a of this.actors) {
-      a.t = (a.t + dt * a.speed) % (2 * a.total)
+      a.t = (a.t + dt * a.speed) % ((a.oneWay ? 1 : 2) * a.total)
       const dir = a.t > a.total ? -1 : 1
       let s = dir === 1 ? a.t : 2 * a.total - a.t
       let i = 0

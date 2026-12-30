@@ -13,8 +13,7 @@
   },
   "dependencies": {
     "@babylonjs/core": "^9.40.0",
-    "@fontsource-variable/nunito": "^6.0.1",
-    "@fontsource/lilita-one": "^6.0.0",
+    "@fontsource-variable/inter": "^6.0.1",
     "earcut": "^3.3.0"
   },
   "devDependencies": {
