@@ -467,6 +467,16 @@ export function localSigns(scene: Scene) {
   malton.forEach((panel, i) => (panels[300 - 71 + i] = panel))
   panels[349 - 71] = ['PUNJABI', '#b9b4af', '#be1f2e']
   panels[401 - 71] = ['TRINITY\nUNITED\nCHURCH', '#913837']
+  const waterfront = [
+    ['RATTRAY MARSH\nCONSERVATION AREA', '#235337'],
+    ['KNOLL TRAIL', '#533d31', '#fbf1d7'],
+    ['WATERFRONT TRAIL', '#533d31', '#fbf1d7'],
+    ['JACK DARLING\nMEMORIAL PARK', '#184366'],
+    ['BRADLEY\nMUSEUM', '#26503e', '#fbf3d3'],
+    ['PARAMEDICS', '#213d61'],
+    ['THE ANCHORAGE', '#26503e', '#fbf3d3'],
+  ]
+  waterfront.forEach((panel, i) => (panels[448 - 71 + i] = panel))
   const speck = [
     ['SYMCOR', '#000', '#384952'],
     ['Scotiabank', '#000', '#eb182e'],

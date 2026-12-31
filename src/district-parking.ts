@@ -17,7 +17,8 @@ const clear = neighbourhoods.flatMap((site) =>
 export function districtParking(g: Batch, world: World, x: number, z: number, radius: number): Obstacle[] {
   const range = radius + 10
   const lots = world.city.surfaces
-    .filter((s) => s.kind === 'parking')
+    // Bradley's lawn is an overflow area. Keep the historic grounds clear.
+    .filter((s) => s.kind === 'parking' && s.id !== 270605415)
     .map((s) => {
       let left = Infinity,
         right = -Infinity,

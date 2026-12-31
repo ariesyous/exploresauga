@@ -1,3 +1,4 @@
+import { rattrayPhotos } from './rattray-photos.ts'
 import { lakeviewPhotos } from './lakeview-photos.ts'
 import { clarksonGoPhotos } from './clarkson-go-photos.ts'
 import { maltonPhotos } from './malton-photos.ts'
@@ -24,6 +25,7 @@ export const localTours: Photo[][] = [
   [...maltonPhotos, ...maltonGoPhotos],
   clarksonGoPhotos,
   lakeviewPhotos,
+  rattrayPhotos,
 ]
 export const localPhotos = localTours.flat()
 export const localTour = (id?: string | null) => localTours.find((group) => group.some((p) => p.id === id))
@@ -45,13 +47,6 @@ export const regionPhotos: {
   source: number
   license: string
 }[] = [
-  {
-    id: 'bradley',
-    title: 'Bradley House seen from the rear garden',
-    author: 'Briantoronto',
-    source: 21099684,
-    license: 'CC BY-SA 3.0',
-  },
   {
     id: 'paramount',
     title: 'Paramount Fine Foods Centre at night',

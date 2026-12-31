@@ -26,6 +26,7 @@ expandTerrain(
 installTerrain('streetsville', JSON.parse(readFileSync('public/terrain/streetsville.json', 'utf8')))
 installTerrain('meadowvale', JSON.parse(readFileSync('public/terrain/meadowvale.json', 'utf8')))
 installTerrain('pearson', JSON.parse(readFileSync('public/terrain/pearson.json', 'utf8')))
+installTerrain('rattray', JSON.parse(readFileSync('public/terrain/rattray.json', 'utf8')))
 installTerrain('lakeview', JSON.parse(readFileSync('public/terrain/lakeview.json', 'utf8')))
 installTerrain('clarkson', JSON.parse(readFileSync('public/terrain/clarkson.json', 'utf8')))
 installTerrain('malton', JSON.parse(readFileSync('public/terrain/malton.json', 'utf8')))
@@ -78,10 +79,10 @@ test('the regional elevations meet downtown without a step and resolve the rise 
   }
 })
 
-test('every neighbourhood opens on clear ground, with finite, grounded geometry and room to drive', () => {
+test('every arrival has walkable ground and finite geometry, and pedestrian boardwalks reject cars', () => {
   const centre = cityWorld(city),
     stream = new Stream(index, centre, null)
-  assert.equal(new Set(sites.map((s) => s.id)).size, 44)
+  assert.equal(new Set(sites.map((s) => s.id)).size, 48)
   for (const s of sites) {
     const { x, z, id } = s
     const key = tileKey(x, z)
@@ -106,7 +107,9 @@ test('every neighbourhood opens on clear ground, with finite, grounded geometry 
     assert.equal(centre.street(x, z), s.name)
     const player = new Player()
     Object.assign(player, { x, z, yaw: s.yaw, mode: 0, bridge: arrivalDeck(s) })
-    assert.ok(player.canPark(x, z, s.yaw, centre), id)
+    const pedestrian = id === 'rattray' || id === 'rattray-east'
+    if (pedestrian) assert.equal(player.bridge?.name, s.deckName, id)
+    assert.equal(player.canPark(x, z, s.yaw, centre), !pedestrian, id)
     for (let i = 0; i < 280; i++) player.step(1 / 60, 0, 1, centre)
     assert.ok(player.distance > 5, id)
     stream.tiles.clear()

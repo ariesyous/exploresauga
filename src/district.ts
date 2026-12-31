@@ -1,5 +1,7 @@
 import { armsTrees } from './small-arms.ts'
 import { toveyPonds, toveyReeds, coastalMeadow } from './tovey.ts'
+import { rattrayRoad, rattrayWater } from './rattray-bridges.ts'
+import { rattrayTrees } from './rattray.ts'
 import { clarksonBuildings, clarksonDetail } from './clarkson-go.ts'
 import { clarksonRail, clarksonWater, clarksonRoad } from './clarkson-rail.ts'
 import { maltonGO, maltonBuildings } from './malton-go.ts'
@@ -205,6 +207,7 @@ function trees(
         v = z + rand() * spacing
       if (
         (s.kind !== 'wood' && airfield(u, v)) ||
+        rattrayTrees(u, v) ||
         armsTrees(u, v) ||
         (u > 2480 && u < 2645 && v > -6890 && v < -6820) ||
         (u > 2682 && u < 2805 && v > -6711 && v < -6661) ||
@@ -332,7 +335,8 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
         if (remaining > 0) remaining -= trees(blocks, world, s, remaining, decks)
         break
       case 'water':
-        if (clarksonWater(land, s) || meadowvaleWater(land, s) || erinWater(land, s)) break
+        if (rattrayWater(land, s) || clarksonWater(land, s) || meadowvaleWater(land, s) || erinWater(land, s))
+          break
         land.polygon(s, -0.008, 0x3d99b9, types.water)
         break
       case 'parking':
@@ -361,7 +365,7 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
       continue
     if (r.layer === 1 && r.name === 'Kingfisher Way') continue
     if (weston && r.kind === 'rail') continue
-    if (pearsonRoad(r) || clarksonRoad(r, ix, iz)) continue
+    if (rattrayRoad(r) || pearsonRoad(r) || clarksonRoad(r, ix, iz)) continue
     if (iz === 0 && ix >= -8 && ix <= -6 && erinFreeway(features, streets, r)) continue
     // These rail alignments and the grade-separated station links have
     // individual spans. Leave the mapped paths in the overhead map.

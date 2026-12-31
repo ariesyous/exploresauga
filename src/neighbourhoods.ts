@@ -1,3 +1,5 @@
+import { rattray, jackDarling, jackDarlingBuildings } from './rattray.ts'
+import { bradley, bradleyBuildings } from './rattray-bradley.ts'
 import { sersonMouth } from './tovey.ts'
 import { lakeview, lakeviewPier, lakeviewBuildings } from './lakeview.ts'
 import { smallArms, armsBuildings, arsenalLands } from './small-arms.ts'
@@ -49,9 +51,9 @@ import { lakeshore, lakeshoreBuildings } from './lakeshore.ts'
 import { portMarina, portWaterfront, portBuildings, marinaBuildings } from './port-waterfront.ts'
 import { cooksville, cooksvilleBuildings } from './cooksville.ts'
 import { fivepoints, fivepointsBuildings } from './fivepoints.ts'
-import { facade, mechanical, chalk, charcoal, silver } from './architecture.ts'
-import { type Batch, type V, types, tau, cos, sin, tint } from './geometry.ts'
-import { bench, flag, lamp, planter, tree } from './props.ts'
+import { facade, silver } from './architecture.ts'
+import { type Batch, types } from './geometry.ts'
+import { flag, lamp, planter } from './props.ts'
 import type { World } from './world.ts'
 import { plans } from './neighbourhood-plans.ts'
 
@@ -71,8 +73,6 @@ export interface Neighbourhood {
 }
 const sides = [-1, 1],
   white = 0xf8f6ef,
-  crimson = 0xb92136,
-  glass = 0x729baa,
   slate = 0x4e5156,
   stone = 0xd4cfc2,
   iron = 0x283038
@@ -88,50 +88,6 @@ function building(g: Batch, world: World, id: number, height: number, color: num
   g.polygon(shape, height, color, finish, 0, 0xabaeac)
   g.polygon(shape, height + 0.32, stone, types.concrete, height - 0.25, 0xb8b9b6)
 }
-function ridge(
-  g: Batch,
-  x: number,
-  z: number,
-  yaw: number,
-  w: number,
-  d: number,
-  h: number,
-  rise: number,
-  wall: number,
-  roof: number,
-  hip = 0,
-) {
-  const { p } = facade(g, x, z, yaw)
-  const u = w / 2,
-    v = d / 2
-  for (const s of sides) {
-    const a = p(s * (u - hip), h + rise, 0),
-      b = p(s * u, h, v),
-      c = p(s * u, h, -v)
-    g.tri(a, b, c, hip ? roof : wall)
-    g.quad(p(-u, h, s * v), p(u, h, s * v), p(u - hip, h + rise, 0), p(hip - u, h + rise, 0), roof)
-    for (const corner of [b, c]) g.rod(a, corner, 0.09, hip ? roof : chalk, 5)
-    g.rod(p(-u, h, s * v), p(u, h, s * v), 0.09, chalk, 6)
-  }
-}
-function sash(g: Batch, x: number, z: number, yaw: number, y: number, w: number, h: number, trim = white) {
-  const { box } = facade(g, x, z, yaw)
-  box(0, y, 0, w + 0.16, h + 0.17, 0.14, trim)
-  box(0, y, -0.08, w, h, 0.05, 0x45616d, types.window)
-  box(0, y, -0.115, w, 0.053, 0.045, trim)
-  for (const s of sides) box((s * w) / 6, y, -0.115, 0.035, h, 0.045, trim)
-  box(0, y - h / 2 - 0.09, -0.04, w + 0.23, 0.115, 0.28, trim)
-}
-function railing(g: Batch, a: V, b: V, c: number, h = 1) {
-  const count = Math.ceil(Math.hypot(a[0] - b[0], a[2] - b[2]) / 0.23)
-  const pos = (i: number, y: number): V => [
-    a[0] + ((b[0] - a[0]) * i) / count,
-    a[1] + y,
-    a[2] + ((b[2] - a[2]) * i) / count,
-  ]
-  for (const y of [0.08, h - 0.12, h]) g.rod(pos(0, y), pos(count, y), 0.035, c, 6)
-  for (let i = 0; i <= count; i++) g.rod(pos(i, 0), pos(i, h), i % 5 ? 0.015 : 0.034, c, 5)
-}
 function doors(g: Batch, x: number, z: number, yaw: number, count: number) {
   const f = facade(g, x, z, yaw)
   for (let i = 0; i < count; i++) {
@@ -144,157 +100,6 @@ function doors(g: Batch, x: number, z: number, yaw: number, count: number) {
     }
   }
 }
-// Preserve the individual proportions of the cabin, the Anchorage, the Bradley House and outbuildings.
-function bradley(g: Batch, world: World) {
-  const buildings = [
-    {
-      id: 270428228,
-      x: -4687.21,
-      z: -7494.82,
-      yaw: 1.66,
-      w: 11.4,
-      d: 8.66,
-      h: 3.97,
-      rise: 2.13,
-      paint: 0x705a47,
-    },
-    {
-      id: 270428232,
-      x: -4743.46,
-      z: -7493.59,
-      yaw: 2.102,
-      w: 14.68,
-      d: 11.23,
-      h: 4.06,
-      rise: 3.6,
-      paint: 0xd3d8cd,
-    },
-    {
-      id: 270428230,
-      x: -4738.2,
-      z: -7451.64,
-      yaw: -1.501,
-      w: 13.42,
-      d: 9.04,
-      h: 3.62,
-      rise: 2.64,
-      paint: 0xeab047,
-    },
-    {
-      id: 270428227,
-      x: -4722.29,
-      z: -7440.24,
-      yaw: -1.492,
-      w: 9.55,
-      d: 3.92,
-      h: 2.9,
-      rise: 1.38,
-      paint: 0x915645,
-    },
-    {
-      id: 270428229,
-      x: -4708.93,
-      z: -7428.11,
-      yaw: -2.33,
-      w: 11.17,
-      d: 9.59,
-      h: 3.61,
-      rise: 2.96,
-      paint: 0xa65536,
-    },
-  ]
-  buildings.forEach(({ id, x, z, yaw, w, d, h, rise, paint }, j) => {
-    const first = g.positions.length,
-      f = facade(g, x, z, yaw)
-    const front = -d / 2
-    f.box(0, h / 2, 0, w, h, d, paint, types.plaster)
-    f.box(0, 0.25, 0, w + 0.2, 0.51, d + 0.16, 0xa49782, types.limestone)
-    ridge(g, x, z, yaw, w + 0.83, d + 0.81, h, rise, paint, j === 0 ? 0x625951 : slate, j === 1 ? 4.29 : 0)
-    for (const s of sides) {
-      for (let y = 0.58; y < h - 0.1; y += j === 0 ? 0.287 : 0.215) {
-        if (j === 0) {
-          g.rod(
-            f.p(-w / 2 - 0.18, y, (d / 2) * s),
-            f.p(w / 2 + 0.18, y, (d / 2) * s),
-            0.122,
-            tint(paint, 0.81 + y * 0.04),
-            8,
-          )
-          f.box(0, y + 0.142, (d / 2) * s, w, 0.065, 0.08, stone)
-        } else f.box(0, y, (d / 2) * s, w, 0.043, 0.082, tint(paint, 0.85))
-        f.box((w / 2) * s, y, 0, 0.094, 0.046, d, tint(paint, 0.86))
-      }
-      for (const t of sides) f.box((w / 2) * t, h / 2, (d / 2) * s, 0.16, h, 0.16, j === 0 ? 0x62503d : white)
-      const windows = j === 1 || j === 2 ? 2 : 1
-      for (let k = 1; k <= windows; k++) {
-        const [a, , b] = f.p((w * 0.405 * s * k) / windows, 0, front - 0.116)
-        sash(g, a, b, yaw, 1.95, j === 1 ? 1.29 : 1.05, j === 1 ? 1.95 : 1.42)
-      }
-      if (j === 2) {
-        const [a, , b] = f.p(s * (w / 2 + 0.34), 0, 0)
-        sash(g, a, b, yaw - s * halfPi, h + 0.72, 0.89, 1.18)
-      }
-    }
-    f.box(0, 1.54, front - 0.09, 1.53, 2.57, 0.27, chalk)
-    f.box(0, 1.48, front - 0.26, 1.26, 2.38, 0.12, j === 0 ? 0x70583d : 0x405448)
-    f.box(0.45, 1.36, front - 0.34, 0.095, 0.11, 0.11, 0xd2a759)
-    for (let i = 0; i < 3; i++) f.box(0, 0.09 + i * 0.145, front - 1.24 + i * 0.39, 2.25, 0.18, 0.49, stone)
-    if (j < 3) {
-      for (const s of sides) {
-        if (j === 0 && s < 0) continue
-        f.box(s * w * 0.332, h + rise * 0.61, 0.2, 0.85, rise + 0.14, 0.85, 0x914b3a, types.brick)
-        f.box(s * w * 0.332, h + rise * 1.11 + 0.12, 0.2, 0.98, 0.16, 0.98, 0x93533c)
-        if (j === 1) {
-          f.box(s * 3.19, 5.35, -3.37, 1.79, 2.21, 2.32, white)
-          f.box(s * 3.19, 6.5, -3.37, 2.13, 0.21, 2.68, slate)
-          const [a, , b] = f.p(s * 3.19, 0, -4.57)
-          sash(g, a, b, yaw, 5.41, 0.95, 1.33)
-        }
-      }
-    }
-    outline(world, id, h + rise)
-    g.foundation(first, x, z)
-    for (const side of sides) {
-      const [a, , b] = f.p(side * w * 0.291, 0, front - 1.34)
-      planter(g, a, b, 1.35, 1.48, j * 9 + side)
-    }
-  })
-  const sign = facade(g, -4695.3, -7499.45, 1.67)
-  sign.box(0, 0.82, 0, 0.22, 1.64, 0.22, 0x50362a)
-  sign.sign(69, 0, 1.85, -0.13, 2.83, 0.86)
-  g.path(
-    [
-      [-4719, -7491],
-      [-4701, -7493],
-      [-4691, -7494],
-    ],
-    2.85,
-    0.088,
-    0xcabea9,
-    types.paving,
-  )
-  for (const [x, z, h] of [
-    [-4671, -7487, 12],
-    [-4673, -7496, 10],
-    [-4675, -7506, 13],
-    [-4685, -7509, 11],
-    [-4689, -7508, 7],
-    [-4682, -7475, 7],
-    [-4676, -7479, 9],
-    [-4695, -7505, 9],
-    [-4737, -7472, 8],
-    [-4729, -7498, 9],
-    [-4682, -7505, 8],
-    [-4690, -7477, 9],
-    [-4699, -7448, 10],
-    [-4750, -7477, 11],
-    [-4727, -7447, 7],
-  ])
-    tree(g, x, z, h, x * z)
-  bench(g, -4701.48, -7489.5, 0.14)
-  lamp(g, -4726.8, -7489.9, 4.51)
-}
-
 function paramount(g: Batch, world: World) {
   const first = g.positions.length
   building(g, world, 34204859, 7.15, 0xb89972, types.brick)
@@ -716,8 +521,53 @@ export const neighbourhoods: Neighbourhood[] = [
     yaw: 1.699,
     pitch: -0.063,
     fact: 'The museum grounds in Clarkson bring together the Bradley House, the Anchorage and a restored log cabin.',
-    skip: [270428227, 270428228, 270428229, 270428230, 270428232],
+    custom: bradleyBuildings,
     build: bradley,
+  },
+  {
+    id: 'rattray',
+    name: 'Rattray Marsh',
+    x: -3916.25,
+    z: -7341.25,
+    yaw: 3.23225,
+    pitch: 0.032,
+    onDeck: true,
+    deckName: 'Knoll Trail',
+    fact: 'The Knoll Trail boardwalk crosses the wooded slope above Sheridan Creek. Follow the wooden deck on foot toward the lakeshore marsh.',
+    build: rattray,
+  },
+  {
+    id: 'rattray-east',
+    name: 'Rattray Marsh east boardwalk',
+    x: -3675.4,
+    z: -7388.9,
+    yaw: 2.2702,
+    pitch: 0.042,
+    onDeck: true,
+    deckName: 'Rattray Marsh east boardwalk',
+    fact: 'This section of the Waterfront Trail follows the east side of the marsh. Look through the trees toward the barrier beach separating the wetland from Lake Ontario.',
+    build() {},
+  },
+  {
+    id: 'jack-darling',
+    name: 'Jack Darling Memorial Park',
+    x: -3048.5,
+    z: -6989.5,
+    yaw: 3.184,
+    pitch: -0.045,
+    fact: 'The park sits between Lorne Park and Lake Ontario. Follow the shoreline west toward the boardwalks of Rattray Marsh.',
+    custom: jackDarlingBuildings,
+    build: jackDarling,
+  },
+  {
+    id: 'jack-darling-west',
+    name: 'Jack Darling west beach',
+    x: -3154.8,
+    z: -7094,
+    yaw: 0.66,
+    pitch: 0.035,
+    fact: 'The Waterfront Trail runs just inland from the west beach, linking the picnic lawns and the wooded path to Rattray Marsh.',
+    build() {},
   },
   {
     id: 'marina',

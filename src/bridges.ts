@@ -1,4 +1,5 @@
 import { kingfisher } from './kingfisher.ts'
+import { rattrayBridges } from './rattray-bridges.ts'
 import { lakeviewSpans } from './lakeview-spans.ts'
 import { lakeviewDocks } from './lakeview-docks.ts'
 import { clarksonBridges } from './clarkson-rail.ts'
@@ -98,6 +99,7 @@ export const regionalBridges = [
   ...pearsonBridges(Bridge),
   ...erinBridges(Bridge),
   ...clarksonBridges(Bridge),
+  ...rattrayBridges(Bridge),
   ...lakeviewDocks(Bridge),
   ...lakeviewSpans(Bridge),
   kingfisher(Bridge),
