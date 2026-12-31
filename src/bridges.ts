@@ -1,3 +1,4 @@
+import { streetsvilleBridges } from './streetsville-bridges.ts'
 import { portBridges } from './port-bridges.ts'
 import { cooksvilleBridges } from './cooksville-bridges.ts'
 import { Batch, types } from './geometry.ts'
@@ -75,7 +76,11 @@ export const downtownBridges = [
   new Bridge('Robert Speck Parkway', 1065.6, 350.2, Math.PI / 2 - 0.012, 31, 26, 36, 148.1),
 ]
 
-export const regionalBridges = [...cooksvilleBridges(Bridge), ...portBridges(Bridge)]
+export const regionalBridges = [
+  ...cooksvilleBridges(Bridge),
+  ...portBridges(Bridge),
+  ...streetsvilleBridges(Bridge),
+]
 export const bridges = [...downtownBridges, ...regionalBridges]
 export const deckAt = (x: number, z: number) => bridges.find((b) => b.contains(x, z))
 

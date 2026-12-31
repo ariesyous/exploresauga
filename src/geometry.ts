@@ -50,6 +50,8 @@ export const types = {
   pavers: 35,
   silhouette: 36,
   horizon: 37,
+  storefront: 38,
+  masonry: 39,
 }
 export function offset([x, y, z]: V, [a, b, c]: V): V {
   return [x + a, y + b, z + c]
@@ -221,6 +223,13 @@ export class Batch {
       for (let i = 0; i < ring.length; i++) {
         const [x, z] = ring[i],
           [u, v] = ring[(i + 1) % ring.length]
+        // Fit whole bays to the real length of each low-rise wall. Narrow
+        // returns stay solid. A sloped foundation must not skew the windows.
+        const width = Math.hypot(x - u, z - v),
+          height = top - base
+        const bays = k === types.house || k === types.storefront || k === types.masonry
+        const bayWidth = k === types.storefront ? 4.6 : k === types.house ? 3.8 : 3.12
+        const floorHeight = k === types.storefront ? 3.75 : 3.15
         this.quad(
           [x, base, z],
           [u, base, v],
@@ -228,8 +237,8 @@ export class Batch {
           [x, top, z],
           color,
           k,
-          Math.hypot(x - u, z - v),
-          top - base,
+          bays ? Math.round(width / bayWidth) : width,
+          bays ? Math.max(1, Math.round(height / floorHeight)) : height,
         )
       }
   }
@@ -259,8 +268,11 @@ export class Batch {
     const mesh = new Mesh(name, scene)
     const above = this.aboveGround ?? new Float32Array(this.positions.length / 3)
     if (!this.aboveGround) for (let i = 0; i < above.length; i++) above[i] = this.positions[3 * i + 1]
-    mesh.setVerticesData('aboveGround', above, false, 1)
+    // Babylon initializes Geometry through VertexData on the first call.
+    // That path accepts standard attributes only. Create positions before
+    // uploading our per-vertex height for foundations, windows and haze.
     mesh.setVerticesData('position', new Float32Array(this.positions), false, 3)
+    mesh.setVerticesData('aboveGround', above, false, 1)
     mesh.setVerticesData('color', new Float32Array(this.colors), false, 4)
     mesh.setVerticesData('uv', new Float32Array(this.uv), false, 2)
     mesh.setIndices(this.indices)

@@ -1,3 +1,4 @@
+import { streetsvilleRail } from './streetsville-bridges.ts'
 import { portTracks, portRail } from './port-rail.ts'
 import { regionalBridges, structure } from './bridges.ts'
 import { creekSpan } from './cooksville-creek.ts'
@@ -92,28 +93,55 @@ function buildings(g: Batch, list: Building[]) {
       x = b.p.reduce((s, p) => s + p[0], 0) / n,
       z = b.p.reduce((s, p) => s + p[1], 0) / n
     const tone = [0xa97858, 0xb49783, 0xab7463, 0xbaafa4, 0x925d4b, 0xb5aaa0][b.id % 6]
+    // Many OSM ways use building=yes. Only infer a domestic pitched roof
+    // for small, low footprints outside the aerodrome. Tagged buildings
+    // and district-specific models take precedence over that heuristic.
+    const unknown = b.kind === 'yes'
+    let area = 0
+    if (unknown) {
+      let previous = b.p[n - 1]
+      for (const point of b.p) {
+        area += point[0] * previous[1] - point[1] * previous[0]
+        previous = point
+      }
+      area = Math.abs(area) / 2
+    }
     if (
       b.height <= 11 &&
-      ['house', 'residential', 'semidetached_house', 'detached', 'terrace', 'bungalow'].includes(b.kind)
+      (['house', 'residential', 'semidetached_house', 'detached', 'terrace', 'bungalow'].includes(b.kind) ||
+        (unknown && area >= 41 && area <= 295 && !airfield(x, z)))
     )
       house(g, b, tone)
     else {
-      const industrial = ['warehouse', 'industrial', 'hangar', 'garage', 'shed'].includes(b.kind)
-      const k = industrial
-        ? types.panel
-        : b.height > 21
-          ? types.condo
-          : b.height < 5
-            ? types.brick
-            : types.office
-      g.polygon(
-        b,
-        b.height,
-        industrial ? 0xb6b9b8 : b.height < 5 ? tone : tint(0xb1babc, 0.87 + (b.id % 11) * 0.022),
-        k,
-        0,
-        0xaaa8a4,
+      const industrial = [
+        'warehouse',
+        'industrial',
+        'hangar',
+        'garage',
+        'garages',
+        'shed',
+        'service',
+      ].includes(b.kind)
+      const shop = ['retail', 'commercial', 'supermarket', 'kiosk'].includes(b.kind)
+      const brick = ['apartments', 'school', 'residential', 'church', 'kindergarten', 'university'].includes(
+        b.kind,
       )
+      let k = types.office,
+        material = tint(0xb1babc, 0.87 + (b.id % 11) * 0.022)
+      if (industrial || (unknown && area > 2600 && b.height < 15)) {
+        k = types.panel
+        material = tint(0xb6b9b8, 0.9 + (b.id % 6) * 0.03)
+      } else if (shop && b.height < 15) {
+        k = types.storefront
+        material = tone
+      } else if (b.height < 4.5) {
+        k = types.brick
+        material = tone
+      } else if ((brick && b.height <= 25) || (unknown && b.height <= 12)) {
+        k = types.masonry
+        material = tone
+      } else if (b.height > 21) k = types.condo
+      g.polygon(b, b.height, material, k, 0, tint(0xaaa8a4, 0.87 + (b.id % 6) * 0.04))
       if (b.height > 18 && inRing(x, z, b.p))
         g.box(x, b.height + 1.36, z, 8, 2.74, 7, 0xc3c5c6, 0, types.panel)
     }
@@ -221,6 +249,8 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
       else structure(batch, bridge, world)
       return { bridge, batch }
     })
+  const streetsvilleSpans = key === '-5_4' || key === '-4_2'
+  if (streetsvilleSpans) streetsvilleRail(features, world, ix, iz)
   const portTracksTile = iz === -6 && (ix === -1 || ix === 0)
   if (portTracksTile) portRail(features, world, ix)
   if (key === '1_-2') creekSpan(features, world)
@@ -264,6 +294,16 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
         continue
     }
     if (key === '1_-2' && r.kind === 'rail' && r.name === 'Galt Subdivision' && r.layer === 1) continue
+    if (key === '-5_3') {
+      if (r.kind === 'rail') continue
+      if (
+        r.kind === 'footway' &&
+        r.layer &&
+        r.p.some(([x, z]) => x < -4470 && x > -4550 && z > 3126 && z < 3320)
+      )
+        continue
+    }
+    if (streetsvilleSpans && r.kind === 'rail' && r.layer === 1) continue
     if (portTracksTile && r.kind === 'rail') {
       if (r.layer === 1 || (ix === 0 && r.p.every(([x]) => x <= 495))) continue
       road(streets, portTracks(r))

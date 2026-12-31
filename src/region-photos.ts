@@ -1,10 +1,16 @@
+import { streetsvillePhotos } from './streetsville-photos.ts'
+import { streetsGoPhotos } from './streetsville-go-photos.ts'
 import { portPhotos } from './port-photos.ts'
 import { cooksvillePhotos } from './cooksville-photos.ts'
 import type { Photo } from './photos.ts'
 
 // Each group stays within one neighbourhood so nearby tiles can stream
 // while the viewer changes angles without moving the parked player.
-export const localTours: Photo[][] = [cooksvillePhotos, portPhotos]
+export const localTours: Photo[][] = [
+  cooksvillePhotos,
+  portPhotos,
+  [...streetsvillePhotos, ...streetsGoPhotos],
+]
 export const localPhotos = localTours.flat()
 export const localTour = (id?: string | null) => localTours.find((group) => group.some((p) => p.id === id))
 
@@ -16,13 +22,6 @@ export const regionPhotos: {
   source: number
   license: string
 }[] = [
-  {
-    id: 'streetsville',
-    title: 'Streetsville Village Square and cenotaph',
-    author: 'Canmenwalker',
-    source: 125944156,
-    license: 'CC BY 4.0',
-  },
   {
     id: 'erin',
     title: 'Erin Mills Town Centre and glass sphere from above',

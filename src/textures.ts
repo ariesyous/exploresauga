@@ -295,18 +295,42 @@ export function localSigns(scene: Scene) {
     ['ST. LAWRENCE', '#222323', '#ead596'],
     ['STARCH CO.', '#222323', '#ead596'],
     ...lakeshoreSigns,
+    // Streetsville Village Square and the Queen Street South shops, 185–198
+    ['Queen Street S', '#254a88'],
+    ['Main Street', '#254a88'],
+    ['Pearl Street', '#254a88'],
+    ['MONTREAL HOUSE', '#f5efd8', '#552b22', 'serif'],
+    ['Famous Barbers', '#1f1f20'],
+    ['Salon Bardot', '#9f3134', '#f5efd8'],
+    ['SPA', '#1b1a1a'],
+    ['GOODFELLAS', '#192622', '#f5efd8', 'serif'],
+    ['Main Street Music', '#2b5341', '#f5efd8'],
+    ['BEAVERTAILS', '#af262d'],
+    ['Murphy’s', '#96352b', '#f5efd8'],
+    ['THE SHOP FOR ALL REASONS', '#f5efd8', '#233135', 'serif'],
+    ['STREETSVILLE', '#151b20', '#edc680', 'serif'],
+    ['THE FRANKLIN HOUSE', '#611e21', '#edc680', 'serif'],
+    // Streetsville GO, public buildings and William Street, 199–206
+    ['GO   Streetsville', '#f7f7f4', '#14542d'],
+    ['Streetsville', '#181a1c'],
+    ['21  MILTON', '#252526', '#ffaf31'],
+    ['Vic Johnston Community Centre', '#34312e'],
+    ['Streetsville Pool', '#125588'],
+    ['Streetsville Memorial Park', '#125588'],
+    ['St. Andrew’s Presbyterian Church', '#f9f9f2', '#163662'],
+    ['STREETSVILLE', '#f4ebd4', '#1a1918', 'serif'],
   ]
   return texture(scene, 'Local signs', 2048, 4096, (g) => {
     g.textAlign = 'center'
     g.textBaseline = 'middle'
-    for (const [i, [name, back, ink]] of panels.entries()) {
+    for (const [i, [name, back, ink, family]] of panels.entries()) {
       g.save()
-      g.translate(512 * Math.floor(i / 32), (i % 32) * 128)
-      g.scale(0.5, 1)
+      g.translate(512 * Math.floor(i / 64), (i % 64) * 64)
+      g.scale(0.5, 0.5)
       g.fillStyle = back
       g.fillRect(0, 0, 1024, 128)
       g.fillStyle = ink ?? '#fff'
-      g.font = 'bold 94px sans-serif'
+      g.font = 'bold 94px ' + (family ?? 'sans-serif')
       g.translate(512, 68)
       g.scale(Math.min(2.4, 906 / g.measureText(name).width), 1)
       g.fillText(name, 0, 0)

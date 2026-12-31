@@ -8,7 +8,8 @@ import { arrivalDeck, inRing, Player, World } from '../src/world.ts'
 import { cityWorld } from '../src/city.ts'
 import city from '../public/city.json' with { type: 'json' }
 import index from '../public/districts/index.json' with { type: 'json' }
-import relief from '../public/districts/relief.json' with { type: 'json' }
+import { gunzipSync } from 'node:zlib'
+import { decodeTerrain } from '../src/regional-terrain.ts'
 
 const read = (key) =>
   JSON.parse(readFileSync(new URL('../public/districts/' + key + '.json', import.meta.url)))
@@ -19,7 +20,10 @@ const core = [
   [-740, 980],
   [1150, 1000],
 ].map(([x, z]) => [x, z, elevation(x, z)])
-expandTerrain(relief)
+expandTerrain(
+  decodeTerrain(new Uint8Array(gunzipSync(readFileSync('public/districts/terrain16.bin'))).buffer),
+)
+installTerrain('streetsville', JSON.parse(readFileSync('public/terrain/streetsville.json', 'utf8')))
 installTerrain('port', JSON.parse(readFileSync('public/terrain/port.json', 'utf8')))
 installTerrain('cooksville', JSON.parse(readFileSync('public/terrain/cooksville.json', 'utf8')))
 
@@ -71,7 +75,7 @@ test('the regional elevations meet downtown without a step and resolve the rise 
 test('every neighbourhood opens on clear ground, with finite, grounded geometry and room to drive', () => {
   const centre = cityWorld(city),
     stream = new Stream(index, centre, null)
-  assert.equal(new Set(sites.map((s) => s.id)).size, 18)
+  assert.equal(new Set(sites.map((s) => s.id)).size, 22)
   for (const s of sites) {
     const { x, z, id } = s
     const key = tileKey(x, z)

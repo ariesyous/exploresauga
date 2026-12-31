@@ -202,7 +202,7 @@ void main(){
     float u=badge?.5+(tex.x-.5)*.154:tex.x;
     vec2 st=vec2(.5*(floor(row/32.)+clamp(u,.001,.999)),1.-(mod(row,32.)+1.-tex.y)/32.);
     if(row>=64.)st=vec2((1.+clamp(tex.x,0.,1.)*402.)/2048.,1.-(row-64.+26.-tex.y)/32.);
-    vec3 label=row>=71. ? texture2D(localSigns,vec2((floor((row-71.)/32.)+clamp(tex.x,.003,.997))*.25,1.-(mod(row-71.,32.)+1.-tex.y)/32.)).rgb
+    vec3 label=row>=71. ? texture2D(localSigns,vec2((floor((row-71.)/64.)+clamp(tex.x,.003,.997))*.25,1.-(mod(row-71.,64.)+1.-tex.y)/64.)).rgb
                        : texture2D(signs,st).rgb;
     bool letters=row==14.||row==17.||row==18.||row==19.;
     if(letters&&label.r<.37)discard;
@@ -285,21 +285,43 @@ void main(){
     float alloy=r<.31?max(max(spoke,step(.277,r)),1.-step(.09,r)):0.;
     lit=mix(vec3(.067,.072,.084),vec3(.72,.75,.79),alloy)*lighting;
   }
-  if(k==31.){
-    vec2 wall=vec2(tex.x,level);
-    float storeys=level/3.15;
-    vec2 cell=vec2(wall.x/3.8,storeys);
-    float seed=hash(floor(cell)+c.rg);
-    vec2 t=fract(cell);
-    vec2 brick=wall*vec2(3.6,9.);
+  if(k==31.||k==38.||k==39.){
+    // UVs count whole window bays and storeys on each footprint edge.
+    // Keep mortar in world metres so it meets around the corners.
+    vec2 wall=vec2(dot(pos.xz,vec2(n.z,-n.x)),level);
+    vec2 t=fract(tex);
+    vec2 brick=wall*vec2(4.25,12.15);
     brick.x+=.5*mod(floor(brick.y),2.);
-    lit*=.88+.14*hash(floor(brick))+.12*edge(brick,.017);
-    if(t.x>.19 && t.x<.81 && t.y>.31 && t.y<.82) {
-      bool trim=t.x<.224||t.x>.776||abs(t.x-.5)<.016||t.y<.337||t.y>.788;
-      lit=trim?lighting*.85:env(refl)*(.28+.36*seed)+vec3(.036,.053,.079);
+    float mortar=edge(brick,.048);
+    float closeUp=1.-smoothstep(14.,54.,d);
+    lit*=.94+.12*hash(floor(brick))*closeUp;
+    lit=mix(lit,vec3(.71,.645,.54)*lighting,.43*mortar);
+    float seed=hash(floor(tex)+c.rg);
+    bool store=k==38. && tex.y<1.;
+    float x=abs(t.x-.5);
+    float sill=store?.112:.282;
+    float top=store?.742:.804;
+    float outer=store?.446:(k==31.?.278:.324);
+    bool doorway=store && seed>.71;
+    if(store && t.y>.762 && t.y<.948)
+      lit=mix(vec3(.095,.114,.114),c*.48,step(.5,seed))*lighting;
+    if(doorway && x<.143)sill=.018;
+    if(x<outer+.018 && t.y>sill-.026 && t.y<top+.027){
+      vec3 casing=mix(vec3(.9,.864,.806),vec3(.165,.178,.183),step(.64,c.r)*.88);
+      if(store)casing=vec3(.19,.215,.218);
+      lit=casing*lighting;
+      if(x<outer && t.y>sill && t.y<top){
+        float bar=store?min(abs(x-.145),abs(t.y-.594)):min(x,abs(t.y-.621));
+        if(bar>.009){
+          vec3 glass=env(refl)*(.20+.44*seed+.19*fresnel)+vec3(.039,.064,.081);
+          if(!store && seed>.65 && t.y>.362+1.1*(seed-.65))
+            glass=mix(glass,vec3(.607,.591,.555)*lighting,.61);
+          lit=glass*(.79+.21*smoothstep(.0,.071,top-t.y));
+        }
+      }else if(t.y<sill)lit=lighting*vec3(.68,.65,.6);
     }
-    lit*=.73+.27*smoothstep(.1,2.,level);
-    if(level<.28)lit=lighting*.44;
+    lit*=.76+.24*smoothstep(.1,1.84,level);
+    if(level<.19 && !doorway)lit=lighting*.445;
   }
   if(level<.15 && vehicle.z<100.) {
     vec2 axis=vec2(sin(vehicle.z),cos(vehicle.z));

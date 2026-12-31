@@ -44,6 +44,7 @@ https://github.com/ariesyous/exploresauga/blob/main/scripts/core-terrain.py
 https://github.com/ariesyous/exploresauga/blob/main/scripts/outer_terrain.py
 https://github.com/ariesyous/exploresauga/blob/main/scripts/district-terrain.py
 https://github.com/ariesyous/exploresauga/blob/main/scripts/port_terrain.py
+https://github.com/ariesyous/exploresauga/blob/main/scripts/streetsville_terrain.py
 https://github.com/ariesyous/exploresauga/blob/main/scripts/district-heights.py
 
 Software and fonts distributed with this site

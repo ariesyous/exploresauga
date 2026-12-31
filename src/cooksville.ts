@@ -1263,7 +1263,7 @@ function bogies(g: Batch, x: number, z: number, l: number) {
     }
   }
 }
-function cab(site: Site, x: number, z: number, loco: boolean) {
+function cab(site: Site, x: number, z: number, loco: boolean, number: number) {
   const { g } = site
   const f = facade(g, x, z, loco ? halfPi : -halfPi)
   const { box, p } = f
@@ -1313,14 +1313,22 @@ function cab(site: Site, x: number, z: number, loco: boolean) {
       g.rod(p(s * u, h, -0.119), p(s * u, h, -0.148), 0.091, u > 1 ? 0xd0472c : warm, 8)
     }
     box(s * 0.75, 2.6, -0.062, 0.76, 0.41, 0.07, ink)
-    bayNumber(f, loco ? 668 : 322, s * 0.75, 2.61, -0.12)
+    bayNumber(f, number, s * 0.75, 2.61, -0.12)
     g.rod(p(s * 0.32, 4.81, 0.22), p(s * 0.32, 4.81, 1.21), 0.145, silver, 8, 0.07)
   }
   go(g, f, 0, loco ? 1.87 : 1.79, -0.158, 0.624)
 }
-function railcar(site: Site, x: number, l: number, loco: boolean, cabEnd: boolean, old = false) {
-  const { g } = site,
-    z = centreZ(x) + 2
+export function railcar(
+  site: Site,
+  x: number,
+  l: number,
+  loco: boolean,
+  cabEnd: boolean,
+  old = false,
+  z = centreZ(x) + 2,
+  number = loco ? 668 : 322,
+) {
+  const { g } = site
   const a = x - l / 2 + (loco ? 1.95 : 0),
     b = x + l / 2 - (cabEnd ? 1.95 : 0)
   const bot = old ? 0x197254 : lime,
@@ -1378,7 +1386,7 @@ function railcar(site: Site, x: number, l: number, loco: boolean, cabEnd: boolea
   g.box(x, 0.795, z, l, 0.39, 1.7, ink)
   g.box(x + l / 2, 2.39, z, 0.67, 2.46, 1.41, ink)
   bogies(g, x, z, l * 0.359)
-  if (loco || cabEnd) cab(site, loco ? x - l * 0.5 : x + l * 0.5, z, loco)
+  if (loco || cabEnd) cab(site, loco ? x - l * 0.5 : x + l * 0.5, z, loco, number)
   if (loco) {
     for (const t of [-3, -0.44, 2.13]) g.cylinder(x + t, 4.9, z, 0.651, 0.137, ink, 9)
     g.box(x + 6.95, 4.98, z, 3.46, 0.26, 1.86, silver)

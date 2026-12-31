@@ -37,7 +37,7 @@ function intersects(x0: number, z0: number, x1: number, z1: number) {
   return false
 }
 
-let heights = centre,
+let heights: Float32Array = centre,
   size = data.rows.length,
   west = data.x,
   south = data.z
@@ -85,37 +85,48 @@ export function installTerrain(id: string, raw: Relief) {
 }
 installTerrain('centre', core)
 
-// Resample once so adjoining meshes share every 16 m edge. Keep the original
-// downtown grading and feather it into the regional model outside the core.
-export function expandTerrain(raw: Relief) {
-  const n = raw.rows.length,
-    values = unpack(raw)
+// The regional file already shares the downtown 16 m grid. Older browsers
+// can also use the lighter JSON grid, interpolated to the same mesh edges.
+type RegionalGrid = { x: number; z: number; step: number; size: number; values: Float32Array }
+export function expandTerrain(raw: Relief | RegionalGrid) {
+  const n = 'rows' in raw ? raw.rows.length : raw.size
   const ratio = raw.step / step
-  if (!Number.isInteger(ratio) || raw.x % step || raw.z % step) throw new Error('Unaligned terrain')
+  if (!Number.isInteger(ratio) || ratio < 1 || raw.x % step || raw.z % step)
+    throw new Error('Unaligned terrain')
+  const values = 'rows' in raw ? unpack(raw) : raw.values
   size = (n - 1) * ratio + 1
   west = raw.x
   south = raw.z
-  heights = new Float32Array(size * size)
-  for (let j = 0; j < size; j++) {
-    const y = Math.min(n - 2, Math.floor(j / ratio)),
-      v = j / ratio - y
-    const b = (south + j * step - data.z) / step
-    for (let i = 0; i < size; i++) {
-      const x = Math.min(n - 2, Math.floor(i / ratio)),
-        u = i / ratio - x,
-        k = y * n + x
-      const first = values[k] * (1 - u) + values[k + 1] * u
-      const last = values[k + n] * (1 - u) + values[k + n + 1] * u
-      let h = first + (last - first) * v
-      const a = (west + i * step - data.x) / step
-      const d = Math.min(a, b, data.rows.length - 1 - a, data.rows.length - 1 - b)
-      if (d > 0) {
-        const t = Math.min(1, d / 12)
-        h += (centre[b * data.rows.length + a] - h) * t * t * (3 - 2 * t)
+  if (ratio === 1) heights = values
+  else {
+    heights = new Float32Array(size * size)
+    for (let j = 0; j < size; j++) {
+      const y = Math.min(n - 2, Math.floor(j / ratio)),
+        v = j / ratio - y
+      for (let i = 0; i < size; i++) {
+        const x = Math.min(n - 2, Math.floor(i / ratio)),
+          u = i / ratio - x,
+          k = y * n + x
+        const first = values[k] * (1 - u) + values[k + 1] * u
+        const last = values[k + n] * (1 - u) + values[k + n + 1] * u
+        heights[j * size + i] = first + (last - first) * v
       }
-      heights[j * size + i] = h
     }
   }
+  // The centre grid includes road profiling. Blend that into the measured
+  // region once, then match the outer edge of each higher-resolution patch.
+  const originX = (data.x - west) / step,
+    originZ = (data.z - south) / step
+  const last = data.rows.length - 1
+  for (let b = 1; b < last; b++)
+    for (let a = 1; a < last; a++) {
+      const i = originX + a,
+        j = originZ + b
+      if (i < 0 || i >= size || j < 0 || j >= size) continue
+      const k = j * size + i,
+        t = Math.min(1, Math.min(a, b, last - a, last - b) / 12)
+      heights[k] += (centre[b * data.rows.length + a] - heights[k]) * t * t * (3 - 2 * t)
+    }
   for (const patch of patches.values()) feather(patch)
 }
 

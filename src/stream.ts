@@ -1,4 +1,4 @@
-import { prepareRelief } from './regional-terrain.ts'
+import { prepareRelief, readBaseTerrain } from './regional-terrain.ts'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import { elevatedIDs } from './airport-access.ts'
 import { blockShadows } from './textures.ts'
@@ -21,7 +21,7 @@ export async function loadRegion() {
   // road meshes. Grade it before creating those meshes, even at a cold start.
   const [index, terrain, cooksville] = await Promise.all([
     read<Index>('index'),
-    read<Relief>('relief'),
+    readBaseTerrain(),
     fetch('./terrain/cooksville.json')
       .then((r) => (r.ok ? (r.json() as Promise<Relief>) : undefined))
       .catch(() => undefined),
@@ -96,7 +96,16 @@ export class Stream implements Region {
   }
   street(x: number, z: number) {
     if (withinCentre(x, z)) return undefined
-    for (const s of sites) if (Math.hypot(s.x - x, s.z - z) < 70) return s.name
+    let remaining = 70,
+      name
+    for (const s of sites) {
+      const distance = Math.hypot(s.x - x, s.z - z)
+      if (distance < remaining) {
+        remaining = distance
+        name = s.name
+      }
+    }
+    if (name) return name
     if (downtown(x, z)) return undefined
     return this.tiles.get(tileKey(x, z))?.world.street(x, z, 'Mississauga') ?? 'Mississauga'
   }

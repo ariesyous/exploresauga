@@ -1,3 +1,14 @@
+import { streetsville, streetsvilleBuildings } from './streetsville.ts'
+import {
+  streetsvilleGo,
+  streetsvilleGoBuildings,
+  vicJohnston,
+  vicJohnstonBuildings,
+  stAndrew,
+  stAndrewBuildings,
+  heritageStation,
+  heritageStationBuildings,
+} from './streetsville-go.ts'
 import {
   portGo,
   portGoBuildings,
@@ -92,108 +103,6 @@ function railing(g: Batch, a: V, b: V, c: number, h = 1) {
   for (const y of [0.08, h - 0.12, h]) g.rod(pos(0, y), pos(count, y), 0.035, c, 6)
   for (let i = 0; i <= count; i++) g.rod(pos(i, 0), pos(i, h), i % 5 ? 0.015 : 0.034, c, 5)
 }
-function clock(g: Batch, x: number, z: number) {
-  const f = facade(g, x, z, 0.21)
-  for (const [y, r, h, to] of [
-    [0, 0.49, 0.32, 0.44],
-    [0.32, 0.39, 0.93, 0.38],
-    [1.25, 0.41, 0.22, 0.2],
-    [1.47, 0.16, 1.88, 0.127],
-    [3.35, 0.21, 0.27, 0.28],
-  ])
-    g.cylinder(x, y, z, r, h, iron, 10, to)
-  for (const y of [0.26, 1.24, 1.53, 1.83, 3.19, 3.36])
-    g.cylinder(x, y, z, y > 1.4 ? 0.201 : 0.445, 0.072, 0x424442, 12)
-  f.box(0, 0.82, -0.36, 0.29, 0.54, 0.034, 0xb9924c)
-  g.rod(f.p(0, 4.25, -0.16), f.p(0, 4.25, 0.16), 0.85, iron, 32)
-  for (const s of sides) {
-    g.rod(f.p(0, 4.25, 0.16 * s), f.p(0, 4.25, 0.2 * s), 0.743, 0xac8449, 32)
-    g.rod(f.p(0, 4.25, 0.2 * s), f.p(0, 4.25, 0.224 * s), 0.69, 0xfff6d7, 32)
-    for (let j = 0; j < 12; j++) {
-      const a = (tau * j) / 12
-      const point = (r: number): V => f.p(s * r * sin(a), 4.25 + r * cos(a), 0.233 * s)
-      g.rod(point(0.51), point(0.638), 0.025, iron, 5)
-    }
-    for (const [a, b] of [
-      [0.4, 0.32],
-      [1.99, 0.55],
-    ])
-      g.rod(f.p(0, 4.25, 0.25 * s), f.p(s * b * sin(a), 4.25 + b * cos(a), 0.25 * s), 0.037, iron)
-    g.ball(...f.p(0, 4.25, 0.25 * s), 0.07, 0.07, 0.07, 0xa88a38)
-  }
-  g.cylinder(x, 5.02, z, 0.24, 0.23, iron, 8, 0.074)
-  g.ball(x, 5.29, z, 0.096, 0.12, 0.096, 0xba9550)
-}
-function streetsville(g: Batch, world: World) {
-  g.polygon({ p: plans[443393766] }, 0.116, 0xbe9380, types.paving)
-  const start = g.positions.length
-  const yaw = 0.095,
-    x = -4271.1,
-    z = 3803.42
-  const f = facade(g, x, z, yaw)
-  outline(world, 42379548, 8.45)
-  f.box(0, 3.15, 0, 27, 6.3, 9.6, 0xede7d8, types.plaster)
-  ridge(g, x, z, yaw, 27.6, 10, 6.3, 2.33, white, slate)
-  for (let j = 0; j < 11; j++) {
-    const u = -12 + j * 2.4
-    const [a, , b] = f.p(u, 0, -4.82)
-    sash(g, a, b, yaw, 4.76, 1, 1.5)
-    for (const s of sides) f.box(u + s * 0.75, 4.8, -4.86, 0.32, 1.58, 0.12, iron)
-    f.box(u, 1.29, -4.88, 2.16, 2.38, 0.15, glass, types.curtain)
-    f.box(u, 2.97, -4.9, 2.3, 0.59, 0.25, [iron, 0x6b3d2e, 0x335d52][Math.floor(j / 4)])
-    if (j % 2 === 0) f.box(u, 1.53, -6.25, 0.16, 3, 0.16, iron)
-  }
-  f.box(0, 3.25, -5.65, 27.3, 0.22, 1.9, iron)
-  f.box(0, 6.24, -4.84, 27.4, 0.23, 0.27, chalk)
-  for (const s of sides) {
-    for (const h of [1.79, 4.86]) {
-      const [a, , b] = f.p(-13.52, 0, s * 1.84)
-      sash(g, a, b, yaw + halfPi, h, 1.33, 1.67)
-    }
-  }
-  g.foundation(start, x, z)
-  const first = g.positions.length
-  const shelter = facade(g, -4276.3, 3780.5, 0.081)
-  for (const s of sides) for (const t of sides) shelter.box(4.55 * s, 2.23, 4.3 * t, 0.29, 4.46, 0.29, slate)
-  shelter.box(0, 4.44, 0, 10.24, 0.3, 9.8, slate)
-  for (let j = -4; j <= 4; j++) shelter.box(j, 4.66, 0, 0.24, 0.18, 9.81, 0x78878b)
-  ridge(g, -4276.3, 3780.5, 0.081, 10.45, 10, 4.71, 1.02, glass, 0x677a7d, 4.94)
-  outline(world, 1356238242, 5.8, 4.25)
-  g.foundation(first, -4276, 3780)
-  clock(g, -4285.1, 3785.3)
-  world.block(-4285.1, 3785.3, 0.9, 0.9, 5.36)
-  // Cenotaph at the Queen Street end of the square.
-  const cx = -4212.6,
-    cz = 3771.9
-  for (const [y, w, h, c] of [
-    [0.27, 9, 0.48, 0x885d4e],
-    [0.75, 4.5, 0.54, 0xa49889],
-    [1.24, 3.32, 0.44, 0x835543],
-    [3.92, 2.65, 5.08, 0x9d6c54],
-    [6.48, 3, 0.18, stone],
-    [6.69, 3.17, 0.19, 0x7c5238],
-  ])
-    g.box(cx, y, cz, w, h, w, c, 0.08, types.limestone)
-  for (let i = 0; i < 4; i++) {
-    const f = facade(g, cx, cz, i * halfPi + 0.08)
-    f.box(0, 3.88, -1.35, 1.26, 3.79, 0.07, 0x554739)
-    f.box(0, 3.88, -1.4, 1.14, 3.67, 0.04, 0x63726d)
-    for (const s of sides) f.box(s * 1.13, 3.86, -1.25, 0.43, 4.86, 0.48, 0x8e593d, types.limestone)
-  }
-  world.block(cx, cz, 4.5, 4.5, 6.8)
-  flag(g, -4215.8, 3780, 11, 0.65)
-  for (let j = 0; j < 5; j++) {
-    const a = -4264 + 10 * j,
-      b = 3790 - j * 0.82
-    tree(g, a, b, 5.15, 315 + j)
-    bench(g, a + 2.5, b - 0.9, 0.08)
-    planter(g, a, b, 2.13, 1.55, j * 36 + 5)
-    lamp(g, a, 3772 - j * 0.72, 5.94)
-    g.box(a + 1, 4.67, 3772 - j * 0.72, 1.22, 2.22, 0.09, [0x32a8b9, 0xdd8f24, 0xc84249][j % 3], 0.095)
-    g.box(a + 1, 4.81, 3772 - j * 0.72, 1.25, 0.13, 0.1, white, 0.095)
-  }
-}
-
 // The roof scans place the crown of the sphere at (-6159, 2093), 34.7 m above grade.
 // Each course of the steel lattice is offset by half a panel from the previous one.
 function atrium(g: Batch, world: World) {
@@ -983,11 +892,56 @@ export const neighbourhoods: Neighbourhood[] = [
     name: 'Streetsville Village Square',
     x: -4287.8,
     z: 3775.54,
-    yaw: 0.57,
-    pitch: -0.146,
-    fact: 'The village square runs from the old shops on Main Street to the Streetsville Cenotaph at Queen Street.',
+    yaw: 0.52,
+    pitch: -0.155,
+    fact: 'The clock stands at Queen Street. Across the square, the cenotaph marks the Church Street end of Main Street.',
     skip: [1356238242, 42379548],
+    custom: streetsvilleBuildings,
     build: streetsville,
+  },
+  {
+    id: 'streetsville-go',
+    name: 'Streetsville GO Station',
+    x: -4475.17,
+    z: 3112.86,
+    yaw: -0.371,
+    pitch: -0.04,
+    fact: 'The Milton line stops on the island platform beside Old Station Road. The original Credit Valley Railway station is farther north on William Street.',
+    custom: streetsvilleGoBuildings,
+    build: streetsvilleGo,
+  },
+  {
+    id: 'vic-johnston',
+    name: 'Vic Johnston Community Centre',
+    x: -4208.31,
+    z: 3398.29,
+    yaw: 1.996,
+    pitch: -0.103,
+    fact: 'The arena and the outdoor pool stand side by side at Streetsville Memorial Park, on the west bank of the Credit River.',
+    custom: vicJohnstonBuildings,
+    build: vicJohnston,
+  },
+  {
+    id: 'streetsville-church',
+    name: 'St. Andrew’s Presbyterian Church',
+    x: -4328.45,
+    z: 3414.08,
+    yaw: 0.968,
+    pitch: -0.326,
+    fact: 'St. Andrew’s spire overlooks Queen Street South. The churchyard stretches back toward the Credit River.',
+    custom: stAndrewBuildings,
+    build: stAndrew,
+  },
+  {
+    id: 'credit-valley-station',
+    name: 'Credit Valley Railway Station',
+    x: -4362.3,
+    z: 4391.05,
+    yaw: -0.363,
+    pitch: -0.196,
+    fact: 'The former Streetsville station now stands at 78 William Street, a short walk from the tracks.',
+    custom: heritageStationBuildings,
+    build: heritageStation,
   },
   {
     id: 'erin',
