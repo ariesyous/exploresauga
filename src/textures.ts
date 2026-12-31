@@ -467,6 +467,28 @@ export function localSigns(scene: Scene) {
   malton.forEach((panel, i) => (panels[300 - 71 + i] = panel))
   panels[349 - 71] = ['PUNJABI', '#b9b4af', '#be1f2e']
   panels[401 - 71] = ['TRINITY\nUNITED\nCHURCH', '#913837']
+  const speck = [
+    ['SYMCOR', '#000', '#384952'],
+    ['Scotiabank', '#000', '#eb182e'],
+    ['Desjardins', '#000', '#00915b'],
+    ['intact', '#000', '#343b43'],
+    ['element', '#000', '#293e58'],
+    ['goeasy', '#000', '#446d9b'],
+    ['mec', '#191d25'],
+    ['Mississauga\nExecutive\nCentre', '#191d25'],
+    ...['1', '2', '3', '4'].map((n) => [n, '#181f27']),
+    ['CIBC', '#ad172a'],
+    ['BLONDIES', '#eeaca2', '#221920'],
+    ['1 CITY CENTRE', '#28303a'],
+    ['33', '#115393'],
+    ['RBC Royal Bank', '#00539b'],
+    ['Pharmasave', '#a43037'],
+    ['Robert Speck', '#24282e'],
+    ['Robert Speck Pkwy', '#236447'],
+    ['Hurontario St', '#236447'],
+    ['P   ↓', '#18629c'],
+  ]
+  speck.forEach((panel, i) => (panels[426 - 71 + i] = panel))
   const lakeview = [
     ['LAKEFRONT\nPROMENADE MARINA', '#183e5c'],
     ...['A', 'B', 'C'].map((n) => [n + ' • DOCK', '#183e5c']),

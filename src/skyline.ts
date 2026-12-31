@@ -20,8 +20,12 @@ const buildingHeights = new Map([
   [1101354906, 18], // Sheridan C
   [32962833, 14], // Cineplex
   [31786649, 71], // 1 City Centre Dr
-  [31786650, 65], // 1 Robert Speck Pkwy
-  [31786653, 61], // 2 Robert Speck Pkwy
+  // Highest roof over local terrain at the footprint centre, without flags.
+  [31786650, 70], // 1 Robert Speck Pkwy
+  [31786653, 70], // 2 Robert Speck Pkwy
+  [31786651, 68], // 3 Robert Speck Pkwy
+  [31786652, 67], // 4 Robert Speck Pkwy
+  [33299161, 27], // 33 City Centre Dr
 ])
 
 export function skyline(city: City): City {
@@ -145,57 +149,8 @@ function district(g: Batch, b: Building) {
   }
 }
 
-function offices(g: Batch, b: Building) {
-  // CIBC's raised central bay looks towards Burnhamthorpe. The two
-  // Robert Speck buildings sit on oblique, roughly 40-degree footprints.
-  const cibc = b.id === 31786649
-  const symcor = b.id === 31786650
-  const x = cibc ? 850.55 : symcor ? 991.1 : 1015.3,
-    z = cibc ? 398.2 : symcor ? 429.1 : 271.67
-  const angle = cibc ? -0.017 : symcor ? -0.698 : -0.729
-  const w = cibc ? 47.5 : symcor ? 45.5 : 42.64,
-    d = cibc ? 45.2 : 40.1
-  const h = b.height
-  const f = facade(g, x, z, angle)
-  const roof = cibc ? h - 11 : h - 5
-  f.box(0, roof / 2, 0, w, roof, d, cibc ? 0xb9c5c9 : 0x8fa8bb, types.mirror)
-  f.box(0, 3.2, 0, w + 0.38, 6.4, d + 0.38, 0x465867, types.curtain)
-  f.box(0, 6.55, 0, w + 0.8, 0.47, d + 0.8, silver)
-  f.box(0, roof, 0, w + 0.5, 0.48, d + 0.5, silver)
-  for (const side of [-1, 1]) {
-    const face = facade(g, x, z, angle + (side === 1 ? Math.PI : 0))
-    face.box(0, 4.6, -d / 2 - 1, 12, 0.38, 5.1, silver)
-    for (let i = -4; i <= 4; i++) {
-      face.box(i * 5, 3.2, -d / 2 - 0.25, 0.47, 6.4, 0.54, silver)
-      if (!cibc) face.box(i * 5, (roof + 7) / 2, -d / 2 - 0.17, 0.39, roof - 7, 0.44, 0xc4c8c6)
-    }
-    if (cibc) {
-      face.box(0, 34, -d / 2, 22.5, 62, 2.9, 0xcbd1d1, types.mirror)
-      face.box(0, 35.3, -d / 2 - 0.48, 7.2, 60, 3.05, 0x374a58, types.curtain)
-      face.box(0, 67.3, -d / 2 + 0.5, 7.2, 4.78, 1.5, 0x424748)
-      face.sign(11, 0, 67.31, -d / 2 - 0.35, 6.81, 2.66)
-    } else {
-      face.box(0, h - 3.5, 0, w, 4, d, 0xd1ccbf, types.panel)
-      if (symcor)
-        facade(g, x, z, angle + (side * Math.PI) / 2).sign(12, -12.7, h - 3.46, -w / 2 - 0.1, 11.1, 2.3)
-    }
-  }
-  if (cibc) {
-    f.box(0, 62, 0, 23, 6, d, 0x99b0be, types.mirror)
-    f.box(0, 66.65, 0, 8, 5, 8, 0x74333b)
-  }
-  const edge = cibc ? 12 : w / 2,
-    depth = cibc ? 15 : d / 2,
-    eaves = cibc ? 65 : h - 1.5
-  for (const i of [-1, 1]) {
-    g.tri(f.p(-edge, eaves, i * depth), f.p(edge, eaves, i * depth), f.p(0, h, 0), 0xb0b4af)
-    g.tri(f.p(i * edge, eaves, -depth), f.p(i * edge, eaves, depth), f.p(0, h, 0), 0xa8aba9)
-  }
-}
-
 export function bespoke(g: Batch, b: Building) {
   if (b.kind === 'exchange') district(g, b)
-  else if (b.id === 31786649 || b.id === 31786650 || b.id === 31786653) offices(g, b)
   else if (b.id === 1169934910 || b.id === 1169934911) mCity(g, b)
   else if (b.id === 47232157 || b.id === 76584386) ovation(g, b)
   else return false

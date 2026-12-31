@@ -1,7 +1,9 @@
+import { speck, speckBuildings } from './speck.ts'
 import { exchangeWorks } from './exchange-2022.ts'
 import { office55 } from './office55.ts'
 import { embankment } from './embankment.ts'
 import { precinct } from './precinct.ts'
+import { mallForecourt } from './mall-forecourt.ts'
 import { campus, campusBuildings } from './campus.ts'
 import { downtownBridges as bridges, deckAt, structure, type Bridge } from './bridges.ts'
 import { elevation, grade, baseMesh, tileWidth, drape } from './terrain.ts'
@@ -27,11 +29,12 @@ const onSquare = (x: number, z: number) => x > -36 && x < 58 && z > -10 && z < 1
 // These OSM polygons describe a roof or a cantilever. The site models
 // register individual walls, columns and clearances in their place.
 export function cityWorld(city: City) {
-  return new World(skyline(city), new Set([...terminalBuildings, 56435232, 373162246]))
+  return new World(skyline(city), new Set([...terminalBuildings, ...speckBuildings, 56435232, 373162246]))
 }
 
 function building(g: Batch, b: Building) {
-  if (campusBuildings.has(b.id) || terminalBuildings.has(b.id) || bespoke(g, b)) return
+  if (campusBuildings.has(b.id) || terminalBuildings.has(b.id) || speckBuildings.has(b.id) || bespoke(g, b))
+    return
   if (
     [
       95385492, 142306317, 57827130, 76584392, 76584398, 46973969, 45787364, 46973971, 28278757, 28292210,
@@ -219,13 +222,15 @@ export class CityScene {
     this.chunk(this.exchange, false)
     terminal(group(295, 670, 'building'), world)
     campus(group(10, 655, 'building'), world)
+    const shops = new Batch()
+    speck(world, group, shops)
     parking(world, group)
     precinct(world, group)
+    mallForecourt(world, group)
     office55(group(730, 150, 'building'), world)
     embankment(group(857, 72, 'building'), world)
-    const shops = new Batch()
     absolute(group(948, 65, 'building'), world, shops)
-    this.chunk(drape(shops).mesh('Absolute shops glass', view.scene, view.glazing), false)
+    this.chunk(drape(shops).mesh('Hurontario glazing', view.scene, view.glazing), false)
     rail(group(897, 100, 'building'), world)
     workZone(group(897, 100, 'building'), world)
     const junctions = new Batch()
@@ -257,8 +262,13 @@ export class CityScene {
       const kind = 'tree' + Math.floor(rng() * 3)
       const yaw = rng() * tau,
         variation = rng()
-      prop(kind, x, z, yaw, streetTree ? 0.402 + 0.148 * variation : 0.8 + 0.63 * variation)
-      world.block(x, z, 0.54, 0.54, 3.8)
+      // In the Food District photo the two rows are young, with gaps
+      // between crowns. The 1 m surface picks up a 4–5 m cluster to the
+      // west, then falls to 2.1–2.2 m on the northern row east of x=145.
+      const sapling = streetTree && x > 139 && x < 177
+      const height = sapling ? 2.05 + variation * 0.69 : streetTree ? 3.06 + 1.12 * variation : 6.08 + 4.79 * variation
+      prop(kind, x, z, yaw, height / 7.6)
+      world.block(x, z, 0.54, 0.54, Math.min(3.8, height))
     }
     const elevated = bridges.map((b) => {
       const g = new Batch()

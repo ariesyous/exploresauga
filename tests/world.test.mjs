@@ -1,5 +1,6 @@
+import { speck } from '../src/speck.ts'
 import { embankment } from '../src/embankment.ts'
-import { frontageViews, mallArrivals } from '../src/photos.ts'
+import { frontageViews, mallArrivals, speckArrivals } from '../src/photos.ts'
 import { precinct } from '../src/precinct.ts'
 import { campus } from '../src/campus.ts'
 import { cityWorld } from '../src/city.ts'
@@ -28,6 +29,7 @@ rail(new Batch(), world)
 workZone(new Batch(), world)
 absolute(new Batch(), world, new Batch())
 embankment(new Batch(), world)
+speck(world, () => new Batch(), new Batch())
 parking(world, () => new Batch())
 precinct(world, () => new Batch())
 
@@ -250,7 +252,8 @@ test('photo viewpoints have clear ground and local files with photographer and l
       photos.some((p) => p.landmark === l.id) || (l.arrival && !world.blocked(l.arrival.x, l.arrival.z)),
       l.name,
     )
-  for (const v of [...frontageViews, ...mallArrivals]) assert.ok(!world.blocked(v.x, v.z), v.id)
+  for (const v of [...frontageViews, ...mallArrivals, ...speckArrivals])
+    assert.ok(!world.blocked(v.x, v.z), v.id)
   assert.equal(photos[nearestPhoto(start)].id, 'absolute')
   assert.equal(new Set(photos.map((p) => p.id)).size, photos.length)
   for (const [i, p] of photos.entries()) {

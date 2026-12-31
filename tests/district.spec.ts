@@ -5,7 +5,7 @@ test('start at the MiWay platform, tour the fare hall and walk to the new landma
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('./?visit=terminal', { waitUntil: 'commit' })
   await expect(page.locator('#hud')).toBeVisible()
-  await expect(page.locator('#total')).toHaveText('9')
+  await expect(page.locator('#total')).toHaveText('10')
   await expect(page.locator('#location')).toContainText('City Centre Transit Terminal')
   await expect(page.getByRole('button', { name: 'Walk', exact: true })).toHaveAttribute(
     'aria-pressed',
@@ -19,7 +19,7 @@ test('start at the MiWay platform, tour the fare hall and walk to the new landma
   await expect(page.locator('#streetImage')).toHaveAttribute('src', './photos/concourse.jpg')
   await expect(page.locator('#streetImage')).toBeVisible()
   await page.locator('#walkHere').click()
-  for (const name of ['Sheridan College', 'Cineplex Cinemas']) {
+  for (const name of ['Sheridan College', 'Cineplex Cinemas', 'Mississauga Executive Centre']) {
     await page.keyboard.press('m')
     await page.locator('.place').filter({ hasText: name }).click()
     await page.locator('#visitPlace').click()

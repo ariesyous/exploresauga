@@ -73,8 +73,7 @@ export function rail(g: Batch, world: World) {
       g.path(stripe, 0.093, 0.036, 0xb4b8ba)
     }
   }
-  for (const shape of city.platforms)
-    if (shape.id === 1598347632 || shape.id === 1598347633) platform(g, world, shape)
+  for (const shape of city.platforms) if (shape.id === 1598347632) platform(g, world, shape)
   // Jersey barriers and construction drums, with gaps for traffic and crosswalks.
   for (const [x, z, angle, length] of [
     [884.8, -18, 0.11, 130],

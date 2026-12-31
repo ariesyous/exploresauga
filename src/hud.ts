@@ -2,7 +2,7 @@ import { localPhotos, localTour, walkingPose } from './region-photos.ts'
 import { withinCentre } from './district.ts'
 import type { MunicipalMap } from './municipal-map.ts'
 import { Tour } from './tour.ts'
-import { streetView, photos, frontageViews, mallArrivals, type Pose } from './photos.ts'
+import { streetView, photos, frontageViews, mallArrivals, speckArrivals, type Pose } from './photos.ts'
 import { Atlas, overviewOffsets } from './map.ts'
 import { icon, type Icon } from './icons.ts'
 import { Controls } from './input.ts'
@@ -164,6 +164,7 @@ export class HUD {
       place?.arrival ??
       frontageViews.find((v) => v.id === id) ??
       mallArrivals.find((v) => v.id === id) ??
+      speckArrivals.find((v) => v.id === id) ??
       photo?.landing ??
       photo
     if (pose) {
@@ -361,7 +362,14 @@ export class HUD {
       .join('')
     const l = landmarks[selected]
     const known = l && this.found.has(l.id)
-    const entrances = l?.id === 'mall' ? mallArrivals : l?.id === 'towers' ? frontageViews : []
+    const entrances =
+      l?.id === 'speck'
+        ? speckArrivals
+        : l?.id === 'mall'
+          ? mallArrivals
+          : l?.id === 'towers'
+            ? frontageViews
+            : []
     const hasPhoto = l && photos.some((q) => q.landmark === l.id)
     const card = l
       ? `<div class="fact"><h3>${l.name}</h3><p>${known ? l.fact : 'Visit the star at this landmark to unlock its card.'}</p>

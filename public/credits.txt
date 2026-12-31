@@ -184,3 +184,8 @@ photos/sheridan.jpg
 Sheridan College, Hazel McCallion Campus, September 13 2025.jpg
 Dillan Payne · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
 https://commons.wikimedia.org/wiki/File:Sheridan_College,_Hazel_McCallion_Campus,_September_13_2025.jpg
+
+photos/speck.jpg
+'Sauga at night (7978539209).jpg
+^ Missi ^ from Mississauga, Canada · CC BY 2.0 · https://creativecommons.org/licenses/by/2.0
+https://commons.wikimedia.org/wiki/File:%27Sauga_at_night_(7978539209).jpg

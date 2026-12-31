@@ -33,6 +33,15 @@ export const frontageViews = [
   { id: 'retaining-wall', title: 'Retaining wall', x: 870.1, z: 94.5, yaw: -2.21, pitch: -0.05 },
 ]
 
+export const speckArrivals = [
+  { id: 'mec-1', title: 'MEC 1', x: 993.4, z: 387.2, yaw: 0.779, pitch: -0.146 },
+  { id: 'mec-2', title: 'MEC 2', x: 973.66, z: 238.77, yaw: 0.903, pitch: -0.484 },
+  { id: 'cibc', title: '1 City Centre', x: 888.74, z: 350.86, yaw: -0.717, pitch: -0.44 },
+  { id: '33-city-centre', title: '33 City Centre', x: 728.6, z: 337.8, yaw: 2.229, pitch: -0.253 },
+  { id: 'cibc-lobby', title: 'CIBC lobby', x: 851.67, z: 363.2, yaw: -0.031, pitch: -0.17 },
+  { id: 'speck-stop', title: 'Robert Speck stop', x: 930.65, z: 316.1, yaw: -2.183, pitch: -0.05 },
+]
+
 export const mallArrivals = [
   { id: 'simons', title: 'Simons', x: 458.4, z: 597.8, yaw: -3.091, pitch: -0.223 },
   { id: 'rec-room', title: 'The Rec Room', x: 300, z: 572.8, yaw: -2.235, pitch: -0.174 },
@@ -87,6 +96,21 @@ export const photos: Photo[] = [
     author: 'Milan Suvajac',
     source: 156154768,
     licence: 'CC BY-SA 4.0',
+  },
+  {
+    id: 'speck',
+    landmark: 'speck',
+    title: 'Mississauga Executive Centre',
+    author: '^ Missi ^ from Mississauga, Canada',
+    source: 79338397,
+    licence: 'CC BY 2.0',
+    x: 906.9,
+    z: 601.35,
+    yaw: 2.86797,
+    pitch: -0.21959,
+    fov: 0.98292,
+    aspect: 2399 / 2399,
+    year: 2012,
   },
   {
     id: '4033',
@@ -238,13 +262,13 @@ export const photos: Photo[] = [
   {
     id: 'food-district',
     title: 'The Food District',
-    x: 103.5,
-    z: 605.79,
-    yaw: 1.9983,
-    pitch: -0.0288,
-    flyHeight: 4.82,
+    x: 96,
+    z: 611.137,
+    yaw: 2.01176,
+    pitch: -0.03332,
+    flyHeight: 3.66,
     landing: { x: 114.6, z: 563, yaw: 1.647, pitch: -0.065 },
-    fov: 0.45667,
+    fov: 0.42534,
     aspect: 1.5,
     year: 2025,
     author: 'Dillan Payne',

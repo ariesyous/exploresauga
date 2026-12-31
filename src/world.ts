@@ -118,6 +118,17 @@ export const landmarks = [
     radius: 17,
     fact: 'The round Coliseum opened with ten screens in 1997. Two more screens and an IMAX theatre followed in 1999.',
   },
+  {
+    id: 'speck',
+    name: 'Mississauga Executive Centre',
+    view: { x: 908, z: 367, altitude: 82, yaw: 1.491, pitch: 0.521 },
+    x: 934.8,
+    z: 367,
+    arrival: { x: 934.8, z: 367, yaw: 0.775, pitch: -0.316 },
+    color: '#49cace',
+    radius: 18,
+    fact: 'Four mirrored office towers flank Cooksville Creek at Robert Speck Parkway. The granite fountain marks the southwest corner of the first tower’s plaza.',
+  },
 ]
 // The corner on Burnhamthorpe gives a second view of the south tower from a vehicle.
 export function atLandmark(p: Point, index: number) {
