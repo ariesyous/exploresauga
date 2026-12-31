@@ -1,5 +1,5 @@
-import { type Batch, type V, types, cos, sin, tau } from './geometry.ts'
-import { facade, chalk, silver } from './architecture.ts'
+import { type Batch, types } from './geometry.ts'
+import { facade, silver } from './architecture.ts'
 import { flag, tree } from './props.ts'
 import type { World } from './world.ts'
 import { lettering, swing, pane, warm, display, windowWall } from './mall-glass.ts'

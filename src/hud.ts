@@ -2,7 +2,7 @@ import { localPhotos, localTour, walkingPose } from './region-photos.ts'
 import { withinCentre } from './district.ts'
 import type { MunicipalMap } from './municipal-map.ts'
 import { Tour } from './tour.ts'
-import { streetView, photos, frontageViews, type Pose } from './photos.ts'
+import { streetView, photos, frontageViews, mallArrivals, type Pose } from './photos.ts'
 import { Atlas, overviewOffsets } from './map.ts'
 import { icon, type Icon } from './icons.ts'
 import { Controls } from './input.ts'
@@ -159,10 +159,13 @@ export class HUD {
   }
   visit(id: string) {
     const place = landmarks.find((l) => l.id === id)
+    const photo = photos.find((p) => p.id === id || p.landmark === id)
     const pose =
       place?.arrival ??
       frontageViews.find((v) => v.id === id) ??
-      photos.find((p) => p.id === id || p.landmark === id)
+      mallArrivals.find((v) => v.id === id) ??
+      photo?.landing ??
+      photo
     if (pose) {
       this.lock = false
       this.arrive(pose)
@@ -358,6 +361,7 @@ export class HUD {
       .join('')
     const l = landmarks[selected]
     const known = l && this.found.has(l.id)
+    const entrances = l?.id === 'mall' ? mallArrivals : l?.id === 'towers' ? frontageViews : []
     const hasPhoto = l && photos.some((q) => q.landmark === l.id)
     const card = l
       ? `<div class="fact"><h3>${l.name}</h3><p>${known ? l.fact : 'Visit the star at this landmark to unlock its card.'}</p>
@@ -381,9 +385,9 @@ export class HUD {
         (l
           ? `<div class="destinations"><button class="viewPlace" id="visitPlace"><i>${icon('Walk')}</i>Walk here</button>${hasPhoto ? `<button class="viewPlace" id="viewPlace"><i>${icon('photo')}</i>Street photos</button>` : ''}</div>`
           : '') +
-        (l?.id === 'towers'
+        (entrances.length
           ? '<div class="destinations">' +
-            frontageViews
+            entrances
               .map((v) => `<button class="viewPlace" data-frontage="${v.id}">${v.title}</button>`)
               .join('') +
             '</div>'

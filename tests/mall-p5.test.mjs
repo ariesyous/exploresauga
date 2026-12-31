@@ -4,6 +4,7 @@ import { cityWorld } from '../src/city.ts'
 import { mall } from '../src/mall.ts'
 import { Batch, types } from '../src/geometry.ts'
 import { drape, elevation } from '../src/terrain.ts'
+import { mallArrivals } from '../src/photos.ts'
 import { Player } from '../src/world.ts'
 import city from '../public/city.json' with { type: 'json' }
 
@@ -12,6 +13,19 @@ const opaque = new Batch(),
   glass = new Batch()
 mall(opaque, world, glass)
 const xAt = (z) => 193.3 - ((z - 346.6) * 0.5) / 77.9
+
+test('Square One map shortcuts land on clear approaches and line up with both P5 travel lanes', () => {
+  for (const pose of mallArrivals) {
+    const driver = pose.id.startsWith('p5-')
+    const target = driver ? 111 : 8
+    const p = Object.assign(new Player(), pose, { mode: driver ? 3 : 0, facing: pose.yaw })
+    for (let i = 0; i < 720 && Math.hypot(p.x - pose.x, p.z - pose.z) < target; i++) {
+      assert.ok(p.step(1 / 60, 0, 1, world) > 0, pose.id)
+      if (driver && p.z > 346.6 && p.z < 424.5) assert.ok(Math.abs(p.x - xAt(p.z)) < 1.6, pose.id)
+    }
+    assert.ok(Math.hypot(p.x - pose.x, p.z - pose.z) >= target, pose.id)
+  }
+})
 
 test('a car can drive the P5 connection under Square One from either entrance', () => {
   for (const s of [-1, 1]) {

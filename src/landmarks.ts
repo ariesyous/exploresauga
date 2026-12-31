@@ -262,9 +262,9 @@ export function distantTowers(g: Batch) {
           p(i + 1, j + 1),
           p(i + 1, j),
           i === 19 ? 0x909da5 : 0x425563,
-          types.silhouette,
+          types.distantAbsolute,
         )
-        if (i === 19) g.tri(p(20, j), p(20, j + 1), [x, h, z], 0x738896, types.silhouette)
+        if (i === 19) g.tri(p(20, j), p(20, j + 1), [x, h, z], 0x738896, types.distantAbsolute)
       }
     g.foundation(first, x, z)
   }

@@ -251,7 +251,9 @@ export class CityScene {
       // The map marks the young trees in the Square One Drive grates.
       // The 1 m surface returns are mostly below 2 m beside Simons
       // and 3–5 m along the Food District approach. Allow for growth.
-      const streetTree = z > 568 && z < 599 && ((x > 104 && x < 177) || (x > 425 && x < 485))
+      const streetTree =
+        (z > 568 && z < 599 && ((x > 104 && x < 177) || (x > 425 && x < 485))) ||
+        (x > 535 && x < 540 && z > 181 && z < 237)
       const kind = 'tree' + Math.floor(rng() * 3)
       const yaw = rng() * tau,
         variation = rng()
@@ -402,6 +404,7 @@ export class CityScene {
     this.chunk(view.mesh(drape(twin), 'Absolute World'), false)
     const far = new Batch()
     distantTowers(far)
+    const blocksBegin = far.colors.length
     for (const b of city.buildings) {
       if (b.height < 61 || b.kind === 'part' || b.id === 76584389 || b.id === 76584402) continue
       const first = far.positions.length,
@@ -418,7 +421,7 @@ export class CityScene {
       )
       far.foundation(first, cx, cz)
     }
-    for (let i = 3; i < far.colors.length; i += 4) far.colors[i] = types.silhouette
+    for (let i = blocksBegin + 3; i < far.colors.length; i += 4) far.colors[i] = types.silhouette
     this.chunk(view.mesh(drape(far, far.indices.length), 'distant skyline', false), false)
     const traffic: Point[] = [
       [1077, -31],

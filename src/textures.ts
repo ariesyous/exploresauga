@@ -499,6 +499,9 @@ export function localSigns(scene: Scene) {
     ['SQUARE ONE', '#000'],
     ['PÜR & SIMPLE', '#fff', '#2c2d2e'],
     ['2.03 m', '#111'],
+    ['Canada Trust', '#254439'],
+    ['Entrance 1', '#212526'],
+    ['K I T C H E N  +  B A R', '#201d1e'],
   ]
   foodDistrict.forEach((panel, i) => (panels[366 - 71 + i] = panel))
   const meadowvale = [

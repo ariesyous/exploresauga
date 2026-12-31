@@ -6,6 +6,8 @@ Explore Mississauga in a free Babylon.js game. The playable map follows the muni
 
 Start on foot at [MiWay platform D](https://ariesyous.github.io/exploresauga/?visit=terminal), [Sheridan College](https://ariesyous.github.io/exploresauga/?visit=sheridan), [Cineplex](https://ariesyous.github.io/exploresauga/?visit=cineplex) or [Square One Entrance 7](https://ariesyous.github.io/exploresauga/?visit=entrance-7). Select a landmark on the map and choose **Walk here** or **Fly here** to change locations.
 
+On the City Centre map, select **Square One** for six more starting points. Start at [Simons](https://ariesyous.github.io/exploresauga/?visit=simons), [The Rec Room](https://ariesyous.github.io/exploresauga/?visit=rec-room), [Entrance 8](https://ariesyous.github.io/exploresauga/?visit=entrance-8) or [Entrance 9](https://ariesyous.github.io/exploresauga/?visit=entrance-9). To drive under the west wing, start at the [south entrance](https://ariesyous.github.io/exploresauga/?visit=p5-south) or [north entrance](https://ariesyous.github.io/exploresauga/?visit=p5-north) to P5, select **Drive** and accelerate.
+
 Open the [city map](https://ariesyous.github.io/exploresauga/?map=city) with **G** or the compass. Click a spot inside the outline to fly there, or pick a numbered destination to see a photograph and arrive on foot. Travel between places without opening the map by driving or flying past the old City Centre boundary. The game loads nearby streets as you move.
 
 | Area | Start on foot |

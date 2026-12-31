@@ -1,5 +1,5 @@
 import { type Batch, types, sin, cos, tau, type V } from './geometry.ts'
-import { facade, silver, chalk } from './architecture.ts'
+import { facade, silver } from './architecture.ts'
 import { planter, tree } from './props.ts'
 import type { World, Point } from './world.ts'
 import { display, lettering, pane, swing, warm, windowWall } from './mall-glass.ts'
@@ -84,8 +84,8 @@ function north(g: Batch, world: World, glazing?: Batch) {
   box(-19.12, 7.12, 0.11, 28.7, 1.76, 0.34, 0x507a83, types.curtain)
   for (let i = 0; i <= 15; i++) box(-33.42 + i * 1.91, 7.1, -0.12, 0.079, 1.89, 0.11, ink)
   box(-17.51, 6.46, -0.78, 18.3, 0.4, 0.41, 0x52703a, types.plaster)
-  leaf(g, f, -30.86, 10.76, -0.49, 1.035)
-  lettering(g, f, 327, -22.65, 10.91, -0.51, 15.23, 3.72)
+  leaf(g, f, -28.86, 10.76, -0.49, 1.035)
+  lettering(g, f, 327, -20.65, 10.91, -0.51, 15.23, 3.72)
   trail(g, f, -33.26, 10.05, 4.25, -1.56, -0.17, 0.51)
   trail(g, f, -25.17, 5.71, 19.19, -4.24, -1.02, 1.31)
   trail(g, f, 5.12, 7.86, 13.8, 3.85, -0.49, 0.89)
@@ -132,7 +132,7 @@ function east(g: Batch, glazing?: Batch) {
   box(0, 7.08, 2.3, 10.8, 13.64, 0.21, 0xb3a37d, types.glow)
   box(0, 7.73, 1.83, 10.8, 0.39, 0.95, 0xd7d2b8)
   box(0, 7.19, 1.62, 10.8, 0.06, 0.76, warm, types.glow)
-  for (let j = -3; j <= 1; j++) {
+  for (let j = -3; j <= 3; j++) {
     const u = j * 1.77
     box(u, 9.2, -0.96, 0.097, 9.26, 0.17, ink)
     box(u, hi - 0.03, 0.4, 0.093, 0.12, 3.04, ink)
@@ -283,7 +283,7 @@ export function entranceEight(g: Batch, world: World, glazing?: Batch) {
   redd.box(4.24, 1.126, -1.043, 4.461, 2.251, 0.649, 0x845743, types.brick)
   redd.box(4.24, 2.268, -1.093, 4.578, 0.104, 0.761, ink)
   lettering(g, redd, 337, 4.187, 2.84, -1.522, 5.94, 1.782)
-  for (let j = -3; j <= 3; j++) {
+  for (let j = -3; j <= 1; j++) {
     redd.box(j * 2.07, 2.02, -3.21, 0.09, 4.04, 0.09, ink)
     redd.box(j * 2.07, 3.33, -1.76, 0.31, 0.2, 0.31, warm, types.glow)
   }

@@ -13,7 +13,7 @@ export function pane(glazing: Batch | undefined, corners: [V, V, V, V], color = 
 }
 
 export function windowWall(
-  g: Batch,
+  _g: Batch,
   glazing: Batch | undefined,
   f: Face,
   u: number,

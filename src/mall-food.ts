@@ -51,14 +51,14 @@ export function market(g: Batch, glazing: Batch | undefined, f: Face) {
   box(0, 6.92, 2.21, 41, 13.84, 2.91, 0x875443, types.brick)
   for (const s of [-1, 1]) box(s * 13.47, 6.92, 1.59, 14.04, 13.84, 3.62, 0x8c5746, types.brick)
   // A deep black mullion grid frames the recessed second floor gallery.
-  box(0, 8.72, 0.69, 12.87, 8.24, 0.14, 0x4f4d3c, types.panel)
+  box(0, 8.72, 0.69, 12.87, 8.24, 0.14, 0x7a928e, types.mirror)
   box(0, 4.98, -0.2, 12.9, 0.38, 2.47, 0x1f2526)
   box(0, 10.21, -0.21, 12.9, 0.32, 2.41, 0x272a2a)
   windowWall(g, glazing, f, 0, 5.09, 12.79, -1.59, 12.9, 10, ink, 0x809593)
   for (const h of [6.21, 10.32]) box(0, h, -1.61, 12.92, 0.11, 0.22, ink)
-  for (const u of [-4.61, -1.55, 1.55, 4.61]) {
-    box(u, 7.7, -0.37, 0.39, 5.15, 0.5, 0xb7bc95, types.glow)
-    box(u, 9.87, -0.45, 0.65, 0.05, 1.01, warm, types.glow)
+  for (const u of [-5.41, -4.92, 4.92, 5.41]) {
+    box(u, 7.79, -0.37, 0.079, 4.016, 0.173, 0xc2b997, types.glow)
+    box(u, 9.87, -0.45, 0.33, 0.05, 1.01, warm, types.glow)
   }
   box(0, 11.51, -1.18, 12.97, 2.37, 0.76, ink)
   wordmark(g, f, 0, 11.36, -1.79, 8.6)
@@ -68,9 +68,25 @@ export function market(g: Batch, glazing: Batch | undefined, f: Face) {
   // overhangs them and tracks the rectangular upper bay.
   box(0, 2.19, 0.63, 12.87, 4.38, 0.12, 0x343632)
   box(-3.74, 2.23, -0.52, 5.4, 4.46, 1.38, 0x8f5544, types.brick)
-  box(-4.07, 2.1, -1.26, 3.38, 3.64, 0.26, 0xa69859, types.glow)
-  for (let i = 0; i < 4; i++)
-    box(-4.07, 0.59 + i * 0.84, -1.47, 3.26, 0.29, 0.22, i % 2 === 0 ? 0xb56637 : 0xceb55a)
+  // The menu of individual merchants is set in a four-column dark
+  // window to the left of the glazed doors.
+  box(-3.906, 2.1, -1.26, 3.746, 3.64, 0.26, 0x554438)
+  for (let j = -2; j <= 2; j++) {
+    box(-3.906 + j * 0.922, 2.104, -1.439, 0.051, 3.615, 0.09, ink)
+    box(-3.906, 2.104 + j * 0.887, -1.439, 3.716, 0.048, 0.088, ink)
+  }
+  for (let j = 0; j < 12; j++) {
+    const u = -5.291 + (j % 4) * 0.922,
+      y = 3.433 - Math.floor(j / 4) * 0.891
+    if (j === 3 || j === 8) lettering(g, f, j === 3 ? 367 : 334, u, y, -1.446, 0.861, 0.177)
+    else {
+      const c = [0xb06431, 0xddd3bb, 0xcba454][j % 3]
+      g.rod(p(u - 0.12, y + 0.037, -1.435), p(u + 0.117, y + 0.037, -1.435), 0.094, c, 7, 0.038)
+      box(u, y - 0.13, -1.437, 0.469, 0.042, 0.026, c)
+    }
+  }
+  box(-3.906, 0.648, -1.437, 3.699, 0.193, 0.052, 0x833a2f)
+  windowWall(g, glazing, f, -3.906, 0.336, 3.893, -1.492, 3.731, 4, ink, 0x969381)
   swing(g, glazing, f, 2.69, -1.22, 6, 1.12, 3.13)
   windowWall(g, glazing, f, 2.69, 3.33, 4.09, -1.22, 6.82, 6, ink)
   box(0, 4.32, -1.56, 13.24, 0.37, 3.42, 0x242727)

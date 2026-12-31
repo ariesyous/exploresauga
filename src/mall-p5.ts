@@ -18,7 +18,6 @@ const axis = -0.0064184,
   midX = 193.05,
   midZ = 385.55
 const width = 11.6,
-  half = width / 2,
   south = 346.6,
   north = 424.5
 const road: Road = {

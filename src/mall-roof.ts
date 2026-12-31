@@ -1,9 +1,9 @@
-import { Batch, cos, sin, tau, types, type V } from './geometry.ts'
+import { Batch, cos, sin, types, type V } from './geometry.ts'
 import { skylights } from './mall-skylights.ts'
 import { p5Wing, p5Road, southOpening } from './mall-p5.ts'
 import { walmartBacking } from './mall-walmart.ts'
 import { simonsBacking } from './mall-simons.ts'
-import { facade, silver, jade, mechanical } from './architecture.ts'
+import { facade, silver, mechanical } from './architecture.ts'
 import type { Point, Shape, World } from './world.ts'
 
 const cap = 0xcfcdc5
@@ -81,53 +81,135 @@ function panels(g: Batch, x: number, z: number, h: number, bays: number, rows: n
   }
 }
 
-// Plant rooms, bright membrane repairs and return ducts break up the
-// uninterrupted roof between the arcades. The equipment layout is illustrative.
+// Connected areas rising at least 1 m above the HRDEM roof membranes,
+// excluding glazed spines and court outlines. The largest clusters form
+// plant rooms. The width and rise of each smaller group come from the
+// same data. Fan housings, louvres and return ducts are representative.
 function plantRooms(g: Batch, world: World) {
-  const plots = [
-    [304, 311, 0],
-    [359, 299, 0.01],
-    [341, 398, 0.78],
-    [307, 405, 0.015],
-    [325, 467, -0.78],
-    [384, 343, -0.78],
-    [439, 417, 0.78],
-    [236, 508, 0.79],
-    [234, 528, 0.013],
-    [467, 396, -0.77],
-    [480, 373, 0.8],
-    [282, 453, 0.79],
-    [419, 334, -0.77],
-    [333, 311, 0.78],
-    [216, 382, 0],
-    [243, 323, 1.55],
-    [357, 421, -0.79],
-    [218, 462, 0.014],
-    [213, 531, 1.56],
-    [381, 466, 0.79],
+  const rooms = [
+    // centre, roof, width, depth, rise, orientation
+    [230, 334, 7.54, 14.8, 15.9, 1.84, -0.012],
+    [304, 327, 7.54, 20.3, 8.8, 1.75, -0.016],
+    [304, 344, 7.54, 31.7, 9.21, 1.86, -0.017],
+    [305, 376, 7.54, 28.7, 6.47, 1.72, -0.016],
+    [264, 440, 6.59, 51.5, 4.61, 2.43, -0.009],
+    [280, 470, 6.59, 12.82, 11.37, 4.08, 0.779],
+    [304, 493, 6.59, 12.66, 10.21, 3.99, 0.784],
+    [392.5, 342.5, 5.55, 20.14, 13.37, 3.49, 0.776],
+    [423, 479.5, 5.55, 19.98, 7.62, 1.49, -0.019],
   ]
-  for (const [i, [x, z, a]] of plots.entries()) {
+  for (const [x, z, top, w, d, h, a] of rooms) {
+    const f = facade(g, x, z, a),
+      { box, p } = f
+    box(0, top + h / 2, 0, w, h, d, h > 3 ? 0xa58c7e : 0xb1b1ac, types.panel)
+    box(0, top + h, 0, w + 0.26, 0.172, d + 0.211, h > 3 ? 0xaca39c : 0xc1c2c1)
+    for (const side of [-1, 1]) {
+      box(0, top + h + 0.126, (side * d) / 2, w + 0.27, 0.21, 0.196, 0xb6b1aa)
+      box((side * w) / 2, top + h + 0.136, 0, 0.218, 0.225, d + 0.2, 0xb6b1aa)
+      for (const q of [-1, 1]) {
+        box(
+          q * w * 0.244,
+          top + h * 0.517,
+          side * (d * 0.5 + 0.042),
+          w * 0.219,
+          h * 0.507,
+          0.17,
+          0x686460,
+          types.panel,
+        )
+        box(q * w * 0.244, top + h * 0.757, side * (d * 0.5 + 0.076), w * 0.226, 0.113, 0.178, 0x999994)
+      }
+    }
+    world.obstacle({
+      p: [p(-w / 2, 0, -d / 2), p(w / 2, 0, -d / 2), p(w / 2, 0, d / 2), p(-w / 2, 0, d / 2)].map(
+        ([x, , z]) => [x, z],
+      ),
+      height: top + h + 0.29,
+      minHeight: top,
+    })
+  }
+  const units = [
+    // centre, roof, length, rise, orientation
+    [247, 308, 7.54, 9.6, 1.38, 0.014],
+    [304, 312, 7.54, 8.8, 1.45, 0.041],
+    [230, 314, 7.54, 14.96, 1.46, 0.014],
+    [290, 327, 7.54, 10.7, 3.12, 1.536],
+    [318, 330, 7.54, 3.82, 1.27, -0.088],
+    [218, 366, 7.54, 9.23, 1.82, -0.035],
+    [231, 373, 7.54, 8.31, 1.368, 1.601],
+    [269, 423, 7.54, 13.4, 2.121, 1.571],
+    [312, 436, 6.59, 7.11, 1.97, 0.021],
+    [302, 445, 6.59, 5.92, 1.89, 0.782],
+    [295, 452, 6.59, 5.81, 1.92, 0.782],
+    [337, 464, 6.59, 7.82, 2.01, 0.764],
+    [349, 464, 6.59, 7.04, 1.82, 1.563],
+    [361, 467, 6.59, 10.273, 2.09, 0.817],
+    [219, 468, 6.59, 5.274, 1.72, 0.816],
+    [327, 469, 6.59, 6.2, 1.937, 0.803],
+    [319, 478, 6.59, 6.41, 1.965, 0.803],
+    [216, 481, 6.59, 4.23, 1.471, 1.621],
+    [391, 281, 5.55, 5.291, 2.412, 0.781],
+    [381, 289, 5.55, 8.111, 2.309, 0.787],
+    [396, 292, 5.55, 4.243, 1.714, 0.774],
+    [469, 303, 5.55, 3.664, 1.506, 0.783],
+    [472, 306, 5.55, 3.642, 1.507, 0.789],
+    [379, 309, 5.55, 7.613, 1.831, 0.787],
+    [449, 311, 5.55, 4.311, 1.33, -0.778],
+    [442, 312, 5.55, 5.202, 1.501, -0.786],
+    [424, 313, 5.55, 8.862, 1.738, -0.019],
+    [444, 317, 5.55, 5.071, 1.919, -0.774],
+    [414, 330, 5.55, 8.794, 1.514, 0.778],
+    [457, 331, 5.55, 6.121, 1.69, -0.782],
+    [353, 335, 5.55, 4.381, 2.066, 0.791],
+    [432, 341, 5.55, 3.618, 1.743, 0.772],
+    [418, 351, 5.55, 6.025, 1.944, -0.778],
+    [412, 365, 5.55, 6.625, 1.521, -0.778],
+    [476, 371, 5.55, 6.101, 1.541, -0.778],
+    [443, 382, 5.55, 6.119, 1.592, 0.79],
+    [351, 383, 5.55, 7.116, 1.874, 0.787],
+    [454, 388, 5.55, 5.116, 1.803, 0.793],
+    [493, 390, 5.55, 7.717, 1.915, 0.777],
+    [359, 390, 5.55, 6.745, 1.782, 0.781],
+    [478, 399, 5.55, 5.118, 1.492, 0.788],
+    [457, 400, 5.55, 5.989, 1.532, -0.793],
+    [347, 402, 5.55, 7.021, 2.083, 0.786],
+    [333, 409, 5.55, 4.227, 1.742, 0.766],
+    [338, 414, 5.55, 4.229, 1.86, 0.796],
+    [454, 415, 5.55, 6.441, 2.703, 0.796],
+    [388, 475, 5.55, 12.337, 1.641, -0.777],
+    [528, 436, 5.56, 6.397, 1.59, 0.781],
+    [474, 480, 5.56, 7.614, 2.093, 1.572],
+    // Later additions visible on the west and north extension roofs.
+    [236, 508, 10.16, 10.26, 2.117, 0.79],
+    [234, 528, 10.16, 12.72, 2.047, 0.016],
+    [213, 531, 10.16, 9.347, 2.647, 1.557],
+    [251, 535, 10.16, 7.914, 1.911, 0.011],
+  ]
+  for (const [i, [x, z, top, w, h, a]] of units.entries()) {
     const { box, p } = facade(g, x, z, a)
-    const top = x < 296 && z > 490 ? 10.16 : z > 432 && x < 372 ? 6.59 : x < 324 ? 7.54 : 5.55
-    const first = g.positions.length
-    const size = 7.4 + (i % 5) * 1.05
-    g.ground(x, z, size + 3, 9.2, 9.063, i % 3 ? 0xa9acac : 0x787373, types.roofing, a)
-    box(0, 9.36, 0, size + 0.6, 0.6, 5.54, 0x77736e)
-    box(0, 10.28, 0, size, 1.67, 5.12, 0xb5b6b2, types.panel)
-    box(0, 11.14, 0, size + 0.22, 0.17, 5.31, cap)
-    for (let j = 0; j < 3; j++) {
-      const [u, , v] = p((j - 1) * size * 0.26, 0, 0)
-      g.cylinder(u, 11.22, v, 0.98, 0.15, 0x707377, 10)
-      g.cylinder(u, 11.36, v, 0.84, 0.06, 0x363a3d, 10)
-      g.cylinder(u, 11.42, v, 0.24, 0.19, 0xa5a6a4, 8)
+    box(0, top + 0.103, 0, w + 0.537, 0.221, 3.729, 0x77736e)
+    box(0, top + h / 2, 0, w, h, 3.113, i % 4 === 0 ? 0x788288 : 0xb8b9b6, types.panel)
+    box(0, top + h, 0, w + 0.193, 0.182, 3.28, cap)
+    const count = Math.min(4, Math.floor(w / 2.57))
+    for (let j = 0; j < count; j++) {
+      const [u, , v] = p(w * ((j + 0.5) / count - 0.5), 0, 0)
+      g.cylinder(u, top + h + 0.086, v, 0.977, 0.154, 0x53585a, 10)
+      g.cylinder(u, top + h + 0.239, v, 0.241, 0.093, 0xbfc0c1, 6)
     }
-    for (const s of [-1, 1]) {
-      box(s * size * 0.29, 10.34, -2.67, size * 0.29, 1.3, 0.24, 0x5c6061, types.panel)
-      box(size * 0.5 + 2.4, 9.88, s * 1.28, 4.8, 0.92, 1.33, cap, types.panel)
-      box(size * 0.5 + 4.8, 9.73, s * 1.28, 1.25, 1.26, 1.36, 0xb7bab7)
-    }
-    for (let j = first + 1; j < g.positions.length; j += 3) g.positions[j] += top - 9
-    world.block(x, z, size + 1, 6.11, top + 2.6)
+    box(-0.136 * w, top + 0.47 * h, -1.596, w * 0.528, h * 0.589, 0.198, 0x525456, types.panel)
+    if (w > 6)
+      for (const t of [-1, 1]) {
+        box(w / 2 + 0.826, top + h * 0.478, t * 0.78, 1.771, h * 0.452, 0.868, cap)
+        box(w / 2 + 1.639, top + h * 0.329, t * 0.78, 0.861, h * 0.662, 0.892, 0xb8b8b8)
+      }
+    world.obstacle({
+      height: top + h + 0.31,
+      minHeight: top,
+      p: [p(-w / 2, 0, -1.67), p(w / 2, 0, -1.67), p(w / 2, 0, 1.67), p(-w / 2, 0, 1.67)].map(([x, , z]) => [
+        x,
+        z,
+      ]),
+    })
   }
 }
 
@@ -140,14 +222,12 @@ const roofHeights: Record<number, number> = {
   1502742665: 10.6,
   1502742666: 5.56,
   1502742673: 9.39,
-  1502742674: 18.6,
+  1502742675: 15.557,
   1502742677: 13,
   1502742680: 12.32,
-  1502742679: 18.2,
   1502742681: 12,
   1502742682: 13.3,
   1502742686: 5.55,
-  1502742687: 17.3,
 }
 
 // Original core, west wing and replacement west expansion have distinct
@@ -226,16 +306,11 @@ export function mallRoof(g: Batch, world: World) {
       world.obstacle({ ...wing, height: id === 1502742679 ? 20.12 : 4.89 })
       continue
     }
-    const clear = [1502742674, 1502742664, 1502742670, 1502742669].includes(id)
-    const c = clear
-      ? jade
-      : id === 1502742680
-        ? 0x4b484a
-        : id === 697572513
-          ? 0xdad8d2
-          : id === 697471293
-            ? 0xddd8c9
-            : 0xbbb8af
+    // Open the two eastern entrances. Their low glazed doorways, overhead
+    // canopies and collisions are placed independently of the core.
+    if (id === 1502742674 || (id >= 1502742667 && id <= 1502742670)) continue
+    const c =
+      id === 1502742680 ? 0x4b484a : id === 697572513 ? 0xdad8d2 : id === 697471293 ? 0xddd8c9 : 0xbbb8af
     // Entrance 7 projects beyond the north concourse. Set its opaque rear wall
     // behind the lobby and preserve the true exterior line for collisions.
     const shell =
@@ -251,23 +326,17 @@ export function mallRoof(g: Batch, world: World) {
         id === 697471293 ? { p: walmartBacking(wing.p) } : id === 697572513 ? { p: simonsBacking } : shell,
         h,
         c,
-        clear ? types.curtain : types.panel,
+        types.panel,
         base,
       )
-    g.polygon(
-      shell,
-      h + 0.025,
-      clear ? 0x88a4ab : id === 1502742686 ? 0x9f9b97 : id % 2 ? 0xb8b7b6 : 0xc8c4bb,
-      types.roofing,
-    )
+    g.polygon(shell, h + 0.025, id === 1502742686 ? 0x9f9b97 : id % 2 ? 0xb8b7b6 : 0xc8c4bb, types.roofing)
     if (id === 1502742686) roofSteps(g, world, wing.p)
-    if (h >= 10 && !clear) parapet(g, shell, h + 0.03)
-    if (!clear && ![697471293, 697572513, 1502742680, 1502742686, 1502742673, 1502742677].includes(id))
-      mechanical(g, wing, h + 0.04, id)
+    if (h >= 10) parapet(g, shell, h + 0.03)
+    if ([1502742671, 1502742672, 1502742676, 1502742681].includes(id)) mechanical(g, wing, h + 0.04, id)
     // The eastern parking court sits one storey below Square One Drive.
     // Keep each roof level even where the ground rises under that wing.
     if (id === 697572513) g.foundation(first, 444, 574)
-    else if ([1502742671, 1502742672, 1502742674].includes(id)) g.foundation(first, 532, 286)
+    else if ([1502742671, 1502742672].includes(id)) g.foundation(first, 532, 286)
     else if ([697471293, 1502742673, 1502742675].includes(id)) g.foundation(first, 510, 325)
     else g.foundation(first, 380, 390)
     if (id !== 1502742686) world.obstacle({ ...wing, height: h + 1.64 })
@@ -275,30 +344,7 @@ export function mallRoof(g: Batch, world: World) {
   const core = g.positions.length
   plantRooms(g, world)
   skylights(g, world)
-  // Mechanical equipment sits in the service courts beside the vaulted malls.
-  for (const [x, z, w, d] of [
-    [318, 314, 46, 69],
-    [386, 293, 50, 39],
-    [221, 419, 53, 21],
-    [235, 465, 60, 38],
-    [235, 543, 22, 19],
-    [492, 376, 55, 39],
-    [421, 416, 41, 32],
-    [310, 414, 40, 42],
-  ]) {
-    const plot: Shape = {
-      p: [
-        [x - w / 2, z - d / 2],
-        [x + w / 2, z - d / 2],
-        [x + w / 2, z + d / 2],
-        [x - w / 2, z + d / 2],
-      ],
-    }
-    const h = x < 296 && z > 490 ? 10.16 : z > 432 && x < 372 ? 6.59 : x < 324 ? 7.54 : 5.55
-    mechanical(g, plot, h + 0.038, x * z)
-  }
-
-  // Curved glazed roofs are limited to the cross galley and food arcade;
+  // Curved glazed roofs are limited to the cross gallery and food arcade;
   // the original diagonal aisles instead have narrow pitched roof-lights.
   vault(g, world, [402, 397], [437, 362], 6.53, 8.62, 2.43)
   vault(g, world, [436, 362], [455, 362], 6.53, 8.58, 2.43)

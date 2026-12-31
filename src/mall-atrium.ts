@@ -96,20 +96,53 @@ function drum(g: Batch, world: World, glazing: Batch | undefined) {
     const a = (j * tau) / 28
     g.cylinder(x + 12.17 * cos(a), 12.71, z + 12.17 * sin(a), 0.102, 0.073, warm, 6, 0.102, types.glow)
   }
-  g.cylinder(x, 18.96, z, 14.2, 0.23, 0xced4cf, 48)
-  g.cylinder(x, 19.17, z, 13.68, 0.21, 0xa6b5b3, 48)
-  g.cylinder(x, 19.36, z, 12.93, 0.17, 0xe5e6dd, 48)
-  g.cylinder(x, 19.52, z, 5.2, 0.56, 0x94aeb4, 32, 4.27, types.mirror)
-  for (let i = 0; i < 16; i++) {
-    const a = (tau * i) / 16
-    g.rod(
-      [x + 5.28 * cos(a), 19.49, z + 5.28 * sin(a)],
-      [x + 4.27 * cos(a), 20.09, z + 4.27 * sin(a)],
-      0.059,
-      silver,
-      4,
+  // The canopy is flat from above. A blue-green perimeter cap follows
+  // the non-circular survey line. The C-shaped wind screen protects three
+  // rooftop fans (see the south-west aerial and Commons 123113501).
+  for (let i = 0; i < outline.length; i++) {
+    const at = (j: number, t: number, y: number): V => {
+      const [u, v] = outline[j % outline.length]
+      return [x + (u - x) * t, y, z + (v - z) * t]
+    }
+    g.quad(
+      at(i, 1, 19.131),
+      at(i + 1, 1, 19.131),
+      at(i + 1, 0.907, 19.131),
+      at(i, 0.907, 19.131),
+      0x62858a,
+      types.mirror,
     )
+    for (const t of [1, 0.907]) {
+      g.quad(at(i, t, 18.896), at(i + 1, t, 18.896), at(i + 1, t, 19.131), at(i, t, 19.131), 0x41646b)
+    }
+    g.rod(at(i, 0.907, 19.131), at(i, 1, 19.131), 0.024, chrome, 4, 0.024, false)
   }
+  const curve = (i: number, r: number, h: number): V => {
+    const a = -1.484 - i * 0.142
+    return [x + r * cos(a), h, z + 1.467 + r * sin(a)]
+  }
+  for (let i = 0; i < 22; i++) {
+    for (const r of [13.971, 14.129]) {
+      g.quad(
+        curve(i, r, 19.114),
+        curve(i + 1, r, 19.114),
+        curve(i + 1, r, 20.643),
+        curve(i, r, 20.643),
+        r > 14 ? 0xe8e6dd : 0x6b7c88,
+      )
+    }
+    g.rod(curve(i, 14.046, 20.651), curve(i + 1, 14.046, 20.651), 0.132, 0xb4c0c6, 4, 0.132, false)
+    if (i % 2 === 0) g.rod(curve(i, 14.046, 18.922), curve(i, 14.046, 20.653), 0.084, chrome, 4, 0.084, false)
+  }
+  for (let i = -1; i <= 1; i++) {
+    const a = x - 6.716 + i * 1.372,
+      b = z + 2.654 - i * 4.911
+    g.box(a, 19.578, b, 1.894, 1.298, 2.924, 0x85898a, -0.283, types.panel)
+    g.box(a, 20.258, b, 2.062, 0.123, 3.141, 0xadb6b5, -0.283)
+    for (const q of [-0.67, 0.67]) g.cylinder(a - q * 0.279, 20.31, b + q * 0.961, 0.605, 0.072, 0x5b6064, 8)
+  }
+  g.box(x - 5.01, 19.221, z + 2.85, 1.127, 0.587, 14.317, 0xb9b8b6, -0.283)
+  world.block(x - 6.293, z + 2.5, 3.227, 13.763, 20.454)
   // Arc of upper-gallery shop glazing and a curved railing at the back.
   const arc = (i: number, r: number, y: number): V => [x + r * sin(i * 0.155), y, z + r * cos(i * 0.155)]
   for (let j = -10; j < 10; j++) {

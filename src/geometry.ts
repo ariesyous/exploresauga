@@ -53,6 +53,7 @@ export const types = {
   storefront: 38,
   masonry: 39,
   freeway: 40,
+  distantAbsolute: 41,
 }
 export function offset([x, y, z]: V, [a, b, c]: V): V {
   return [x + a, y + b, z + c]

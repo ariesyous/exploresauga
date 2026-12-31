@@ -26,6 +26,15 @@ export const frontageViews = [
   { id: 'retaining-wall', title: 'Retaining wall', x: 870.1, z: 94.5, yaw: -2.21, pitch: -0.05 },
 ]
 
+export const mallArrivals = [
+  { id: 'simons', title: 'Simons', x: 458.4, z: 597.8, yaw: -3.091, pitch: -0.223 },
+  { id: 'rec-room', title: 'The Rec Room', x: 300, z: 572.8, yaw: -2.235, pitch: -0.174 },
+  { id: 'entrance-8', title: 'Entrance 8', x: 505, z: 516, yaw: -1.98, pitch: -0.22 },
+  { id: 'entrance-9', title: 'Entrance 9', x: 535.62, z: 467.29, yaw: -2.381, pitch: -0.205 },
+  { id: 'p5-south', title: 'P5 south', x: 194.75, z: 331, yaw: -0.0064, pitch: -0.089 },
+  { id: 'p5-north', title: 'P5 north', x: 191.33, z: 438, yaw: 3.13517, pitch: -0.086 },
+]
+
 // Matched by eye to a nearby clear point in the walkable model. FOV is
 // vertical in radians. Source numbers are stable Wikimedia Commons page IDs.
 export const photos: Photo[] = [
@@ -222,11 +231,13 @@ export const photos: Photo[] = [
   {
     id: 'food-district',
     title: 'The Food District',
-    x: 114.6,
-    z: 563,
-    yaw: 1.647,
-    pitch: -0.065,
-    fov: 0.336,
+    x: 103.5,
+    z: 605.79,
+    yaw: 1.9983,
+    pitch: -0.0288,
+    flyHeight: 4.82,
+    landing: { x: 114.6, z: 563, yaw: 1.647, pitch: -0.065 },
+    fov: 0.45667,
     aspect: 1.5,
     year: 2025,
     author: 'Dillan Payne',
@@ -250,11 +261,11 @@ export const photos: Photo[] = [
   {
     id: 'skybridge',
     title: 'Square One · Parking bridge',
-    x: 541,
-    z: 213,
-    yaw: -0.115,
-    pitch: -0.1,
-    fov: 0.755,
+    x: 526.39,
+    z: 176.31,
+    yaw: 0.1571,
+    pitch: -0.01739,
+    fov: 0.735,
     aspect: 1.5,
     year: 2026,
     author: 'Chicken4War',
@@ -264,11 +275,11 @@ export const photos: Photo[] = [
   {
     id: 'walmart',
     title: 'Square One · Walmart',
-    x: 544.3,
-    z: 270.5,
-    yaw: 0.89,
-    pitch: -0.074,
-    fov: 0.446,
+    x: 539.71,
+    z: 257.431,
+    yaw: 0.753,
+    pitch: 0.00033,
+    fov: 0.55328,
     aspect: 1.5062,
     year: 2026,
     author: 'Chicken4War',

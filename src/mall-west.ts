@@ -5,16 +5,14 @@
 // Oxford Properties' 2019 Food District opening and Traugott's Rec Room
 // exterior, the Cineplex location photograph and Commons 175121881.
 import { type Batch, types, cos, sin, tau } from './geometry.ts'
-import { facade, silver, chalk } from './architecture.ts'
+import { facade, silver } from './architecture.ts'
 import { lettering, windowWall, pane, swing, warm, wordmark } from './mall-glass.ts'
 import type { World } from './world.ts'
 type Face = ReturnType<typeof facade>
 const obsidian = 0x242729,
-  glass = 0x436275,
   white = 0xe2e0d6,
   iron = 0x343333,
   brick = 0x985e4d,
-  steel = 0x949892,
   pi = Math.PI
 
 function solid(world: World, f: Face, l: number, r: number, near: number, far: number, h: number) {

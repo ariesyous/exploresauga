@@ -23,23 +23,40 @@ function lotLight(g: Batch, x: number, z: number, a: number) {
 }
 
 function deck(g: Batch, building: Building, rng: () => number) {
-  const { p, height } = building
+  const { p } = building
   const first = building.id === 28278757
-  const floor = (height - 0.92) / 3
-  for (let level = 0; level < 4; level++) {
-    const h = level * floor
+  // LiDAR and the Kariya Gate façade show two distinct deck profiles.
+  // P1 is level with the glazed bridge at 159.35 m ASL. P2 is a storey
+  // higher at 163.4 m, meeting the raised department-store doorway.
+  // Each stack is local to its own terrain anchor in parking().
+  const floors = first ? [0, 4.637, 8.245] : [0, 3.551, 7.09, 10.638]
+  const top = floors[floors.length - 1]
+  for (const [level, h] of floors.entries()) {
     for (let i = 0; i < p.length; i++) {
       const [x, z] = p[i],
         [a, b] = p[(i + 1) % p.length]
       const d = Math.hypot(a - x, b - z),
         yaw = Math.atan2(z - b, a - x)
       if (d < 0.09) continue
-      g.box((x + a) / 2, h + 0.37, (z + b) / 2, d + 0.04, 1.05, 0.43, concrete, yaw, types.panel)
-      if (level === 3) continue
+      const cut = first && i >= 4 && i <= 7 && h === top
+      if (!cut) {
+        g.box((x + a) / 2, h + 0.37, (z + b) / 2, d + 0.04, 1.05, 0.43, concrete, yaw, types.panel)
+        if (level) {
+          g.box((x + a) / 2, h + 0.92, (z + b) / 2, d + 0.06, 0.09, 0.53, 0xe0dacf, yaw)
+          if (first) g.box((x + a) / 2, h - 0.381, (z + b) / 2, d, 0.498, 0.397, 0xab9e8e, yaw)
+        }
+      }
+      if (h === top) continue
+      const floor = floors[level + 1] - h
       for (let j = 0; j < d; j += 7.77) {
         const u = x + ((a - x) * j) / d,
           v = z + ((b - z) * j) / d
-        g.box(u, h + floor / 2, v, 0.6, floor, 0.66, silver, yaw)
+        if (first && i >= 5 && i <= 7) continue
+        g.box(u, h + floor / 2, v, 0.6, floor, 0.66, first ? 0xa49780 : silver, yaw)
+        if (first && !level) {
+          g.box(u, top * 0.5 + 0.61, v, 0.429, top + 1.22, 0.94, 0xb6a98e, yaw)
+          g.box(u, top + 1.22, v, 0.659, 0.142, 1.01, 0x827763, yaw)
+        }
       }
     }
     if (level > 0) {
@@ -52,7 +69,7 @@ function deck(g: Batch, building: Building, rng: () => number) {
     cz = first ? 226 : 149
   g.polygon(
     { p: p.map(([x, z]) => [cx + 0.86 * (x - cx), cz + 0.86 * (z - cz)]) },
-    floor * 3 - 0.27,
+    top - 0.27,
     0x222326,
     0,
     0,
@@ -62,16 +79,18 @@ function deck(g: Batch, building: Building, rng: () => number) {
       for (const s of [-1, 1]) {
         const v = z + s * 2.64
         if (!inRing(x, v + s * 4.45, p) || !inRing(x, v, p)) continue
-        g.ground(x, v, 0.1, 5, floor * 3 + 0.042, chalk, 0)
-        if (rng() < 0.2) parked(g, x + 1.38, v, floor * 3 + 0.054, s > 0 ? 0 : Math.PI, rng)
+        if (first && x < 569 && v > 248 && v < 261) continue
+        if (!first && (x < 423 || (x > 440 && x < 456 && v > 168))) continue
+        g.ground(x, v, 0.1, 5, top + 0.042, chalk, 0)
+        if (rng() < 0.2) parked(g, x + 1.38, v, top + 0.054, s > 0 ? 0 : Math.PI, rng)
       }
     }
   }
-  const f = first ? facade(g, 628, 160, -0.797) : facade(g, 433, 115.8, -0.019)
-  f.sign(first ? 25 : 26, 0, 7.47, -0.58, 4, 3.8)
+  const f = first ? facade(g, 628, 160, -0.797) : facade(g, 506.41, 138, -1.55)
+  f.sign(first ? 25 : 26, 0, first ? 6.71 : 8.49, -0.65, 4, 3.8)
   if (!first) {
-    g.cylinder(407, 0, 149, 16, 9.08, 0x807d74, 32)
-    for (let i = 1; i <= 3; i++) g.cylinder(407, floor * i - 0.23, 149, 16.36, 1.23, concrete, 32)
+    g.cylinder(407, 0, 149, 16, top, 0x807d74, 32)
+    for (const h of floors.slice(1)) g.cylinder(407, h - 0.23, 149, 16.36, 1.23, concrete, 32)
   }
 }
 

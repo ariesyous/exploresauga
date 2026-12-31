@@ -82,10 +82,23 @@ void main(){
     gl_FragColor=vec4(mix(tower,vec3(.862,.894,.936),mist),1.);
     return;
   }
-  if(k==36.){
+  if(k==36. || k==41.){
     // Distant high-rises remain visible beyond the local streets and treeline.
     if(d<530.)discard;
     vec3 tower=c*(.73+.41*abs(dot(n,sun)));
+    if(k==41.) {
+      // Recover the floor rhythm on the two 20-section distant meshes.
+      // Filter the white balcony bands when the apparent storey is small.
+      float roof=pos.z<57.?175.6:157.9;
+      float floorNumber=level/(roof-6.5)*(pos.z<57.?56.:50.);
+      float ribbon=1.-smoothstep(.045,.113+min(.28,.42*fwidth(floorNumber)),abs(fract(floorNumber+.5)-.5));
+      float visible=1.-smoothstep(.32,.99,fwidth(floorNumber));
+      float light=.71+.35*abs(dot(n,sun));
+      vec3 windows=vec3(.16,.232,.273)*(.91+.16*hash(vec2(floor(floorNumber),floor(tex.x*3.))));
+      vec3 balcony=mix(windows,vec3(.61,.694,.728),.42*step(.54,fract(floorNumber)));
+      tower=mix(vec3(.38,.464,.51),mix(balcony,vec3(.97,.955,.89),ribbon),visible)*light;
+      if(level>roof-6.5)tower=vec3(.78,.835,.84)*light;
+    }
     float haze=1.-exp(-.00037*d);
     // Fade distant silhouettes into the same horizon as their bases.
     // A horizontal band of white at the foot looks detached from the ground in flight.
