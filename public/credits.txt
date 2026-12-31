@@ -48,6 +48,7 @@ https://github.com/ariesyous/exploresauga/blob/main/scripts/streetsville_terrain
 https://github.com/ariesyous/exploresauga/blob/main/scripts/meadowvale_terrain.py
 https://github.com/ariesyous/exploresauga/blob/main/scripts/pearson_terrain.py
 https://github.com/ariesyous/exploresauga/blob/main/scripts/erin_terrain.py
+https://github.com/ariesyous/exploresauga/blob/main/scripts/malton_terrain.py
 https://github.com/ariesyous/exploresauga/blob/main/scripts/district-heights.py
 
 Software and fonts distributed with this site

@@ -159,7 +159,7 @@ function platforms(g: Batch) {
 // bumper and light assemblies. The front windshield faces local -Z.
 export function bus(g: Batch, world: World, x: number, z: number, yaw: number, route: number) {
   const { p, box, sign } = facade(g, x, z, yaw)
-  const go = route === 37 || route === 91
+  const go = route === 37 || route === 91 || route === 323 || route === 356
   const d = go ? 6.85 : 6.03,
     roof = go ? 4.05 : 3.12
   const wheel = (s: number, v: number) => {

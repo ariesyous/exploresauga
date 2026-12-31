@@ -1,3 +1,5 @@
+import { maltonCrossings } from './malton-spans.ts'
+import { maltonBridges } from './malton-bridges.ts'
 import { erinBridges } from './erin-bridges.ts'
 import { pearsonBridges } from './pearson-bridges.ts'
 import { meadowvaleBridges } from './meadowvale-bridges.ts'
@@ -91,6 +93,8 @@ export const regionalBridges = [
   aquitainePier(Bridge),
   ...pearsonBridges(Bridge),
   ...erinBridges(Bridge),
+  ...maltonBridges(Bridge),
+  ...maltonCrossings(Bridge),
 ]
 export const bridges = [...downtownBridges, ...regionalBridges]
 // With stacked roads, a named arrival can be below another deck. A pilot

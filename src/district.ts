@@ -1,3 +1,4 @@
+import { maltonGO, maltonBuildings } from './malton-go.ts'
 import { erinFreeway } from './erin-freeway.ts'
 import { erinWater } from './erin-bridges.ts'
 import { pearsonSatellite, pearsonBuildings } from './pearson-terminals.ts'
@@ -250,10 +251,13 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
   const locations = sites.filter((s) => tileKey(s.x, s.z) === key)
   const custom = new Set(locations.flatMap((s) => (s.custom ? [...s.custom] : [])))
   if (key === '9_6') for (const id of pearsonBuildings) custom.add(id)
+  if (key === '9_8') for (const id of maltonBuildings) custom.add(id)
   const world = new World(city, custom, true)
   for (const canopy of canopies) world.obstacle(canopy)
   airportAccess(world, features)
   const [ix, iz] = key.split('_').map(Number)
+  const weston = key === '9_8' || key === '10_8'
+  if (weston) maltonGO(features, world, ix, iz, glazing)
   if (key === '9_6') pearsonSatellite(features, world)
   pearsonStructures(features, world, ix, iz)
   for (const s of locations) s.build(features, world, glazing)
@@ -281,6 +285,16 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
           ? bridge.name.startsWith('Highway 401 ') && tileKey(bridge.x, bridge.z) === '-5_7'
           : bridge.name === 'Winston Churchill Boulevard Trail'
       if (across) decks.push({ bridge, batch: new Batch() })
+    }
+  }
+  // The footbridge north of Airport Road and the 427 approaches cross tile edges.
+  if (key === '10_8' || key === '11_7') {
+    for (const bridge of regionalBridges) {
+      if (
+        (key === '10_8' && bridge.name === 'Village path' && bridge.x > 10000) ||
+        (key === '11_7' && bridge.z < 7000 && bridge.z > 6900 && bridge.x > 11500)
+      )
+        decks.push({ bridge, batch: new Batch() })
     }
   }
   if (key === '-6_7') meadowvaleCrossings(features, world, ix, iz)
@@ -327,6 +341,7 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
       r.p.some(([x, z]) => Math.hypot(x + 6156, z - 2088) < 135)
     )
       continue
+    if (weston && r.kind === 'rail') continue
     if (pearsonRoad(r)) continue
     if (iz === 0 && ix >= -8 && ix <= -6 && erinFreeway(features, streets, r)) continue
     // These rail alignments and the grade-separated station links have

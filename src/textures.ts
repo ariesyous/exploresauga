@@ -438,6 +438,35 @@ export function localSigns(scene: Scene) {
   ]
   erinMills.forEach((panel, i) => (panels[280 - 71 + i] = panel))
   panels[326 - 71] = ['Peel Paramedic Services', '#ffffff', '#22457e']
+  const malton = [
+    ['WESTWOOD SQUARE', '#dee7e8', '#1d2836'],
+    ['SHOPS', '#424349', '#fdfdfe'],
+    ['DOLLARAMA', '#17583e', '#ffe547'],
+    ['Fit4Less', '#333946', '#f6dc39'],
+    ['FreshPro FOODMART', '#b6ccd0', '#4d3675'],
+    ['CHALO! FRESHCO', '#292829', '#e4ef53'],
+    ['Westwood Mall Terminal', '#192339'],
+    ['7   AIRPORT', '#171718', '#ffad24'],
+    ['Scotiabank', '#e5e4df', '#d72328'],
+    ['POPEYES', '#b73c23', '#fff'],
+    ['619', '#b7bec0', '#10171e'],
+    ['Malton', '#f6f6ef', '#101713'],
+    ['VIA   Malton', '#30425e'],
+    ...['1', '2', '3'].map((n) => [n, '#21272c']),
+    ['Malton', '#185633'],
+    ['Exit / Sortie →', '#185633'],
+    ['12', '#24457d', '#f7c859'],
+    ['♿', '#2367a6'],
+    ['Malton GO', '#101b1c'],
+    ['DANGER', '#fff', '#cb151e'],
+    ['GO', '#f8faf4', '#01a153'],
+    ['31   UNION', '#161615', '#ffad24'],
+    ['RCAF', '#b7bec0', '#10171e'],
+    ['TATTOO', '#a49f99', '#211d22'],
+  ]
+  malton.forEach((panel, i) => (panels[300 - 71 + i] = panel))
+  panels[349 - 71] = ['PUNJABI', '#b9b4af', '#be1f2e']
+  panels[401 - 71] = ['TRINITY\nUNITED\nCHURCH', '#913837']
   const squareOne = [
     ['simons', '#000', '#048d75'],
     ['Walmart', '#000'],

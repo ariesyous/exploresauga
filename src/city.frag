@@ -231,7 +231,7 @@ void main(){
     vec3 label=row>=71. ? texture2D(localSigns,vec2(sx/2048.,1.-(mod(row-71.,64.)+1.-tex.y)/64.)).rgb
                        : texture2D(signs,st).rgb;
     if((row==80. || row==280. || row==287. || row==292. || (row>=210. && row<=212.)) && label.r<.33)discard;
-    if((row==237. || row==255.) && label.r>.58)discard;
+    if((row==237. || row==255. || row==310. || row==324.) && label.r>.58)discard;
     if(((row>=327.&&row<=343.)||(row>=345.&&row<=347.)||(row>=366.&&row<=369.))&&max(max(label.r,label.g),label.b)<.24)discard;
     bool letters=row==14.||row==17.||row==18.||row==19.;
     if(letters&&label.r<.37)discard;

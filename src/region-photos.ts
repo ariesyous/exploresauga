@@ -1,3 +1,5 @@
+import { maltonPhotos } from './malton-photos.ts'
+import { maltonGoPhotos } from './malton-go-photos.ts'
 import { erinPhotos } from './erin-photos.ts'
 import { sites } from './district.ts'
 import { pearsonTerminalPhotos } from './pearson-photos.ts'
@@ -17,6 +19,7 @@ export const localTours: Photo[][] = [
   meadowvalePhotos,
   pearsonTerminalPhotos,
   erinPhotos,
+  [...maltonPhotos, ...maltonGoPhotos],
 ]
 export const localPhotos = localTours.flat()
 export const localTour = (id?: string | null) => localTours.find((group) => group.some((p) => p.id === id))
@@ -38,13 +41,6 @@ export const regionPhotos: {
   source: number
   license: string
 }[] = [
-  {
-    id: 'malton',
-    title: 'Avro CF-100 Canuck on display in Malton',
-    author: 'André Gerwing',
-    source: 147157089,
-    license: 'CC BY-SA 4.0',
-  },
   {
     id: 'bradley',
     title: 'Bradley House seen from the rear garden',

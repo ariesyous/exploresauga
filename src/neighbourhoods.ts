@@ -1,3 +1,7 @@
+import { malton } from './malton.ts'
+import { maltonStation, maltonBuildings } from './malton-go.ts'
+import { westwood, westwoodBuildings, westwoodTerminal } from './westwood.ts'
+import { oldMalton, oldMaltonBuildings } from './old-malton.ts'
 import { parkwayBuildings, parkwayPlace } from './erin-condos.ts'
 import {
   erinMills,
@@ -124,8 +128,6 @@ function railing(g: Batch, a: V, b: V, c: number, h = 1) {
   for (const y of [0.08, h - 0.12, h]) g.rod(pos(0, y), pos(count, y), 0.035, c, 6)
   for (let i = 0; i <= count; i++) g.rod(pos(i, 0), pos(i, h), i % 5 ? 0.015 : 0.034, c, 5)
 }
-// The roof scans place the crown of the sphere at (-6159, 2093), 34.7 m above grade.
-// Each course of the steel lattice is offset by half a panel from the previous one.
 function doors(g: Batch, x: number, z: number, yaw: number, count: number) {
   const f = facade(g, x, z, yaw)
   for (let i = 0; i < count; i++) {
@@ -138,95 +140,6 @@ function doors(g: Batch, x: number, z: number, yaw: number, count: number) {
     }
   }
 }
-function malton(g: Batch, world: World) {
-  const start = g.positions.length
-  const x = 10863.94,
-    z = 8413.55,
-    yaw = halfPi - 0.123
-  const f = facade(g, x, z, yaw)
-  // Straight-wing Avro CF-100. Wing and fuselage spans follow OSM's aircraft outline;
-  // the offsets in y give the small pitch and bank of the mounted display.
-  const point = (u: number, y: number, v: number) => f.p(u, y + 4.94 + 0.084 * v + 0.115 * u, v)
-  const tube = (u: number, y: number, a: number, b: number, r: number, r2: number, c: number) =>
-    g.rod(point(u, y, a), point(u, y, b), r, c, 14, r2)
-  f.box(0, 0.29, 0, 3.77, 0.58, 4.42, 0xb0aaa1, types.concrete)
-  g.rod(f.p(0, 0.58, -0.84), f.p(0, 4.6, 0.22), 0.89, 0xbdbcb3, 8, 0.59)
-  tube(0, 0, -7.66, -2.92, 0.29, 0.69, 0xc1cbce)
-  tube(0, 0, -2.92, 4.22, 0.69, 0.73, 0xd8dcdd)
-  tube(0, 0, 4.22, 6.17, 0.73, 0.59, silver)
-  tube(0, 0, 6.17, 7.16, 0.6, 0.39, iron)
-  tube(0, 0, 7.16, 7.97, 0.39, 0.042, iron)
-  tube(0, 0.48, 1.45, 3.37, 0.15, 0.56, 0x415563)
-  tube(0, 0.48, 3.37, 4.53, 0.56, 0.49, 0x415563)
-  tube(0, 0.48, 4.53, 5.57, 0.49, 0.094, 0x415563)
-  tube(0, 0.48, 3.85, 3.97, 0.57, 0.57, silver)
-  for (const s of sides) {
-    const u = s * 1.27
-    tube(u, 0, -3.67, -3.17, 0.5, 0.56, slate)
-    tube(u, 0, -3.17, 3.84, 0.56, 0.65, silver)
-    tube(u, 0, 3.84, 4.06, 0.65, 0.62, chalk)
-    tube(u, 0, 4.06, 4.085, 0.5, 0.5, iron)
-    for (const y of [-0.097, 0.097]) {
-      g.quad(
-        point(u, y, -1.45),
-        point(8.26 * s, y, -0.29),
-        point(8.26 * s, y, 1.51),
-        point(u, y, 2.24),
-        silver,
-      )
-      g.quad(
-        point(0, y + 0.68, -7.55),
-        point(3.88 * s, y + 0.68, -7.33),
-        point(3.88 * s, y + 0.68, -6.45),
-        point(0, y + 0.68, -5.28),
-        silver,
-      )
-    }
-    g.rod(point(u, 0, 2.24), point(8.26 * s, 0, 1.5), 0.125, 0xe5e7e6, 6, 0.1)
-    g.rod(point(u, 0, -1.45), point(8.26 * s, 0, -0.29), 0.105, slate, 6, 0.097)
-    tube(8.26 * s, 0.05, -1.53, 1.99, 0.19, 0.26, 0xd0432b)
-    tube(8.26 * s, 0.05, 1.99, 2.54, 0.26, 0.019, 0xe43d23)
-    for (const [r, offset, c] of [
-      [0.66, 0.13, 0x19376d],
-      [0.48, 0.15, white],
-      [0.26, 0.17, crimson],
-    ]) {
-      g.rod(point(5.45 * s, offset, 0.55), point(5.45 * s, offset + 0.019, 0.55), r, c, 14)
-      g.rod(point(5.45 * s, -offset, 0.55), point(5.45 * s, -offset - 0.019, 0.55), r, c, 14)
-    }
-    const v = 0.115 * s
-    g.quad(point(v, 0.1, -7.53), point(v, 3.16, -7.64), point(v, 3.16, -6.34), point(v, 0.1, -4.41), silver)
-    g.quad(
-      point(v, 3.16, -7.64),
-      point(v, 3.61, -7.75),
-      point(v, 3.61, -6.68),
-      point(v, 3.16, -6.34),
-      crimson,
-    )
-    g.rod(point(0.48 * s, 0.09, -4.73), point(0.46 * s, 0.09, -6.16), 0.106, crimson, 6)
-  }
-  world.block(x, z, 2, 2, 5.5)
-  world.obstacle({
-    p: [
-      [10861, 8405],
-      [10867, 8405],
-      [10867, 8422],
-      [10861, 8422],
-    ],
-    height: 6,
-    minHeight: 3.5,
-  })
-  g.foundation(start, x, z)
-  g.cylinder(x, 0.05, z, 3.31, 0.14, 0xbdb3a0, 22)
-  flag(g, 10851.5, 8417.7, 8, 0.56)
-  bench(g, 10861, 8427, -0.39)
-  bench(g, 10867, 8426, 0.56)
-  const sign = facade(g, 10884.7, 8435, Math.PI + 0.09)
-  sign.box(0, 0.52, 0, 9.2, 1.04, 1.31, 0x9b9382, types.limestone)
-  for (const s of sides) sign.box(4.13 * s, 1.79, 0, 0.47, 3.58, 0.52, iron)
-  sign.sign(66, 0, 2.28, -0.26, 8, 2.3)
-}
-
 // Preserve the individual proportions of the cabin, the Anchorage, the Bradley House and outbuildings.
 function bradley(g: Batch, world: World) {
   const buildings = [
@@ -820,13 +733,67 @@ export const neighbourhoods: Neighbourhood[] = [
   },
   {
     id: 'malton',
-    name: 'Malton CF-100',
-    x: 10862.4,
-    z: 8432.7,
-    yaw: 3.062,
-    pitch: -0.171,
-    fact: 'The Avro CF-100 Canuck in Paul Coffey Park recalls the aircraft built in Malton by Avro Canada.',
+    name: 'Malton Flight Garden',
+    x: 10867,
+    z: 8462.9,
+    yaw: 2.8,
+    pitch: -0.095,
+    fact: 'The CF-100 Canuck and the replica Avro Arrow at Paul Coffey Park recall the aircraft built in Malton.',
     build: malton,
+  },
+  {
+    id: 'malton-go',
+    name: 'Malton GO Station',
+    x: 10066.02,
+    z: 8325.73,
+    yaw: 3.138,
+    pitch: -0.061,
+    custom: maltonBuildings,
+    build: maltonStation,
+    fact: 'The red-brick ticket office and curved glass entrance face the parking lot. Kitchener line trains and VIA Rail share the three platforms.',
+  },
+  {
+    id: 'westwood',
+    name: 'Westwood Square',
+    x: 11220.5,
+    z: 9310.82,
+    yaw: 1.43,
+    pitch: -0.144,
+    custom: westwoodBuildings,
+    build: westwood,
+    fact: 'The signed tower marks a main entrance to Westwood Square, east of Goreway Drive.',
+  },
+  {
+    id: 'westwood-south',
+    name: 'Westwood Square · South',
+    x: 11284.212,
+    z: 9149.827,
+    yaw: 1.53927,
+    pitch: -0.06034,
+    // Both entrances share the mall model and the same street tile.
+    build: () => {},
+    fact: 'The stores at the south end of Westwood Square face the car park near Morning Star Drive.',
+  },
+  {
+    id: 'westwood-terminal',
+    name: 'Westwood Mall Terminal',
+    x: 11311.75,
+    z: 9626.23,
+    yaw: -1.31,
+    pitch: -0.041,
+    build: westwoodTerminal,
+    fact: 'MiWay and Brampton Transit meet at the bus platforms along the north side of the shopping centre.',
+  },
+  {
+    id: 'old-malton',
+    name: 'Old Malton',
+    x: 9621,
+    z: 8914.25,
+    yaw: 2.82,
+    pitch: -0.126,
+    custom: oldMaltonBuildings,
+    build: oldMalton,
+    fact: 'The historic village of Malton grew beside the railway on the west side of Airport Road.',
   },
   {
     id: 'meadowvale',
