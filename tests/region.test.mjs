@@ -1,0 +1,122 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { sites, modelTile, prepareTile, tileKey } from '../src/district.ts'
+import { districtKeys, Stream } from '../src/stream.ts'
+import { expandTerrain, elevation, drape } from '../src/terrain.ts'
+import { inRing, Player, World } from '../src/world.ts'
+import { cityWorld } from '../src/city.ts'
+import city from '../public/city.json' with { type: 'json' }
+import index from '../public/districts/index.json' with { type: 'json' }
+import relief from '../public/districts/relief.json' with { type: 'json' }
+
+const read = (key) =>
+  JSON.parse(readFileSync(new URL('../public/districts/' + key + '.json', import.meta.url)))
+const core = [
+  [0, 0],
+  [882, -46],
+  [295, 637],
+  [-740, 980],
+  [1150, 1000],
+].map(([x, z]) => [x, z, elevation(x, z)])
+expandTerrain(relief)
+
+test('the municipal boundary covers Mississauga, including all five runways and the waterfront', () => {
+  const area =
+    Math.abs(
+      index.boundary.reduce((sum, [x, z], i) => {
+        const [a, b] = index.boundary.at(i - 1)
+        return sum + x * b - z * a
+      }, 0),
+    ) / 2e6
+  assert.ok(area > 295 && area < 300)
+  assert.equal(new Set(index.tiles).size, index.tiles.length)
+  assert.ok(index.tiles.length >= 380)
+  const refs = index.runways.map((r) => r.ref).sort()
+  assert.deepEqual(refs, ['05/23', '06L/24R', '06R/24L', '15L/33R', '15R/33L'])
+  for (const r of index.runways) for (const p of r.axis) assert.ok(inRing(...p, index.boundary))
+  assert.ok(index.coast.p.length > 100)
+  let houses = 0,
+    roads = 0,
+    buildings = 0
+  for (const key of index.tiles) {
+    const t = read(key)
+    for (const b of t.buildings) {
+      assert.ok(b.height > 0 && b.p.length >= 3)
+      if (b.kind === 'house') houses++
+    }
+    buildings += t.buildings.length
+    roads += t.roads.length
+  }
+  assert.ok(buildings > 110000 && houses > 50000 && roads > 77000)
+})
+
+test('the regional elevations meet downtown without a step and resolve the rise inland', () => {
+  for (const [x, z, h] of core) assert.equal(elevation(x, z), h)
+  const m = (id) => {
+    const { x, z } = sites.find((s) => s.id === id)
+    return elevation(x, z) + 150
+  }
+  assert.ok(Math.abs(m('port') - 74.1) < 0.5)
+  assert.ok(m('meadowvale') > 190 && m('meadowvale') < 208)
+  assert.ok(m('pearson') > 163 && m('pearson') < 177)
+  for (const x of [-1536, 0, 1792, 4000, -5000]) {
+    for (const z of [-4000, -1536, 0, 2048])
+      assert.ok(Math.abs(elevation(x + 0.001, z) - elevation(x - 0.001, z)) < 0.005)
+  }
+})
+
+test('every neighbourhood opens on clear ground, with finite, grounded geometry and room to drive', () => {
+  const centre = cityWorld(city),
+    stream = new Stream(index, centre, null)
+  assert.equal(new Set(sites.map((s) => s.id)).size, 10)
+  for (const s of sites) {
+    const { x, z, id } = s
+    const key = tileKey(x, z)
+    assert.ok(stream.inside(x, z), id)
+    assert.equal(centre.blocked(x, z), true, 'unloaded ' + id)
+    for (const k of districtKeys(x, z, 230).filter((k) => index.tiles.includes(k))) {
+      const raw = read(k)
+      const model = modelTile(k, raw, index, centre)
+      if (k === key) {
+        const batch = drape(model.features)
+        assert.ok(batch.indices.length > 1000, id)
+        assert.ok(batch.positions.every(Number.isFinite), id)
+        assert.ok(batch.colors.every(Number.isFinite), id)
+        assert.ok(
+          batch.indices.every((n) => n >= 0 && n < batch.positions.length / 3),
+          id,
+        )
+      }
+      stream.tiles.set(k, { world: model.world })
+    }
+    assert.equal(centre.blocked(x, z), false, id)
+    assert.equal(centre.street(x, z), s.name)
+    const player = new Player()
+    Object.assign(player, { x, z, yaw: s.yaw, mode: 0 })
+    assert.ok(player.canPark(x, z, s.yaw, centre), id)
+    for (let i = 0; i < 280; i++) player.step(1 / 60, 0, 1, centre)
+    assert.ok(player.distance > 5, id)
+    stream.tiles.clear()
+  }
+})
+
+test('a flight crosses the old map edge, loads adjacent tiles and respects the municipal boundary', () => {
+  const centre = cityWorld(city),
+    stream = new Stream(index, centre, null)
+  const player = new Player()
+  Object.assign(player, { x: 1160, z: -330, yaw: Math.PI / 2 })
+  player.switchTo(4, centre)
+  player.altitude = 290
+  for (let i = 0; i < 600; i++) player.step(1 / 60, 0, 1, centre)
+  assert.ok(player.x > 1379 && player.x <= 1380)
+  for (const k of ['1_-1', '2_-1']) {
+    const world = new World({ ...city, ...prepareTile(read(k), centre) }, undefined, true)
+    stream.tiles.set(k, { world })
+  }
+  for (let i = 0; i < 1200; i++) player.step(1 / 60, 0, 1, centre)
+  assert.ok(player.x > 2070)
+  assert.ok(Math.abs(player.speed * 3.6 - 135) < 0.001)
+  assert.equal(centre.blocked(13500, -6000, 310), true)
+  assert.equal(tileKey(-0.1, -1000.1), '-1_-2')
+})

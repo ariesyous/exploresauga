@@ -187,20 +187,52 @@ export function signage(scene: Scene) {
       }
       g.restore()
     }
+    // The narrow door-number decals in rows 25–31 use just the centre
+    // 158 pixels. The left side can hold these smaller neighbourhood signs.
+    const regional = [
+      ['Paramount Fine Foods Centre', '#222930'],
+      ['Erin Mills Town Centre', '#343a46'],
+      ['MALTON', '#20344a'],
+      ['Meadowvale Community Centre', '#f0eadc', '#273439'],
+      ['SMALL ARMS', '#923729'],
+      ['BRADLEY MUSEUM', '#593526'],
+      ['PORT CREDIT', '#b61324'],
+    ]
+    for (const [i, [name, back, ink]] of regional.entries()) {
+      g.save()
+      g.translate(0, (25 + i) * 128)
+      g.fillStyle = back
+      g.fillRect(0, 0, 404, 128)
+      g.fillStyle = ink ?? '#fff'
+      g.font = 'bold 94px sans-serif'
+      g.translate(202, 68)
+      g.scale(364 / g.measureText(name).width, 1)
+      g.fillText(name, 0, 0)
+      g.restore()
+    }
   })
 }
 
-// Bake the silhouettes onto the ground once. The sharp, local depth map handles
-// close objects. This layer keeps high-rise shadows visible across whole blocks.
-export function blockShadows(scene: Scene, buildings: Building[]) {
-  return texture(scene, 'city ground shadows', 2048, 2048, (ctx) => {
+// Refresh a single shadow atlas as the player moves. The sharp, local depth
+// map handles close objects and this layer extends shadows across whole blocks.
+export function blockShadows(
+  scene: Scene,
+  buildings: Building[],
+  x = 180,
+  z = 100,
+  span = 2304,
+  reuse?: DynamicTexture,
+) {
+  const pixels = span === 2304 ? 2048 : 1024
+  function paint(ctx: CanvasRenderingContext2D) {
+    ctx.save()
     ctx.fillStyle = 'black'
-    ctx.fillRect(0, 0, 2048, 2048)
-    ctx.scale(2048 / 2304, 2048 / 2304)
-    ctx.translate(972, 1252)
-    ctx.scale(1, -1)
+    ctx.fillRect(0, 0, pixels, pixels)
+    const scale = pixels / span
+    ctx.setTransform(scale, 0, 0, -scale, (span / 2 - x) * scale, (span / 2 + z) * scale)
     ctx.fillStyle = 'white'
     for (const { p, holes = [], height } of buildings) {
+      if (Math.max(Math.abs(p[0][0] - x), Math.abs(p[0][1] - z)) > span * 0.5 + 380) continue
       const u = (height * 82) / 130,
         v = (height * 62) / 130
       ctx.beginPath()
@@ -226,5 +258,12 @@ export function blockShadows(scene: Scene, buildings: Building[]) {
         }
       ctx.fill()
     }
-  })
+    ctx.restore()
+  }
+  if (reuse) {
+    paint(reuse.getContext() as CanvasRenderingContext2D)
+    reuse.update(true)
+    return reuse
+  }
+  return texture(scene, 'city ground shadows', pixels, pixels, paint)
 }

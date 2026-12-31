@@ -2,9 +2,23 @@
 
 [Play ExploreSauga](https://ariesyous.github.io/exploresauga/)
 
-Explore a two-kilometre square of Mississauga City Centre in a free Babylon.js game. Start on Burnhamthorpe Road West looking toward Absolute World. Drive through the city, walk, ride a bicycle or scooter, or fly at up to 135 km/h. Discover the twin towers, Celebration Square, the Civic Centre, Living Arts Centre, Square One, Kariya Park, City Centre Transit Terminal, Sheridan College and Cineplex Cinemas.
+Explore Mississauga in a free Babylon.js game. The playable map follows the municipal boundary from the Lake Ontario waterfront to the airport and the western edge at Ninth Line. Start on Burnhamthorpe Road West looking toward Absolute World. Drive through the city, walk, ride a bicycle or scooter, or fly at up to 135 km/h. Discover the twin towers, Celebration Square, the Civic Centre, Living Arts Centre, Square One, Kariya Park, City Centre Transit Terminal, Sheridan College and Cineplex Cinemas.
 
 Start on foot at [MiWay platform D](https://ariesyous.github.io/exploresauga/?visit=terminal), [Sheridan College](https://ariesyous.github.io/exploresauga/?visit=sheridan), [Cineplex](https://ariesyous.github.io/exploresauga/?visit=cineplex) or [Square One Entrance 7](https://ariesyous.github.io/exploresauga/?visit=entrance-7). Select a landmark on the map and choose **Walk here** or **Fly here** to change locations.
+
+Open the [city map](https://ariesyous.github.io/exploresauga/?map=city) with **G** or the compass. Click a spot inside the outline to fly there, or pick a numbered destination to see a photograph and arrive on foot. Travel between places without opening the map by driving or flying past the old City Centre boundary. The game loads nearby streets as you move.
+
+| Area | Start on foot |
+| --- | --- |
+| Port Credit | [Lighthouse](https://ariesyous.github.io/exploresauga/?visit=port) |
+| Streetsville | [Village Square](https://ariesyous.github.io/exploresauga/?visit=streetsville) |
+| Erin Mills | [Town Centre](https://ariesyous.github.io/exploresauga/?visit=erin) |
+| Pearson | [Control tower](https://ariesyous.github.io/exploresauga/?visit=pearson) |
+| Malton | [CF-100 in Paul Coffey Park](https://ariesyous.github.io/exploresauga/?visit=malton) |
+| Meadowvale | [Community Centre](https://ariesyous.github.io/exploresauga/?visit=meadowvale) |
+| Clarkson | [Bradley Museum](https://ariesyous.github.io/exploresauga/?visit=bradley) |
+| Lakeview | [Lakefront Promenade Marina](https://ariesyous.github.io/exploresauga/?visit=marina) and [Small Arms Inspection Building](https://ariesyous.github.io/exploresauga/?visit=arms) |
+| Northeast | [Paramount Fine Foods Centre](https://ariesyous.github.io/exploresauga/?visit=paramount) |
 
 The game runs in a WebGL 2 browser on a phone or computer. There's no account, paid API or multiplayer server. Landmark cards and settings are saved in this browser when local storage is available.
 
@@ -25,14 +39,15 @@ The game runs in a WebGL 2 browser on a phone or computer. There's no account, p
 | Walk, bike, scooter, drive, fly | 1, 2, 3, 4, 5 | Tap a travel mode |
 | Street photos | V, then ← or → | Tap Street photos, then the arrows |
 | Zoom or reset a street view | Scroll or + / −, R to reset | Tap +, − or the reset arrow |
-| Map and destination selection | M | Tap the minimap |
+| Local map | M | Tap the minimap |
+| All Mississauga | G | Tap the compass |
 | Discovered cards | L | Tap the star counter |
 | Return to Burnhamthorpe Road West | R | Tap the reset arrow |
 | How to play | H | Tap the question mark |
 
 The car starts in drive. Steering becomes more sensitive as you slow down. Drag to look around and the camera will follow the car again once you move. Stop in an open spot to switch back to the car from another travel mode.
 
-**Street photos** opens the nearest of 18 locations. Compare a dated photograph with the interactive city, drag to look around in 3D or switch to the full photo. Close the viewer to resume your ride, or choose **Walk here** to continue on foot. Landmark cards with a matching photograph have a **Street photos** button. Direct links work too, including [Absolute World](https://ariesyous.github.io/exploresauga/?view=absolute), [Hurontario at Absolute Avenue](https://ariesyous.github.io/exploresauga/?view=hurontario) [Square One](https://ariesyous.github.io/exploresauga/?view=entrance-3), [the fare hall](https://ariesyous.github.io/exploresauga/?view=concourse) and [Sheridan](https://ariesyous.github.io/exploresauga/?view=sheridan).
+In the core, **Street photos** opens the nearest of 18 locations. Elsewhere the button opens the nearest destination card. The [ten neighbourhood photographs](public/region-photos.txt) are available separately from the downtown photo tour. Compare a dated photograph with the interactive city, drag to look around in 3D or switch to the full photo. Close the viewer to resume your ride, or choose **Walk here** to continue on foot. Landmark cards with a matching photograph have a **Street photos** button. Direct links work too, including [Absolute World](https://ariesyous.github.io/exploresauga/?view=absolute), [Hurontario at Absolute Avenue](https://ariesyous.github.io/exploresauga/?view=hurontario), [Square One](https://ariesyous.github.io/exploresauga/?view=entrance-3), [the fare hall](https://ariesyous.github.io/exploresauga/?view=concourse) and [Sheridan](https://ariesyous.github.io/exploresauga/?view=sheridan).
 
 The Google Street View link opens an external panorama near your virtual location if one is available. The game uses the model coordinates and direction. It does not request device location or contact Google during play.
 
@@ -86,9 +101,17 @@ The models of 1 City Centre Drive and 1 and 2 Robert Speck Parkway use mapped fo
 
 The [City Centre Transit Terminal](https://ariesyous.github.io/exploresauga/?view=terminal) has a walkable fare hall and covered platforms. The Square One GO stops are separate, north of Rathburn. The model uses an at-grade walk to the mall in place of the underground connection. Parked MiWay and GO buses are scenery. The signs and queues do not represent live operations. The [Sheridan campus](https://www.sheridancollege.ca/about/campus-locations/hmc) includes the [Student Centre](https://www.sheridancollege.ca/about/campus-locations/hmc/student-centre), the street crossing and the roundabout. [Cineplex](https://www.cinematreasures.org/theaters/43413) follows the curved Coliseum footprint and [entrance façade](https://www.cinematreasures.org/theaters/43413/photos/332305). These buildings and the mall have exterior models. Traffic is scenery and does not simulate road rules or moving vehicle collisions. This game is unsuitable for real-world navigation.
 
+### Citywide coverage
+
+Outside the two-kilometre central square, the game streams 389 one-kilometre tiles covering the roughly 298 km² municipal boundary. The [district index](public/districts/index.json) carries the boundary, main roads, water, large parks and all five Pearson runways. The [tiles](public/districts/) contain 78,869 road, path and railway fragments, 18,300 surface polygons and 123,913 building footprints before the central and landmark models take precedence. Each tile has its own spatial index. Nearby parking bays follow mapped service roads. Details such as parked cars, tree placement, terrain grading at grade-separated crossings and runway markings are illustrative. The named sites have custom geometry. The rest uses recurring materials, estimated dimensions and generated roofs. Some areas have incomplete mapping.
+
+The [Ontario extract](https://download.geofabrik.de/north-america/canada/ontario.html) is from Geofabrik and [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The district database is offered under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). It incorporates 55,269 supplemental [Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints) distributed under [CDLA Permissive 2.0](public/districts/CDLA-Permissive-2.0.txt). These machine-detected buildings fill some residential gaps after filtering intersections with mapped features.
+
+To regenerate the wider map, follow the download and extraction commands in [municipality.py](scripts/municipality.py). Run [district-heights.py](scripts/district-heights.py) and [outer_terrain.py](scripts/outer_terrain.py) after that importer. The tools use Python, NumPy, SciPy, rasterio, pyproj, Shapely 2.1 or newer, osmium and the Osmium CLI. The terrain and height importers sample the same HRDEM mosaic as downtown. The height pass compares surface and ground returns at 4 m spacing for untagged buildings, retaining the estimate if the sample is inconclusive.
+
 ### Terrain
 
-The [terrain grid](src/relief.json) is derived from Natural Resources Canada’s [one-metre HRDEM mosaic](https://datacube.services.geo.ca/api/collections/hrdem-mosaic-1m), tile 8_2, under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada). The game bundles a smoothed grid with 16 m spacing, in centimetres relative to 150 m. Roads and paint share its triangles. Local grading levels some foundations, platforms and water surfaces. The two Hurontario overpasses, Confederation Parkway over Highway 403 and Robert Speck Parkway over Cooksville Creek have separate decks with estimated approaches and clearances. Other slopes, crossings, rooflines, storefronts and landscaping are approximations.
+The [terrain grid](src/relief.json) is derived from Natural Resources Canada’s [one-metre HRDEM mosaic](https://datacube.services.geo.ca/api/collections/hrdem-mosaic-1m), tile 8_2, under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada). The game bundles a smoothed downtown grid with 16 m spacing and a [regional grid](public/districts/relief.json) with 48 m spacing, in centimetres relative to 150 m. The renderer interpolates the latter onto the same 16 m triangles and blends the two grids near their shared edge. Offshore samples are levelled to about 74.1 m above sea level. Roads and paint share its triangles. Local grading levels some foundations, platforms and water surfaces. The two Hurontario overpasses, Confederation Parkway over Highway 403 and Robert Speck Parkway over Cooksville Creek have separate decks with estimated approaches and clearances. Other slopes, crossings, rooflines, storefronts and landscaping are approximations.
 
 To rebuild, install NumPy, SciPy, rasterio and pyproj in a Python environment and run `python3 scripts/terrain.py`. The script requests the relevant range of the public terrain GeoTIFF. You can also supply a local crop in the source projection as the first argument. No elevation service, imagery key or Python installation is needed to play or deploy.
 

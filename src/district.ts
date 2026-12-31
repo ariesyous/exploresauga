@@ -1,0 +1,233 @@
+import { Batch, types, tint, yrot, offset, type V } from './geometry.ts'
+import { inRing, random, World, type Building, type Road, type Point, type City } from './world.ts'
+import { isPath } from './streets.ts'
+import { airfield } from './district-props.ts'
+import { arsenal } from './arsenal.ts'
+import { airport } from './airport.ts'
+import { neighbourhoods } from './neighbourhoods.ts'
+
+export type Site = {
+  id: string
+  name: string
+  x: number
+  z: number
+  yaw: number
+  pitch: number
+  fact: string
+  skip?: number[]
+  build: (g: Batch, world: World) => void
+}
+export const sites: readonly Site[] = neighbourhoods
+export type Tile = Pick<City, 'buildings' | 'surfaces' | 'roads'>
+export type Index = {
+  tiles: string[]
+  roads: Road[]
+  surfaces?: City['surfaces']
+  coast?: City['surfaces'][number]
+  boundary: Point[]
+  runways?: Parameters<typeof airport>[2]
+}
+export const tileKey = (x: number, z: number) => Math.floor(x / 1000) + '_' + Math.floor(z / 1000)
+export const downtown = (x: number, z: number) => x >= -1020 && x <= 1380 && z >= -1100 && z <= 1300
+export const withinCentre = (x: number, z: number) => x >= -820 && x <= 1180 && z >= -900 && z <= 1100
+
+// Low-rise residential footprints keep their surveyed perimeter. Fit a pitched
+// roof to simple plans, using the longest eave to orient the ridge.
+function house(g: Batch, b: Building, c: number) {
+  const h = Math.max(2.8, b.height - 1.25)
+  g.polygon(b, h, c, types.house, 0, 0x676465)
+  if (b.p.length > 14 || b.holes?.length) return
+  let length = 0,
+    yaw = 0,
+    previous = b.p.at(-1)!
+  for (const q of b.p) {
+    const dx = q[0] - previous[0],
+      dz = q[1] - previous[1]
+    const size = dx * dx + dz * dz
+    if (size > length) {
+      length = size
+      yaw = Math.atan2(-dz, dx)
+    }
+    previous = q
+  }
+  const p = b.p.map(([x, z]) => yrot(x, 0, z, -yaw))
+  const u = p.map((q) => q[0]),
+    v = p.map((q) => q[2])
+  const x0 = Math.min(...u),
+    x1 = Math.max(...u),
+    z0 = Math.min(...v),
+    z1 = Math.max(...v)
+  const w = x1 - x0,
+    d = z1 - z0
+  if (w > 33 || d > 26 || w < 4 || d < 4) return
+  const base = yrot((x0 + x1) / 2, h, (z0 + z1) / 2, yaw)
+  if (!inRing(base[0], base[2], b.p)) return
+  const pt = (x: number, y: number, z: number): V => offset(base, yrot(x, y, z, yaw))
+  const roof = [0x61544a, 0x716a65, 0x5a5554, 0x4a5054, 0x655c58][b.id % 5]
+  const a = pt(-w * 0.52, 0, -d * 0.52),
+    f = pt(w * 0.52, 0, -d * 0.52),
+    r = pt(w * 0.52, 0, d * 0.52),
+    l = pt(-w * 0.52, 0, d * 0.52)
+  const left = pt(-w * 0.32, 2.18, 0),
+    right = pt(w * 0.32, 2.18, 0)
+  g.quad(a, f, right, left, roof)
+  g.quad(r, l, left, right, roof)
+  g.tri(l, a, left, roof)
+  g.tri(f, r, right, roof)
+}
+
+// Local façade colours and repeated panes keep the ordinary street blocks
+// light enough to build while moving. All heights are metres above local grade.
+function buildings(g: Batch, list: Building[]) {
+  for (const b of list) {
+    const first = g.positions.length
+    const n = b.p.length,
+      x = b.p.reduce((s, p) => s + p[0], 0) / n,
+      z = b.p.reduce((s, p) => s + p[1], 0) / n
+    const tone = [0xa97858, 0xb49783, 0xab7463, 0xbaafa4, 0x925d4b, 0xb5aaa0][b.id % 6]
+    if (
+      b.height <= 11 &&
+      ['house', 'residential', 'semidetached_house', 'detached', 'terrace', 'bungalow'].includes(b.kind)
+    )
+      house(g, b, tone)
+    else {
+      const industrial = ['warehouse', 'industrial', 'hangar', 'garage', 'shed'].includes(b.kind)
+      const k = industrial
+        ? types.panel
+        : b.height > 21
+          ? types.condo
+          : b.height < 5
+            ? types.brick
+            : types.office
+      g.polygon(
+        b,
+        b.height,
+        industrial ? 0xb6b9b8 : b.height < 5 ? tone : tint(0xb1babc, 0.87 + (b.id % 11) * 0.022),
+        k,
+        0,
+        0xaaa8a4,
+      )
+      if (b.height > 18 && inRing(x, z, b.p))
+        g.box(x, b.height + 1.36, z, 8, 2.74, 7, 0xc3c5c6, 0, types.panel)
+    }
+    g.foundation(first, x, z)
+  }
+}
+function road(g: Batch, r: Road) {
+  if (r.p.length < 2) return
+  if (r.kind === 'rail') {
+    g.path(r.p, 3.1, 0.018, 0x5c5653, types.concrete)
+    g.path(r.p, 1.75, 0.039, 0x949597)
+    g.path(r.p, 1.42, 0.045, 0x645b53)
+    return
+  }
+  if (isPath(r)) {
+    g.path(r.p, r.width, 0.016, r.kind === 'cycleway' ? 0x99ada0 : 0xd2ccc1, types.concrete)
+    return
+  }
+  const lanes = Math.max(1, Math.round(r.width / 3.35))
+  if (r.width >= 5.5 && !r.kind.startsWith('motorway'))
+    g.path(r.p, r.width + 3.7, 0.005, 0xb5b4ad, types.concrete)
+  const layer = Math.max(-1, Math.min(3, r.layer ?? 0))
+  const mark = r.name || r.kind.startsWith('motorway')
+  // Encode width in decimetres and lane count in two spare colour channels.
+  g.path(
+    r.p,
+    r.width,
+    0.026 + 0.006 * layer,
+    mark ? (Math.min(255, Math.round(r.width * 10)) << 16) + (lanes << 8) + (r.oneway ? 255 : 0) : 0x6d7171,
+    mark ? types.avenue : types.road,
+  )
+}
+function trees(g: Batch, world: World, s: City['surfaces'][number], limit: number) {
+  const xs = s.p.map((a) => a[0]),
+    zs = s.p.map((a) => a[1])
+  const top = Math.max(...zs),
+    right = Math.max(...xs),
+    rand = random(s.id)
+  const spacing = s.kind === 'wood' ? 10 : 26
+  let total = 0
+  for (let x = Math.min(...xs); x < right && total < limit; x += spacing)
+    for (let z = Math.min(...zs); z < top && total < limit; z += spacing) {
+      const u = x + rand() * spacing,
+        v = z + rand() * spacing
+      if (
+        (s.kind !== 'wood' && airfield(u, v)) ||
+        !inRing(u, v, s.p) ||
+        s.holes?.some((h) => inRing(u, v, h)) ||
+        world.onRoad(u, v, 2) ||
+        world.blocked(u, v)
+      )
+        continue
+      const h = 5 + rand() * 8,
+        w = h * 0.44,
+        c = [0x547627, 0x758b32, 0x506c2b, 0x5f8332][Math.floor(rand() * 4)]
+      g.quad([u - 0.15, 0, v], [u + 0.15, 0, v], [u + 0.1, h * 0.5, v], [u - 0.1, h * 0.5, v], 0x574231)
+      for (const a of [0, Math.PI / 2]) {
+        const dx = Math.cos(a) * w,
+          dz = Math.sin(a) * w
+        g.quad(
+          [u - dx, 1, v - dz],
+          [u + dx, 1, v + dz],
+          [u + dx, h, v + dz],
+          [u - dx, h, v - dz],
+          c,
+          types.foliage,
+        )
+      }
+      total++
+    }
+  return total
+}
+
+export function prepareTile(tile: Tile, central: World) {
+  const existing = new Set(central.city.buildings.map((b) => b.id))
+  const skip = new Set(sites.flatMap((s) => s.skip ?? []))
+  const buildings = tile.buildings.filter(
+    (b) => !existing.has(b.id) && !skip.has(b.id) && b.p.length > 2 && !b.p.every(([x, z]) => downtown(x, z)),
+  )
+  const roads = tile.roads.filter((r) => !r.p.every(([x, z]) => downtown(x, z)))
+  const surfaces = tile.surfaces.filter((s) => s.p.length > 2 && !s.p.every(([x, z]) => downtown(x, z)))
+  return { buildings, roads, surfaces }
+}
+
+export function modelTile(key: string, tile: Tile, index: Index, central: World) {
+  const city = { ...central.city, ...prepareTile(tile, central) }
+  const world = new World(city, undefined, true)
+  const streets = new Batch(),
+    land = new Batch(),
+    blocks = new Batch(),
+    features = new Batch()
+  const [ix, iz] = key.split('_').map(Number)
+  for (const s of sites) if (tileKey(s.x, s.z) === key) s.build(features, world)
+  if (key === '4_-7') arsenal(features, world)
+  if (index.runways?.length) airport(features, world, index.runways, ix, iz)
+  let remaining = 1150
+  for (const s of city.surfaces) {
+    switch (s.kind) {
+      case 'wood':
+      case 'park':
+        land.polygon(s, -0.064, s.kind === 'wood' ? 0x76954b : 0x95bc65, types.lawn)
+        if (remaining > 0) remaining -= trees(blocks, world, s, remaining)
+        break
+      case 'water':
+        land.polygon(s, -0.008, 0x3d99b9, types.water)
+        break
+      case 'parking':
+        land.polygon(s, -0.03, 0x848581, types.road)
+        break
+      case 'runway':
+        land.polygon(s, 0.02, 0x858886, types.road)
+        break
+      case 'beach':
+        land.polygon(s, -0.054, 0xe6d6ad, types.concrete)
+        break
+      case 'paving':
+        land.polygon(s, -0.04, 0xb8b5ad, types.concrete)
+        break
+    }
+  }
+  for (const r of city.roads) road(streets, r)
+  buildings(blocks, city.buildings)
+  return { world, land, streets, blocks, features }
+}

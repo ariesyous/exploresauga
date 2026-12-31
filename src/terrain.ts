@@ -2,14 +2,58 @@ import data from './relief.json' with { type: 'json' }
 import type { Bridge } from './bridges.ts'
 import { types, type Batch } from './geometry.ts'
 
-const { step, rows } = data
-const size = rows.length
-const heights = new Float32Array(size * size)
-for (let j = 0; j < size; j++) {
-  let cm = 0
-  for (let i = 0; i < size; i++) {
-    cm += rows[j][i]
-    heights[j * size + i] = cm / 100
+export type Relief = { x: number; z: number; step: number; rows: number[][] }
+
+const step = data.step
+function unpack(grid: Relief) {
+  const size = grid.rows.length
+  const values = new Float32Array(size * size)
+  grid.rows.forEach((row, j) => {
+    if (row.length !== size) throw new Error('Incomplete terrain row')
+    let cm = 0
+    for (let i = 0; i < size; i++) {
+      cm += row[i]
+      values[j * size + i] = cm / 100
+    }
+  })
+  return values
+}
+const centre = unpack(data)
+let heights = centre,
+  size = data.rows.length,
+  west = data.x,
+  south = data.z
+
+// Resample once so adjoining meshes share every 16 m edge. Keep the original
+// downtown grading and feather it into the regional model outside the core.
+export function expandTerrain(raw: Relief) {
+  const n = raw.rows.length,
+    values = unpack(raw)
+  const ratio = raw.step / step
+  if (!Number.isInteger(ratio) || raw.x % step || raw.z % step) throw new Error('Unaligned terrain')
+  size = (n - 1) * ratio + 1
+  west = raw.x
+  south = raw.z
+  heights = new Float32Array(size * size)
+  for (let j = 0; j < size; j++) {
+    const y = Math.min(n - 2, Math.floor(j / ratio)),
+      v = j / ratio - y
+    const b = (south + j * step - data.z) / step
+    for (let i = 0; i < size; i++) {
+      const x = Math.min(n - 2, Math.floor(i / ratio)),
+        u = i / ratio - x,
+        k = y * n + x
+      const first = values[k] * (1 - u) + values[k + 1] * u
+      const last = values[k + n] * (1 - u) + values[k + n + 1] * u
+      let h = first + (last - first) * v
+      const a = (west + i * step - data.x) / step
+      const d = Math.min(a, b, data.rows.length - 1 - a, data.rows.length - 1 - b)
+      if (d > 0) {
+        const t = Math.min(1, d / 12)
+        h += (centre[b * data.rows.length + a] - h) * t * t * (3 - 2 * t)
+      }
+      heights[j * size + i] = h
+    }
   }
 }
 
@@ -17,8 +61,8 @@ for (let j = 0; j < size; j++) {
 // of the rendered ground, including where a wheel straddles their diagonal.
 type Grade = (x: number, z: number, h: number) => number
 export function elevation(x: number, z: number, profile?: Grade) {
-  const u = Math.min(size - 1, Math.max(0, (x - data.x) / step))
-  const v = Math.min(size - 1, Math.max(0, (z - data.z) / step))
+  const u = Math.min(size - 1, Math.max(0, (x - west) / step))
+  const v = Math.min(size - 1, Math.max(0, (z - south) / step))
   const i = Math.min(size - 2, Math.floor(u)),
     j = Math.min(size - 2, Math.floor(v))
   const k = j * size + i,
@@ -30,8 +74,8 @@ export function elevation(x: number, z: number, profile?: Grade) {
   // Profile the three grid nodes before interpolation so every paint mark
   // and camera sample uses the same triangle plane, even on a curved ramp.
   if (profile) {
-    const x0 = i * step + data.x,
-      z0 = j * step + data.z
+    const x0 = i * step + west,
+      z0 = j * step + south
     left = profile(x0, z0 + step, left)
     right = profile(x0 + step, z0, right)
     tip = a + b <= 1 ? profile(x0, z0, tip) : profile(x0 + step, z0 + step, tip)

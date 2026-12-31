@@ -1363,3 +1363,141 @@ body[data-tour] #game:active {
     padding: 0 8px;
   }
 }
+
+#allCity {
+  padding: 8px 11px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 640;
+}
+#allCity i {
+  color: var(--mint);
+  width: 16px;
+  height: 16px;
+}
+#allCity:hover {
+  border-color: var(--mint);
+}
+.switchMap {
+  margin-top: 0;
+}
+.citywide .place {
+  padding: 6px;
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+.citywide .medal {
+  background: #234354;
+  color: var(--mint);
+  width: 27px;
+  height: 27px;
+}
+.citywide .places {
+  gap: 1px;
+}
+.citywide small {
+  text-align: center;
+}
+.destinations button:only-child {
+  grid-column: 1/-1;
+}
+@media (max-width: 760px) {
+  #allCity {
+    padding: 6px;
+    gap: 0;
+  }
+  #allCity span {
+    display: none;
+  }
+  .citywide > div:first-child {
+    text-align: center;
+  }
+  .citywide .places {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .citywide .place {
+    gap: 6px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 365px) {
+  #location {
+    max-width: 39vw;
+  }
+}
+.citywide .fact {
+  border: 0;
+  margin: 0;
+  padding-top: 0;
+}
+.cityOptions {
+  align-self: center;
+  min-width: 0;
+}
+.citywide .switchMap {
+  margin-top: 10px;
+}
+.citywide .place {
+  padding: 3px 6px;
+}
+.regionPhoto {
+  margin: 10px 0;
+}
+.regionPhoto img {
+  display: block;
+  border-radius: 10px;
+  width: 100%;
+  height: clamp(120px, 23dvh, 200px);
+  object-fit: cover;
+}
+.otherSites {
+  color: var(--mint);
+  font-size: 14px;
+  min-height: 32px;
+}
+.citywide .cityChart {
+  text-align: center;
+  align-self: center;
+  min-width: 0;
+}
+.citywide small {
+  line-height: 1.35;
+}
+@media (min-width: 761px) {
+  .citywide #atlas {
+    width: min(100%, max(265px, calc(89dvh - 160px)));
+  }
+  .citywide .places {
+    max-height: max(250px, calc(89dvh - 158px));
+    overflow: auto;
+  }
+}
+@media (max-width: 760px) {
+  .citywide:has(.fact) .cityOptions {
+    grid-row: 1;
+  }
+  .citywide .place {
+    padding: 7px 0;
+    min-height: 44px;
+  }
+}
+.citywide .place {
+  white-space: normal;
+  min-width: 0;
+}
+.citywide .medal {
+  flex-shrink: 0;
+}
+#location span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 760px) {
+  #location {
+    max-width: calc(100vw - 187px);
+  }
+  #marker b {
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+}

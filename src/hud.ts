@@ -1,3 +1,5 @@
+import { withinCentre } from './district.ts'
+import type { MunicipalMap } from './municipal-map.ts'
 import { Tour } from './tour.ts'
 import { streetView, photos, type Pose } from './photos.ts'
 import { Atlas, overviewOffsets } from './map.ts'
@@ -48,6 +50,7 @@ export class HUD {
   tour: Tour
   input: Controls
   atlas: Atlas
+  region?: MunicipalMap
   tracking = -1
   timer = 0
   motion = !matchMedia('(prefers-reduced-motion:reduce)').matches
@@ -96,8 +99,10 @@ export class HUD {
     this.mouseHint()
     this.mode(3)
     $('#count').innerText = String(this.found.size)
-    $('#marker').onclick = () => this.places(true, this.tracking)
-    $('#photos').onclick = () => this.tour.start(this.player)
+    $('#marker').onclick = () => {
+      if (!this.region?.showNearest()) this.places(true, this.tracking)
+    }
+    $('#photos').onclick = () => this.showPhotos()
     $('#camera').onclick = () => this.camera()
     $('#home').onclick = () => this.reset()
     $('#location').onclick = $('#map').onclick = () => this.places(true)
@@ -120,14 +125,18 @@ export class HUD {
   }
   key(key: string) {
     if (this.tour.active) return this.tour.key(key)
-    if (key === 'KeyV') this.tour.start(this.player)
+    if (key === 'KeyV') this.showPhotos()
     if (['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].includes(key)) this.mode(+key.at(-1)! - 1)
     if (key === 'KeyC') this.camera()
+    if (key === 'KeyG') this.region?.open()
     if (key === 'KeyM') this.places(true)
     if (key === 'KeyL') this.places(false)
     if (key === 'KeyR') this.reset()
     if (key === 'KeyH' || key === 'Slash') this.help()
     if (key === 'Escape') this.settings()
+  }
+  showPhotos() {
+    if (!this.region?.showNearest()) this.tour.start(this.player)
   }
   mouseHint() {
     $('#mouseLabel').textContent = document.pointerLockElement
@@ -144,7 +153,7 @@ export class HUD {
       this.arrive(pose)
     }
   }
-  private arrive(observer: Pose) {
+  arrive(observer: Pose) {
     const { world, player } = this
     if (world.blocked(observer.x, observer.z)) {
       this.notice('This viewpoint has no clear landing spot')
@@ -245,7 +254,8 @@ export class HUD {
       ],
       ['Switch ride', mobile ? 'Tap a travel mode' : '1 · 2 · 3 · 4 · 5'],
       ['Street photos', mobile ? 'Tap Street photos' : 'V · ← / → to browse'],
-      ['Open map', mobile ? 'Tap the map' : 'M'],
+      ['Local map', mobile ? 'Tap the map' : 'M'],
+      ['All Mississauga', mobile ? 'Tap the compass' : 'G'],
       ['Landmarks', mobile ? 'Tap the star' : 'L'],
       ['Reset position', mobile ? 'Tap the reset arrow' : 'R'],
     ]
@@ -253,7 +263,7 @@ export class HUD {
       'guide',
       'How to play',
       `
-      <p>Explore Mississauga City Centre at your own pace. Get close to the stars on the map to collect ${landmarks.length} landmark cards.</p>
+      <p>Use the city map to visit neighbourhoods across Mississauga. Get close to the stars in City Centre to collect ${landmarks.length} landmark cards.</p>
       ${rows.map(([a, b]) => `<div class="control">${a}<strong>${b}</strong></div>`).join('')}
       <p>Street photos pairs each photo with a nearby 3D view. Drag to look around. Choose Walk here to explore on foot or close to return to your previous position.</p>
       <p>Choose a landmark on the map to follow its star. Distances are straight-line estimates. Choose a ground mode over an open spot to land. Adjust flight speed, mouse direction and camera behaviour in Settings.</p>
@@ -277,7 +287,7 @@ export class HUD {
       <label class="control"><span>Flight speed · <output id="limit">${this.player.flightLimit}</output> km/h</span><input id="flightLimit" type="range" min="15" max="135" step="5" value="${this.player.flightLimit}"></label>
       <button class="rim primary" id="reset"><i>${icon('reset')}</i>Return to Burnhamthorpe</button>
       <small>Landmark cards are saved in this browser. Resetting your position keeps your discoveries.</small>
-      <small>Street and building data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a> · <a href="./city.json" download>Map data</a> · <a href="./credits.txt" target="_blank" rel="noopener">Credits</a>. This is a stylized game world. Use a navigation app for real trips.</small>`,
+      <small>Street and building data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a> · <a href="./city.json" download>City Centre data</a> · <a href="./districts/index.json" download>Citywide data</a> · <a href="./credits.txt" target="_blank" rel="noopener">Credits</a>. This is a stylized game world. Use a navigation app for real trips.</small>`,
     )
     $('#reset').onclick = () => this.reset()
     this.content.querySelectorAll('input').forEach(
@@ -314,7 +324,12 @@ export class HUD {
         }),
     )
   }
-  places(map: boolean, selected = -1) {
+  places(map: boolean, selected = -1, local = false) {
+    const { x, z } = this.player
+    if (map && !local && selected < 0 && this.region && !withinCentre(x, z)) {
+      this.region.open()
+      return
+    }
     const buttons = landmarks
       .map((l, i) => {
         const done = this.found.has(l.id)
@@ -335,9 +350,12 @@ export class HUD {
     this.open(
       map ? 'map' : 'collection',
       map ? 'City Centre map' : 'Landmarks · ' + this.found.size + ' / ' + landmarks.length,
-      (map
-        ? '<div class="mapBody"><canvas width="950" height="950" id="atlas" aria-label="City Centre overview showing numbered landmarks"></canvas>'
+      (map && this.region
+        ? `<button id="openCity" class="viewPlace switchMap"><i>${icon('compass')}</i>All Mississauga</button>`
         : '') +
+        (map
+          ? '<div class="mapBody"><canvas width="950" height="950" id="atlas" aria-label="City Centre overview showing numbered landmarks"></canvas>'
+          : '') +
         '<div class="places">' +
         buttons +
         '</div>' +
@@ -352,6 +370,7 @@ export class HUD {
         (!l ? '<small>Choose a landmark to see its card or follow its star.</small>' : ''),
     )
     if (map) {
+      if (this.region) $('#openCity').onclick = () => this.region?.open()
       const canvas = $<HTMLCanvasElement>('#atlas')
       this.atlas.draw(canvas, selected < 0 ? this.tracking : selected, true)
       canvas.onclick = (e) => {
@@ -434,10 +453,15 @@ export class HUD {
   }
   update() {
     const p = this.player
+    const nearby = this.region?.nearest()
     if (performance.now() - this.lastMap > 80 || !this.lastMap) {
       if (p.altitude < 5) this.discover()
-      this.atlas.draw(this.mini, this.tracking)
-      $('#location span').textContent = p.atEdge ? 'City Centre boundary' : this.world.street(p.x, p.z)
+      this.atlas.draw(this.mini, nearby ? -1 : this.tracking)
+      $('#location span').textContent = p.atEdge
+        ? this.region
+          ? 'Mississauga boundary'
+          : 'City Centre boundary'
+        : this.world.street(p.x, p.z)
       this.lastMap = performance.now()
     }
     const speed = Math.round(Math.abs(p.speed) * 3.6)
@@ -450,11 +474,11 @@ export class HUD {
           ? 'R'
           : 'D'
     this.arc.setAttribute('stroke-dasharray', Math.max(2, (265 * speed) / (p.flying ? 135 : 80)) + ' 360')
-    const l = landmarks[this.tracking]
+    const l = nearby ?? landmarks[this.tracking]
     this.marker.hidden = !l
     if (!l) return
     this.marker.querySelector('b')!.textContent = l.name
-    this.marker.querySelector('span')!.textContent = meters(distance(p, this.tracking))
+    this.marker.querySelector('span')!.textContent = meters(Math.hypot(l.x - p.x, l.z - p.z))
     this.marker.querySelector('i')!.style.transform =
       'rotate(' + (Math.atan2(l.x - p.x, l.z - p.z) - p.yaw - Math.PI / 2) + 'rad)'
   }

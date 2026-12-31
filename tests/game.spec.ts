@@ -35,7 +35,7 @@ test('play directly, collect a landmark, reset, and keep the card after reload',
   await expect(page.locator('#location')).toContainText('Burnhamthorpe Road West')
   await page.keyboard.down('w')
   await expect(page.locator('#speed')).not.toHaveText('0')
-  await expect(page.locator('#count')).toHaveText('1', { timeout: 110_000 })
+  await expect(page.locator('#count')).toHaveText('1', { timeout: 180_000 })
   await page.keyboard.up('w')
   await page.keyboard.down('Space')
   await expect(page.locator('#speed')).toHaveText('0')

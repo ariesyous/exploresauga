@@ -7,7 +7,7 @@ const paints = [0xeceae6, 0x8a959d, 0x232831, 0x303e53, 0xbfc0c5, 0x962b2a, 0xe9
 const concrete = 0xbfb9a9
 
 // Low-detail parked vehicles share a neighbourhood draw call. The player car uses its own model.
-function parked(g: Batch, x: number, z: number, h: number, a: number, rng: () => number) {
+export function parked(g: Batch, x: number, z: number, h: number, a: number, rng: () => number) {
   const c = paints[Math.floor(rng() * paints.length)]
   const suv = rng() < 0.38,
     y = suv ? 1.72 : 1.44

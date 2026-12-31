@@ -11,6 +11,19 @@ It contains projected, rounded coordinates, simplified tags and estimated
 widths and heights. The conversion script is in the GitHub repository.
 https://github.com/ariesyous/exploresauga
 
+Citywide streets, landmarks, parks, runways, waterways and building footprints
+© OpenStreetMap contributors via Geofabrik, Ontario extract, 2026-12-30.
+https://download.geofabrik.de/north-america/canada/ontario.html
+The adapted regional map database is available under ODbL 1.0.
+https://opendatacommons.org/licenses/odbl/1-0/
+https://ariesyous.github.io/exploresauga/districts/index.json
+https://github.com/ariesyous/exploresauga/tree/main/public/districts
+Includes supplemental Microsoft Global ML Building Footprints, Canada,
+2026-02-03, distributed under the Community Data License Agreement –
+Permissive 2.0. The original terms are included with the data.
+https://github.com/microsoft/GlobalMLBuildingFootprints
+https://ariesyous.github.io/exploresauga/districts/CDLA-Permissive-2.0.txt
+
 Terrain and building height references
 Contains information licensed under the Open Government Licence – Canada.
 Natural Resources Canada, High Resolution Digital Elevation Model (HRDEM)
@@ -19,6 +32,8 @@ terrain model. Selected roof heights use the surface model as a reference.
 https://datacube.services.geo.ca/api/collections/hrdem-mosaic-1m
 https://open.canada.ca/en/open-government-licence-canada
 https://github.com/ariesyous/exploresauga/blob/main/scripts/terrain.py
+https://github.com/ariesyous/exploresauga/blob/main/scripts/outer_terrain.py
+https://github.com/ariesyous/exploresauga/blob/main/scripts/district-heights.py
 
 Software and fonts distributed with this site
 
@@ -32,10 +47,16 @@ Kloofendal 48d Partly Cloudy (Pure Sky), sky.jpg
 https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
 Asphalt 02 diffuse, asphalt.jpg
 https://polyhaven.com/a/asphalt_02
+Grass Ground diffuse, grass.jpg
+https://polyhaven.com/a/grass_ground
 Potsdamer Platz, reflections.jpg (used for glass and paint reflections)
 https://polyhaven.com/a/potsdamer_platz
 
-Street photographs from Wikimedia Commons
+Neighbourhood photographs from Wikimedia Commons
+Full credits, source files and licences are in region-photos.txt.
+https://ariesyous.github.io/exploresauga/region-photos.txt
+
+City Centre street photographs from Wikimedia Commons
 The 960 px JPEG previews are served unchanged. Each photograph is a
 separate work under its stated licence. The scene is an interpretation
 of the site and may differ from the photograph.

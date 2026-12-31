@@ -1,3 +1,4 @@
+import type { Stream } from './stream.ts'
 import { landmarks, type City, type Player, type Point } from './world.ts'
 import { isPath } from './streets.ts'
 
@@ -47,6 +48,8 @@ export const overviewOffsets = [
 
 export class Atlas {
   tile = create()
+  stream?: Stream
+  district = new WeakMap<City, HTMLCanvasElement>()
   city: City
   player: Player
   found: Set<string>
@@ -60,10 +63,23 @@ export class Atlas {
     g.setTransform(1, 0, 0, -1, 844, 1124)
     g.fillStyle = '#22323e'
     g.fillRect(-844, -924, 2048, 2048)
+    this.paint(g, city)
+    g.fillStyle = '#2889aa'
+    g.fillRect(-19, 109, 44, 46)
+  }
+  private paint(g: Ctx, city: City) {
     for (const s of city.surfaces) {
       line(g, s.p)
       g.fillStyle = (
-        { park: '#23594e', water: '#2889aa', paving: '#293843', parking: '#293944' } as Record<string, string>
+        {
+          park: '#23594e',
+          wood: '#1b5544',
+          beach: '#8a836f',
+          runway: '#828c95',
+          water: '#2889aa',
+          paving: '#293843',
+          parking: '#293944',
+        } as Record<string, string>
       )[s.kind]
       g.fill()
     }
@@ -98,8 +114,6 @@ export class Atlas {
       g.lineWidth = 1
       g.stroke()
     }
-    g.fillStyle = '#2889aa'
-    g.fillRect(-19, 109, 44, 46)
   }
   draw(canvas: HTMLCanvasElement, tracking: number, overview = false) {
     const g = canvas.getContext('2d')!,
@@ -119,6 +133,26 @@ export class Atlas {
     g.translate(half, half)
     g.rotate(-yaw)
     g.scale(scale, scale)
+    const streets = [this.city]
+    if (!overview && this.stream)
+      for (const [key, tile] of this.stream.tiles) {
+        const [i, j] = key.split('_').map(Number)
+        const dx = 1000 * i - centerX,
+          dz = centerZ - 1000 * (j + 1)
+        if (Math.hypot(dx + 500, dz + 500) > 720 + half / scale) continue
+        const city = tile.map
+        let layer = this.district.get(city)
+        if (!layer) {
+          layer = create()
+          layer.width = layer.height = 640
+          const pen = layer.getContext('2d')!
+          pen.setTransform(0.64, 0, 0, -0.64, -640 * i, 640 * (j + 1))
+          this.paint(pen, city)
+          this.district.set(city, layer)
+        }
+        g.drawImage(layer, dx, dz, 1000, 1000)
+        streets.push(city)
+      }
     g.drawImage(this.tile, -844 - centerX, centerZ - 1124)
     g.restore()
     if (!overview) {
@@ -126,30 +160,31 @@ export class Atlas {
       g.font = '600 20px Inter, sans-serif'
       g.textAlign = 'center'
       g.lineJoin = 'round'
-      for (const road of this.city.roads) {
-        if (!road.name || road.width < 6 || drawn.has(road.name)) continue
-        for (let j = 1; j < road.p.length; j++) {
-          const a = map(...road.p[j - 1]),
-            b = map(...road.p[j])
-          const x = (a[0] + b[0]) / 2,
-            z = (a[1] + b[1]) / 2
-          const d = Math.hypot(x - half, z - half)
-          if (d > half - 25 || d < 74 || Math.hypot(b[0] - a[0], b[1] - a[1]) < 112) continue
-          drawn.add(road.name)
-          let angle = Math.atan2(b[1] - a[1], b[0] - a[0])
-          if (Math.abs(angle) > Math.PI / 2) angle += Math.PI
-          g.save()
-          g.translate(x, z)
-          g.rotate(angle)
-          g.lineWidth = 5
-          g.strokeStyle = '#1b252d'
-          g.fillStyle = 'white'
-          const label = road.name.split(' ')[0]
-          g.strokeText(label, 0, -12)
-          g.fillText(label, 0, -12)
-          g.restore()
+      for (const area of streets)
+        for (const road of area.roads) {
+          if (!road.name || road.width < 6 || drawn.has(road.name)) continue
+          for (let j = 1; j < road.p.length; j++) {
+            const a = map(...road.p[j - 1]),
+              b = map(...road.p[j])
+            const x = (a[0] + b[0]) / 2,
+              z = (a[1] + b[1]) / 2
+            const d = Math.hypot(x - half, z - half)
+            if (d > half - 25 || d < 74 || Math.hypot(b[0] - a[0], b[1] - a[1]) < 112) continue
+            drawn.add(road.name)
+            let angle = Math.atan2(b[1] - a[1], b[0] - a[0])
+            if (Math.abs(angle) > Math.PI / 2) angle += Math.PI
+            g.save()
+            g.translate(x, z)
+            g.rotate(angle)
+            g.lineWidth = 5
+            g.strokeStyle = '#1b252d'
+            g.fillStyle = 'white'
+            const label = road.name.split(' ')[0]
+            g.strokeText(label, 0, -12)
+            g.fillText(label, 0, -12)
+            g.restore()
+          }
         }
-      }
     }
     const [px, py] = map(p.x, p.z)
     if (tracking >= 0) {

@@ -35,6 +35,7 @@ export class View {
   mat: ShaderMaterial
   depth: ShaderMaterial
   shadow: RenderTargetTexture
+  downtownShadow?: Texture
   sky: Mesh
   casters: Mesh[] = []
   mobile: boolean
@@ -103,8 +104,28 @@ export class View {
       {
         attributes: ['position', 'color', 'uv', 'aboveGround'],
         defines: this.software ? ['#define BAKED_SHADOWS'] : [],
-        uniforms: ['world', 'viewProjection', 'sunVP', 'eye', 'time', 'shadowPixel', 'vehicle', 'braking'],
-        samplers: ['shadowMap', 'atmosphere', 'reflections', 'asphalt', 'foliage', 'signs', 'groundShadow'],
+        uniforms: [
+          'world',
+          'viewProjection',
+          'sunVP',
+          'eye',
+          'eyeHeight',
+          'time',
+          'shadowPixel',
+          'shadowRect',
+          'vehicle',
+          'braking',
+        ],
+        samplers: [
+          'shadowMap',
+          'atmosphere',
+          'reflections',
+          'asphalt',
+          'grass',
+          'foliage',
+          'signs',
+          'groundShadow',
+        ],
       },
     )
     this.mat.backFaceCulling = false
@@ -114,6 +135,7 @@ export class View {
       ['atmosphere', 'sky'],
       ['reflections', 'reflections'],
       ['asphalt', 'asphalt'],
+      ['grass', 'grass'],
     ]) {
       const tex = new Texture('./' + file + '.jpg', scene)
       tex.anisotropicFilteringLevel = this.lowPower ? 2 : 8
@@ -138,6 +160,14 @@ export class View {
       this.casters.push(m)
     }
     return m
+  }
+  unload(mesh: Mesh) {
+    const i = this.casters.indexOf(mesh)
+    if (i >= 0) {
+      this.casters.splice(i, 1)
+      this.shadow.setMaterialForRendering(mesh, undefined)
+    }
+    mesh.dispose()
   }
   atmosphere() {
     const g = new Batch()
@@ -213,6 +243,7 @@ export class View {
     sun.setTarget(center)
     this.mat.setMatrix('sunVP', sun.getViewMatrix().multiply(sun.getProjectionMatrix()))
     this.mat.setVector3('eye', pos)
+    this.mat.setFloat('eyeHeight', pos.y - ground)
     this.mat.setFloat('time', this.time)
     this.depth.setFloat('time', this.time)
     // Parked shadows can be reused while scenery moves outside the local shadow map.

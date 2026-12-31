@@ -83,11 +83,14 @@ export class CityScene {
   lastX = Infinity
   lastZ = Infinity
   wasReduced = false
+  streamed = false
   view: View
   constructor(view: View, world: World) {
     this.view = view
     const { city } = world
-    view.mat.setTexture('groundShadow', blockShadows(view.scene, city.buildings))
+    view.downtownShadow = blockShadows(view.scene, city.buildings)
+    view.mat.setTexture('groundShadow', view.downtownShadow)
+    view.mat.setVector3('shadowRect', { x: 180, y: 100, z: 2304 })
     for (let x = -1536; x < 1740; x += tileWidth)
       for (let z = -1536; z < 1740; z += tileWidth) {
         const tile = new Batch()
@@ -278,13 +281,15 @@ export class CityScene {
     for (const [key, groupBatch] of groups)
       if (groupBatch.indices.length) {
         const cast = key.startsWith('building:')
-        const label = key.startsWith('surface:')
-          ? 'parks and water'
-          : key.startsWith('street:')
-            ? 'streets'
-            : key.startsWith('parking:')
-              ? 'parking'
-              : 'buildings'
+        const label = key.startsWith('backdrop:')
+          ? 'backdrop'
+          : key.startsWith('surface:')
+            ? 'parks and water'
+            : key.startsWith('street:')
+              ? 'streets'
+              : key.startsWith('parking:')
+                ? 'parking'
+                : 'buildings'
         this.chunk(view.mesh(drape(groupBatch), label, cast), false)
       }
     for (const [key, all] of placements) {
@@ -489,13 +494,18 @@ export class CityScene {
       offset,
     })
   }
-  update(x: number, z: number, dt: number, altitude: number) {
+  update(x: number, z: number, dt: number, altitude: number, streamed = false) {
     const small = this.view.reduced
     if (
       this.wasReduced !== small ||
+      streamed !== this.streamed ||
       Math.hypot(x - this.lastX, z - this.lastZ, altitude - this.lastAltitude) > 12
     ) {
       for (const g of this.groups) {
+        if (streamed && g.mesh.name === 'backdrop') {
+          g.mesh.setEnabled(false)
+          continue
+        }
         const range =
           g.mesh.name === 'parking'
             ? small
@@ -521,6 +531,7 @@ export class CityScene {
       this.lastAltitude = altitude
       this.lastX = x
       this.lastZ = z
+      this.streamed = streamed
       this.wasReduced = small
     }
     for (const a of this.actors) {

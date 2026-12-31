@@ -9,16 +9,16 @@
     <meta name="theme-color" content="#0c1821" />
     <meta
       name="description"
-      content="Fly, drive, walk, cycle or ride a scooter around Mississauga City Centre. Explore the Absolute World towers, Celebration Square and four more landmarks in 3D."
+      content="Fly, drive, walk, cycle or ride a scooter across Mississauga. Explore Absolute World, Square One, Port Credit and Pearson airport in 3D."
     />
     <link rel="icon" href="./pin.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/style.css" />
-    <title>ExploreSauga · Mississauga City Centre</title>
+    <title>ExploreSauga · Mississauga in 3D</title>
   </head>
   <body>
     <div id="views">
       <div id="modelPane">
-        <canvas id="game" aria-label="3D view of Mississauga City Centre" tabindex="0"></canvas>
+        <canvas id="game" aria-label="3D view of Mississauga" tabindex="0"></canvas>
         <div class="viewLabel">3D city <span>· Drag to look</span></div>
         <div id="zoom">
           <button title="Zoom in (+)" aria-label="Zoom in">+</button>
@@ -77,6 +77,9 @@
         <div class="locate">
           <button id="location" aria-label="Open city map">
             <i data-icon="pin"></i><span>Burnhamthorpe Road West</span>
+          </button>
+          <button id="allCity" class="rim" hidden title="All Mississauga (G)" aria-label="All Mississauga">
+            <i data-icon="compass"></i><span>City map</span>
           </button>
           <button id="photos" class="rim" aria-label="Street photos" title="Street photos (V)">
             <i data-icon="photo"></i>Street photos
@@ -189,7 +192,7 @@
         <img src="./pin.svg" alt="" /><span>Explore<b>Sauga</b></span>
       </div>
       <div class="loader"><div></div></div>
-      <p>Loading Mississauga City Centre…</p>
+      <p>Loading Mississauga…</p>
       <button id="start" class="rim primary" hidden>Try again</button>
       <noscript>Turn on JavaScript to explore Mississauga.</noscript>
     </div>

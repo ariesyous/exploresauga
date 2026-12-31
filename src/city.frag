@@ -3,9 +3,9 @@ varying float level;
 varying vec4 vCol;
 varying vec3 pos,light,smoothN;
 varying vec2 tex;
-uniform vec3 eye, vehicle;
-uniform float time,shadowPixel,braking;
-uniform sampler2D shadowMap, atmosphere, reflections, asphalt, foliage, signs, groundShadow;
+uniform vec3 eye, vehicle, shadowRect;
+uniform float time,shadowPixel,braking,eyeHeight;
+uniform sampler2D shadowMap, atmosphere, reflections, asphalt, grass, foliage, signs, groundShadow;
 const vec3 sun=vec3(-.495,.785,-.374);
 
 float hash(vec2 p){
@@ -23,7 +23,7 @@ float shade(float ndl){
 #else
   float fade=1.-smoothstep(.37,.5,max(abs(light.x-.5),abs(light.y-.5)));
   if(fade<=0.)return 0.;
-  float b=(.00019+.00064*(1.-ndl))*(1.+min(3.,eye.y*.028));
+  float b=(.00019+.00064*(1.-ndl))*(1.+min(3.,eyeHeight*.028));
   return fade*.25*(occ(vec2(-.48,-.22),b)+occ(vec2(.21,-.48),b)+occ(vec2(-.21,.48),b)+occ(vec2(.48,.22),b));
 #endif
 }
@@ -68,7 +68,7 @@ void main(){
   float ndl=max(dot(n,sun),0.);
   float shadow=shade(ndl);
   if(level<7.){
-    vec2 groundUV=(pos.xz+vec2(972.,1052.))/2304.;
+    vec2 groundUV=(pos.xz-shadowRect.xy)/shadowRect.z+.5;
     float building=texture2D(groundShadow,groundUV).r;
     if(any(greaterThan(abs(groundUV-.5),vec2(.5))))building=0.;
     shadow=max(shadow,building*.82*(1.-smoothstep(.15,7.,level)));
@@ -126,15 +126,29 @@ void main(){
     float ripple=sin(p.x+p.y+time*2.)*.5+cos(3.*p.y+2.*p.x-.7*time)*.28;
     lit=mix(vec3(.071,.308,.348),env(normalize(refl+vec3(ripple,0.,0.)*.13)),.29+fresnel*.52)+.062*ripple;
   } else if(k==8.){
-    float v=grain(pos.xz*2.2)+.36*grain(pos.xz*.17);
-    lit=vec3(.33,.437,.158)*lighting*(.1+v*1.47);
-  } else if(k==9. || k==21.){
+    vec3 turf=texture2D(grass,pos.xz*.375).rgb;
+    vec3 field=texture2D(grass,pos.zx*.023).rgb;
+    float blades=turf.g*.8+field.g*.42;
+    lit=vec3(.58,.775,.288)*lighting*(.145+blades*1.09);
+    lit*=1.+.14*(field.r-.38);
+  } else if(k==9. || k==21. || k==32.){
     float v=grain(pos.xz*.56)*.76+grain(pos.zx*1.4)*.38;
     float lane=sin(tex.x*1.933);
     float worn=smoothstep(.15,.94,abs(lane));
     lit=vec3(.798,.822,.862)*lighting*(v*(1.04-.136*worn));
     lit+=vec3(.093,.113,.15)*fresnel;
     if(k==21.) lit=mix(lit,lighting*c,smoothstep(.155,.44,v)*.9);
+    if(k==32.){
+      float width=floor(c.r*255.+.5)*.1;
+      float lanes=max(1.,floor(c.g*255.+.5));
+      float median=abs(tex.x-width*.5);
+      float kerb=min(tex.x,width-tex.x);
+      float stripe=abs(fract(tex.x/width*lanes+.5)-.5)*width/lanes;
+      bool yellow=c.b<.5 && lanes>=2. && median<.075;
+      bool lane=kerb>.4 && stripe<.07 && mod(tex.y,9.)<3.;
+      bool side=width>7. && abs(kerb-.21)<.056;
+      if (yellow||side||lane) lit=mix(lit,lighting*(yellow?vec3(1.,.75,.2):vec3(.96)),.88*(1.-smoothstep(50.,150.,d)));
+    }
   } else if(k==10.)lit=c;
   else if(k==12. || k==13.) {
     vec3 reflectance=env(refl);
@@ -156,6 +170,7 @@ void main(){
     bool badge=(row>=25. && row<32.) || row==50.;
     float u=badge?.5+(tex.x-.5)*.154:tex.x;
     vec2 st=vec2(.5*(floor(row/32.)+clamp(u,.001,.999)),1.-(mod(row,32.)+1.-tex.y)/32.);
+    if(row>=64.)st=vec2((1.+clamp(tex.x,0.,1.)*402.)/2048.,1.-(row-64.+26.-tex.y)/32.);
     vec3 label=texture2D(signs,st).rgb;
     if(row==14.&&label.r<.37)discard;
     lit=row==14.?vec3(.97):label*(.51+.56*lighting);
@@ -218,6 +233,22 @@ void main(){
     float spoke=step(.45,cos(8.*atan(hub.y,hub.x)));
     float alloy=r<.31?max(max(spoke,step(.277,r)),1.-step(.09,r)):0.;
     lit=mix(vec3(.067,.072,.084),vec3(.72,.75,.79),alloy)*lighting;
+  }
+  if(k==31.){
+    vec2 wall=vec2(tex.x,level);
+    float storeys=level/3.15;
+    vec2 cell=vec2(wall.x/3.8,storeys);
+    float seed=hash(floor(cell)+c.rg);
+    vec2 t=fract(cell);
+    vec2 brick=wall*vec2(3.6,9.);
+    brick.x+=.5*mod(floor(brick.y),2.);
+    lit*=.88+.14*hash(floor(brick))+.12*edge(brick,.017);
+    if(t.x>.19 && t.x<.81 && t.y>.31 && t.y<.82) {
+      bool trim=t.x<.224||t.x>.776||abs(t.x-.5)<.016||t.y<.337||t.y>.788;
+      lit=trim?lighting*.85:env(refl)*(.28+.36*seed)+vec3(.036,.053,.079);
+    }
+    lit*=.73+.27*smoothstep(.1,2.,level);
+    if(level<.28)lit=lighting*.44;
   }
   if(level<.15 && vehicle.z<100.) {
     vec2 axis=vec2(sin(vehicle.z),cos(vehicle.z));

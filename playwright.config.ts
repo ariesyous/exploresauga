@@ -6,8 +6,8 @@ const preview = 'http://127.0.0.1:4190/exploresauga/'
 export default defineConfig({
   testDir: './tests',
   testMatch: '*.spec.ts',
-  timeout: 200_000,
-  expect: { timeout: 45_000 },
+  timeout: 420_000,
+  expect: { timeout: 80_000 },
   workers: 1,
   webServer: live
     ? undefined

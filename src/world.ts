@@ -3,7 +3,7 @@ import { elevation } from './terrain.ts'
 export type Point = [number, number]
 export type Shape = { p: Point[]; holes?: Point[][] }
 export type Building = Shape & { id: number; height: number; kind: string; name?: string }
-export type Road = { p: Point[]; width: number; kind: string; name: string; oneway: boolean }
+export type Road = { p: Point[]; width: number; kind: string; name: string; oneway: boolean; layer?: number }
 export type City = {
   origin: Point
   rotation: number
@@ -170,23 +170,35 @@ function touches(x: number, z: number, shape: Shape, r: number) {
   return false
 }
 
-export type Obstacle = Shape & { height: number; minHeight?: number; boardwalk?: Point[] }
+export type Obstacle = Shape & { water?: boolean; height: number; minHeight?: number; boardwalk?: Point[] }
 const key = (x: number, z: number) => Math.floor(x / 40) * 10000 + Math.floor(z / 40)
+export type Region = {
+  bounds: City['bounds']
+  inside(x: number, z: number): boolean
+  blocked(x: number, z: number, y: number, r: number): boolean
+  street(x: number, z: number): string | undefined
+}
 export class World {
+  region?: Region
+  allowCrossings = false
+  get bounds() {
+    return this.region?.bounds ?? this.city.bounds
+  }
   city: City
   grid = new Map<number, Obstacle[]>()
   tarmac = new Map<number, Road[]>()
   streets = new Map<number, Road[]>()
-  constructor(city: City, customObstacles?: ReadonlySet<number>) {
+  constructor(city: City, customObstacles?: ReadonlySet<number>, allowCrossings = false) {
+    this.allowCrossings = allowCrossings
     this.city = city
     for (const b of city.buildings) if (!customObstacles?.has(b.id)) this.obstacle(b)
     const deck = city.surfaces.find((s) => s.id === 1532583260)
     for (const w of city.surfaces)
       if (w.kind === 'water')
-        this.obstacle({ ...w, height: 0.1, boardwalk: w.id === 47161380 ? deck?.p : undefined })
+        this.obstacle({ ...w, water: true, height: 0.1, boardwalk: w.id === 47161380 ? deck?.p : undefined })
     for (const road of city.roads) {
       if (road.name) this.index(road, this.streets, 48)
-      if (road.width >= 3) this.index(road, this.tarmac, road.width / 2 + 2)
+      if (road.width >= 3 || this.allowCrossings) this.index(road, this.tarmac, road.width / 2 + 2)
     }
   }
   onRoad(x: number, z: number, margin = 0.35) {
@@ -233,6 +245,7 @@ export class World {
         if (gap > 1 && y < gap + 0.15 && y > gap - 2.2) return true
       }
     }
+    if (this.region?.blocked(x, z, y, r)) return true
     return (
       this.grid
         .get(key(x, z))
@@ -241,18 +254,21 @@ export class World {
             o.height >= y &&
             (o.minHeight ?? 0) <= y + 1 &&
             touches(x, z, o, r) &&
+            !(o.water && this.allowCrossings && this.onRoad(x, z, 0)) &&
             !(o.boardwalk && inRing(x, z, o.boardwalk)),
         ) || false
     )
   }
-  street(x: number, z: number) {
+  street(x: number, z: number, fallback = 'City Centre') {
+    const district = this.region?.street(x, z)
+    if (district) return district
     if (x > -42 && x < 54 && z >= -10 && z < 162) return landmarks[0].name
     if (x >= 265 && x <= 328 && z >= 596 && z <= 728) return 'City Centre Transit Terminal'
     if (x >= 277 && x <= 331 && z >= 822 && z <= 961) return 'Square One GO Bus Terminal'
     if (x >= -48 && x <= 112 && z >= 433 && z <= 708) return 'Sheridan College'
     for (const l of landmarks.slice(1))
       if (Math.hypot(l.x - x, l.z - z) < (l.id === 'kariya' ? 95 : 48)) return l.name
-    let name = 'City Centre',
+    let name = fallback,
       distance = 70
     for (const road of this.streets.get(key(x, z)) || []) {
       for (let i = 1; i < road.p.length; i++) {
@@ -335,7 +351,7 @@ export class Player {
   }
   // Overlapping discs approximate the body, including both overhangs.
   canPark(x: number, z: number, facing: number, world: World, bridge = this.bridge) {
-    const [l, b, r, t] = world.city.bounds
+    const [l, b, r, t] = world.bounds
     for (const u of [-1.34, 0, 1.34]) {
       const a = x + Math.sin(facing) * u,
         c = z + Math.cos(facing) * u
@@ -375,8 +391,8 @@ export class Player {
       this.distance += travel
       this.stride += ds / 0.36
     } else if (travel) {
-      const [l, b, r, t] = world.city.bounds
-      this.atEdge = Math.min(x - l, r - x, z - b, t - z) < 2.4
+      const [l, b, r, t] = world.bounds
+      this.atEdge = Math.min(x - l, r - x, z - b, t - z) < 2.4 || world.region?.inside(x, z) === false
       travel = this.speed = 0
     }
     this.freeLook = Math.max(0, this.freeLook - dt)
@@ -401,14 +417,14 @@ export class Player {
     this.vx /= ratio
     this.vy /= ratio
     this.vz /= ratio
-    const [l, b, r, t] = world.city.bounds
+    const [l, b, r, t] = world.bounds
     const x = this.x,
       z = this.z,
       h = this.altitude
     const nx = clamp(x + this.vx * dt, l, r),
       nz = clamp(z + this.vz * dt, b, t)
     const nh = clamp(h + this.vy * dt, 1.7, 320)
-    this.atEdge = nx !== x + this.vx * dt || nz !== z + this.vz * dt
+    this.atEdge = nx !== x + this.vx * dt || nz !== z + this.vz * dt || world.region?.inside(nx, nz) === false
     // Check each axis independently so the camera slides along walls and roofs.
     if (!world.blocked(x, z, nh - 1, 0.85)) this.altitude = nh
     else this.vy = 0
@@ -435,12 +451,12 @@ export class Player {
     const angle = target
     const dx = Math.sin(angle) * amount,
       dz = Math.cos(angle) * amount
-    const [left, bottom, r, t] = world.city.bounds,
+    const [left, bottom, r, t] = world.bounds,
       x = this.x,
       z = this.z
     const nx = clamp(x + dx, left, r),
       nz = clamp(z + dz, bottom, t)
-    this.atEdge = nx !== x + dx || nz !== z + dz
+    this.atEdge = nx !== x + dx || nz !== z + dz || world.region?.inside(nx, nz) === false
     const dxDeck = advanceDeck(this.bridge, nx, z, 0.26)
     if (dxDeck !== false && !world.blocked(nx, z, 0, 0.26, dxDeck)) {
       this.x = nx
