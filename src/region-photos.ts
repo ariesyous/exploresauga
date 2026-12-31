@@ -1,3 +1,4 @@
+import { meadowvalePhotos } from './meadowvale-photos.ts'
 import { streetsvillePhotos } from './streetsville-photos.ts'
 import { streetsGoPhotos } from './streetsville-go-photos.ts'
 import { portPhotos } from './port-photos.ts'
@@ -10,6 +11,7 @@ export const localTours: Photo[][] = [
   cooksvillePhotos,
   portPhotos,
   [...streetsvillePhotos, ...streetsGoPhotos],
+  meadowvalePhotos,
 ]
 export const localPhotos = localTours.flat()
 export const localTour = (id?: string | null) => localTours.find((group) => group.some((p) => p.id === id))
@@ -41,13 +43,6 @@ export const regionPhotos: {
     title: 'Avro CF-100 Canuck on display in Malton',
     author: 'André Gerwing',
     source: 147157089,
-    license: 'CC BY-SA 4.0',
-  },
-  {
-    id: 'meadowvale',
-    title: 'Meadowvale Community Centre and Library',
-    author: 'Jjj84206',
-    source: 121013268,
     license: 'CC BY-SA 4.0',
   },
   {

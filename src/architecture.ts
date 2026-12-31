@@ -1,5 +1,6 @@
 import { Batch, offset, yrot, types, type V } from './geometry.ts'
-import { inRing, random, type Shape } from './world.ts'
+import { inRing, random } from './spatial.ts'
+import type { Shape } from './world.ts'
 
 export const silver = 0xbfc7c8,
   jade = 0x79b5b7,

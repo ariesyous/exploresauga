@@ -109,7 +109,8 @@ export class View {
         defines: this.software ? ['#define BAKED_SHADOWS'] : [],
         uniforms: [
           'world',
-          'viewProjection',
+          'view',
+          'projection',
           'sunVP',
           'eye',
           'eyeHeight',
@@ -139,7 +140,7 @@ export class View {
       {
         attributes: ['position', 'color'],
         defines: ['#define GLAZING_PASS'],
-        uniforms: ['world', 'viewProjection', 'eye'],
+        uniforms: ['world', 'view', 'projection', 'eye'],
         samplers: ['atmosphere', 'reflections'],
         needAlphaBlending: true,
       },

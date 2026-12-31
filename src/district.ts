@@ -1,6 +1,7 @@
+import { meadowvaleCrossings, meadowvaleWater } from './meadowvale-bridges.ts'
 import { streetsvilleRail } from './streetsville-bridges.ts'
 import { portTracks, portRail } from './port-rail.ts'
-import { regionalBridges, structure } from './bridges.ts'
+import { regionalBridges, structure, type Bridge } from './bridges.ts'
 import { creekSpan } from './cooksville-creek.ts'
 import { Batch, types, tint, yrot, offset, type V } from './geometry.ts'
 import { inRing, random, World, type Building, type Road, type Point, type City } from './world.ts'
@@ -174,7 +175,13 @@ function road(g: Batch, r: Road) {
     mark ? types.avenue : types.road,
   )
 }
-function trees(g: Batch, world: World, s: City['surfaces'][number], limit: number) {
+function trees(
+  g: Batch,
+  world: World,
+  s: City['surfaces'][number],
+  limit: number,
+  decks: { bridge: Bridge }[],
+) {
   const xs = s.p.map((a) => a[0]),
     zs = s.p.map((a) => a[1])
   const top = Math.max(...zs),
@@ -191,6 +198,7 @@ function trees(g: Batch, world: World, s: City['surfaces'][number], limit: numbe
         !inRing(u, v, s.p) ||
         s.holes?.some((h) => inRing(u, v, h)) ||
         world.onRoad(u, v, 2) ||
+        decks.some(({ bridge }) => bridge.contains(u, v)) ||
         world.blocked(u, v)
       )
         continue
@@ -249,6 +257,18 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
       else structure(batch, bridge, world)
       return { bridge, batch }
     })
+  // Keep a road surface profile intact where a bridge crosses a tile
+  // boundary. Build piers and railings once in the tile owning its centre.
+  if (key === '-5_8' || key === '-8_5') {
+    for (const bridge of regionalBridges) {
+      const across =
+        key === '-5_8'
+          ? bridge.name.startsWith('Highway 401 ') && tileKey(bridge.x, bridge.z) === '-5_7'
+          : bridge.name === 'Winston Churchill Boulevard Trail'
+      if (across) decks.push({ bridge, batch: new Batch() })
+    }
+  }
+  if (key === '-6_7') meadowvaleCrossings(features, world, ix, iz)
   const streetsvilleSpans = key === '-5_4' || key === '-4_2'
   if (streetsvilleSpans) streetsvilleRail(features, world, ix, iz)
   const portTracksTile = iz === -6 && (ix === -1 || ix === 0)
@@ -262,9 +282,10 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
       case 'wood':
       case 'park':
         land.polygon(s, -0.064, s.kind === 'wood' ? 0x76954b : 0x95bc65, types.lawn)
-        if (remaining > 0) remaining -= trees(blocks, world, s, remaining)
+        if (remaining > 0) remaining -= trees(blocks, world, s, remaining, decks)
         break
       case 'water':
+        if (meadowvaleWater(land, s)) break
         land.polygon(s, -0.008, 0x3d99b9, types.water)
         break
       case 'parking':
@@ -294,6 +315,15 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
         continue
     }
     if (key === '1_-2' && r.kind === 'rail' && r.name === 'Galt Subdivision' && r.layer === 1) continue
+    if (key === '-6_7') {
+      if (r.kind === 'rail' && (r.layer === 1 || r.p.every(([, z]) => z <= 7904.5))) continue
+      if (
+        r.kind === 'footway' &&
+        r.layer === -1 &&
+        r.p.some(([x, z]) => x > -5110 && x < -5060 && z > 7485 && z < 7512)
+      )
+        continue
+    }
     if (key === '-5_3') {
       if (r.kind === 'rail') continue
       if (

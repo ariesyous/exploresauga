@@ -1,3 +1,5 @@
+import { meadowvaleBridges } from './meadowvale-bridges.ts'
+import { aquitainePier } from './aquitaine-pier.ts'
 import { streetsvilleBridges } from './streetsville-bridges.ts'
 import { portBridges } from './port-bridges.ts'
 import { cooksvilleBridges } from './cooksville-bridges.ts'
@@ -9,6 +11,8 @@ import type { Road, World } from './world.ts'
 // road or creek underneath. Deck levels are estimates from both approaches.
 export class Bridge {
   buildDeck?(g: Batch, world: World): void
+  canEnter?(x: number, z: number): boolean
+  transfer?(x: number, z: number): Bridge | undefined
   name: string
   x: number
   z: number
@@ -80,13 +84,22 @@ export const regionalBridges = [
   ...cooksvilleBridges(Bridge),
   ...portBridges(Bridge),
   ...streetsvilleBridges(Bridge),
+  ...meadowvaleBridges(Bridge),
+  aquitainePier(Bridge),
 ]
 export const bridges = [...downtownBridges, ...regionalBridges]
-export const deckAt = (x: number, z: number) => bridges.find((b) => b.contains(x, z))
+// A vertical approach from flight meets the highest surface first.
+export function deckAt(x: number, z: number) {
+  let highest: Bridge | undefined
+  for (const b of bridges)
+    if (b.contains(x, z) && (!highest || b.surface(x, z) > highest.surface(x, z))) highest = b
+  return highest
+}
 
 // Enter from the approach. Traffic crossing perpendicular to the bridge keeps
 // its lower level. The rail prevents a sideways step off a raised deck.
 export function advanceDeck(current: Bridge | undefined, x: number, z: number, radius: number) {
+  current = current?.transfer?.(x, z) ?? current
   if (
     current?.contains(x, z) &&
     current.surface(x, z) - elevation(x, z) > 0.45 &&
@@ -94,7 +107,7 @@ export function advanceDeck(current: Bridge | undefined, x: number, z: number, r
   )
     return false
   if (current?.contains(x, z)) return current
-  const next = deckAt(x, z)
+  const next = bridges.find((b) => b.contains(x, z) && (!b.canEnter || b.canEnter(x, z)))
   if (next && Math.abs(next.along(x, z)) > next.half && next.surface(x, z) - elevation(x, z) < 0.18)
     return next
   return undefined

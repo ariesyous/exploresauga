@@ -52,6 +52,7 @@ export async function readBaseTerrain() {
 // street tiles. Its outer ground tiles also extend beyond the street view.
 export const regionalTerrain = [
   { id: 'port', x: -1248, z: -7072, side: 2080 },
+  { id: 'meadowvale', x: -7904, z: 4992, side: 3328 },
   { id: 'streetsville', x: -5408, z: 2080, side: 2912 },
 ]
 type Area = (typeof regionalTerrain)[number]

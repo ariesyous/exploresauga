@@ -1,3 +1,5 @@
+import { inRing } from './spatial.ts'
+export { random, inRing } from './spatial.ts'
 import { advanceDeck, deckAt, type Bridge } from './bridges.ts'
 import { elevation, surfaceHeight } from './terrain.ts'
 export type Point = [number, number]
@@ -133,12 +135,6 @@ export const storageKey = 'exploresauga.v1'
 export const clamp = (x: number, min: number, max: number) => Math.min(max, Math.max(min, x))
 export const approachAngle = (a: number, b: number, k: number) =>
   a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k
-export function random(seed: number) {
-  return () => {
-    seed = (Math.imul(1664525, seed) + 1013904223) | 0
-    return (seed >>> 0) / 4294967296
-  }
-}
 export function loadProgress(value: string | null): Set<string> {
   try {
     const saved = JSON.parse(value || '[]')
@@ -147,15 +143,6 @@ export function loadProgress(value: string | null): Set<string> {
     /* Ignore corrupt data. */
   }
   return new Set()
-}
-export function inRing(x: number, z: number, ps: Point[]) {
-  let inside = false
-  for (let i = 0, j = ps.length - 1; i < ps.length; j = i++) {
-    const [ax, az] = ps[i],
-      [bx, bz] = ps[j]
-    if (az > z !== bz > z && x < ((bx - ax) * (z - az)) / (bz - az) + ax) inside = !inside
-  }
-  return inside
 }
 function nearEdge(x: number, z: number, [a, b]: Point, [c, d]: Point, r: number) {
   const dx = c - a,

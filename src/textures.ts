@@ -320,20 +320,55 @@ export function localSigns(scene: Scene) {
     ['St. Andrew’s Presbyterian Church', '#f9f9f2', '#163662'],
     ['STREETSVILLE', '#f4ebd4', '#1a1918', 'serif'],
   ]
+  // Keep district ranges independent when a shop or route changes name.
+  const meadowvale = [
+    ['MEADOWVALE TOWN CENTRE', '#d4dde0', '#144482'],
+    ['metro', '#48555c', '#e41b28', 'sans-serif', 'italic'],
+    ['Dollar Store', '#ac1e29', '#fff', 'sans-serif', 'italic'],
+    ['GoodLife FITNESS', '#bc2430'],
+    ['SHOPPERS DRUG MART', '#a72c35'],
+    ['LCBO', '#25342b'],
+    ['CANADIAN TIRE', '#ab171a'],
+    ['Tim Hortons', '#dfb997', '#da202e', 'serif', 'italic'],
+    ['McDonald’s', '#37302b'],
+    ['Swiss Chalet', '#921a15', '#ffcf2b'],
+    ['TD', '#128533'],
+    ['THE BEER STORE', '#252627', '#edc778'],
+    ['Meadowvale Professional Centre', '#f8f2d6', '#81221c'],
+    ['Meadowvale Town Centre Terminal', '#333539', '#efe7d3'],
+    ['90   TERRAGAR', '#161615', '#ffad24'],
+    ['KFC', '#af1f24'],
+    ['Winston Churchill Medical Centre', '#204875'],
+    ['Cora', '#fdcf13', '#3c7716'],
+    ['Pizza Pizza', '#ec701d'],
+    ['109  MEADOWVALE EXPRESS', '#161615', '#ffad24'],
+    ['Meadowvale', '#f7f7f4', '#1b1d1e'],
+    ['Meadowvale', '#15191c'],
+    ['Meadowvale GO', '#185633'],
+    ['Lake Aquitaine Park', '#125588'],
+    ['Meadowvale\nCommunity Centre\n& Library', '#fff', '#2f3031'],
+  ]
+  meadowvale.forEach((panel, i) => (panels[213 - 71 + i] = panel))
   return texture(scene, 'Local signs', 2048, 4096, (g) => {
     g.textAlign = 'center'
     g.textBaseline = 'middle'
-    for (const [i, [name, back, ink, family]] of panels.entries()) {
+    for (const [i, panel] of panels.entries()) {
+      if (!panel) continue
+      const [name, back, ink, family, style] = panel
       g.save()
       g.translate(512 * Math.floor(i / 64), (i % 64) * 64)
       g.scale(0.5, 0.5)
       g.fillStyle = back
       g.fillRect(0, 0, 1024, 128)
       g.fillStyle = ink ?? '#fff'
-      g.font = 'bold 94px ' + (family ?? 'sans-serif')
-      g.translate(512, 68)
-      g.scale(Math.min(2.4, 906 / g.measureText(name).width), 1)
-      g.fillText(name, 0, 0)
+      const lines = name.split('\n')
+      g.font = (style ? style + ' ' : '') + 'bold 94px ' + (family ?? 'sans-serif')
+      g.translate(512, 64)
+      g.scale(
+        Math.min(2.4, 906 / Math.max(...lines.map((line) => g.measureText(line).width))),
+        1 / lines.length,
+      )
+      for (const [j, line] of lines.entries()) g.fillText(line, 0, (j - (lines.length - 1) / 2) * 121 + 4)
       g.restore()
     }
   })

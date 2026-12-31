@@ -204,6 +204,7 @@ void main(){
     if(row>=64.)st=vec2((1.+clamp(tex.x,0.,1.)*402.)/2048.,1.-(row-64.+26.-tex.y)/32.);
     vec3 label=row>=71. ? texture2D(localSigns,vec2((floor((row-71.)/64.)+clamp(tex.x,.003,.997))*.25,1.-(mod(row-71.,64.)+1.-tex.y)/64.)).rgb
                        : texture2D(signs,st).rgb;
+    if(row==237. && label.r>.58)discard;
     bool letters=row==14.||row==17.||row==18.||row==19.;
     if(letters&&label.r<.37)discard;
     lit=letters?vec3(.97):label*(.51+.56*lighting);

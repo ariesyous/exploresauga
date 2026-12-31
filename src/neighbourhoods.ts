@@ -1,3 +1,12 @@
+import { meadowvaleTown, meadowvaleTownBuildings } from './meadowvale-town.ts'
+import {
+  meadowvaleGo,
+  meadowvaleGoBuildings,
+  meadowvaleCentre,
+  meadowvaleCentreBuildings,
+  aquitaine,
+  aquitaineBuildings,
+} from './meadowvale-go.ts'
 import { streetsville, streetsvilleBuildings } from './streetsville.ts'
 import {
   streetsvilleGo,
@@ -378,59 +387,6 @@ function malton(g: Batch, world: World) {
   sign.box(0, 0.52, 0, 9.2, 1.04, 1.31, 0x9b9382, types.limestone)
   for (const s of sides) sign.box(4.13 * s, 1.79, 0, 0.47, 3.58, 0.52, iron)
   sign.sign(66, 0, 2.28, -0.26, 8, 2.3)
-}
-
-function meadowvale(g: Batch, world: World) {
-  const first = g.positions.length
-  building(g, world, 32936746, 9.52, 0xe1dfd7, types.panel)
-  const f = facade(g, -6254.1, 6737.15, 2.199)
-  const colors = [
-    0x1466a7, 0x157dbb, 0x138ac0, 0x2094c3, 0x12a3b4, 0x22a596, 0x61b273, 0x86ba4b, 0xbdca44, 0xe1d443,
-  ]
-  // Projecting vertical fins run from lake blue to yellow across the west-facing curtain wall.
-  f.box(0, 5.13, 0, 66, 10.26, 0.82, 0x5d8390, types.curtain)
-  f.box(0, 10.48, -1.9, 70, 0.71, 6.62, chalk)
-  f.box(0, 10.18, -4.95, 70, 0.14, 0.41, white)
-  for (let i = 0; i < 64; i++) {
-    const u = i * 0.878 - 22
-    f.box(u, 6.94, -4.64, 0.49, 6.48, 0.75, colors[Math.floor((i * 10) / 64)])
-    f.box(u - 0.21, 6.94, -5.03, 0.11, 6.48, 0.08, white)
-  }
-  for (let j = -4; j <= 4; j++) {
-    const [x, , z] = f.p(j * 7.7, 0, -3.69)
-    g.cylinder(x, 0.42, z, 0.178, 9.86, white, 9)
-    f.box(j * 7.7, 0.26, -3.69, 0.73, 0.52, 0.73, stone)
-  }
-  f.box(-32, 5.05, -0.4, 10.1, 10.1, 0.94, 0xf1e9da)
-  f.sign(67, -32.1, 3.34, -1.05, 8.64, 1.48)
-  for (const u of [-8.42, 16.57]) {
-    const [x, , z] = f.p(u, 0, -0.58)
-    doors(g, x, z, 2.199, 3)
-  }
-  f.box(32, 12.14, 9.2, 19.1, 4.65, 16, 0xc3c8c8, types.panel)
-  f.box(32, 14.58, 9.2, 19.35, 0.37, 16.4, stone)
-  // The east pool wall runs parallel to the main entrance.
-  const pool = facade(g, -6170.3, 6723.66, -0.942)
-  pool.box(0, 4.8, 0, 53, 8.85, 0.74, glass, types.curtain)
-  pool.box(0, 9.58, -0.89, 55, 0.66, 3.1, white)
-  for (let j = -6; j <= 6; j++) pool.box(j * 4.12, 4.74, -0.59, 0.29, 9.45, 0.9, chalk)
-  mechanical(g, { p: plans[32936746] }, 9.84, 17)
-  g.foundation(first, -6228, 6737)
-  g.ground(-6261.2, 6742.3, 86, 17, 0.098, 0xd5cfc5, types.paving, 2.199)
-  for (const i of [-3, -1, 1, 3]) {
-    const [x, , z] = f.p(i * 9.24, 0, -9.42)
-    bench(g, x, z, 2.199)
-    f.box(i * 9.24, 0.24, -12.07, 5.91, 0.48, 1.12, stone)
-    const [a, , b] = f.p(i * 9.24 + 4, 0, -13.88)
-    tree(g, a, b, 4.38, 280 + i)
-  }
-  g.polygon({ p: plans[144187100] }, 0.34, 0xb9a58a, types.concrete, 0, 0xbda07a)
-  for (let j = 2; j < 23; j++) {
-    const [a, b] = plans[144187100][j],
-      [c, d] = plans[144187100][j + 1]
-    g.rod([a, 1.25, b], [c, 1.25, d], 0.065, iron, 5)
-    g.cylinder(a, 0.32, b, 0.053, 0.97, iron, 6)
-  }
 }
 
 // Preserve the individual proportions of the cabin, the Anchorage, the Bradley House and outbuildings.
@@ -978,13 +934,57 @@ export const neighbourhoods: Neighbourhood[] = [
   {
     id: 'meadowvale',
     name: 'Meadowvale Community Centre',
-    x: -6271.9,
-    z: 6754.2,
-    yaw: 1.757,
-    pitch: -0.137,
+    x: -6235.6,
+    z: 6779.4,
+    yaw: -3.024,
+    pitch: -0.145,
     fact: 'The library and community centre share a colourful façade. Lake Aquitaine and its trail lie on the opposite side.',
     skip: [32936746],
-    build: meadowvale,
+    custom: meadowvaleCentreBuildings,
+    build: meadowvaleCentre,
+  },
+  {
+    id: 'meadowvale-town',
+    name: 'Meadowvale Town Centre',
+    x: -6645.9,
+    z: 6813.86,
+    yaw: 1.703,
+    pitch: -0.15,
+    fact: 'Meadowvale Town Centre has two entrances facing the shops and parking lots. The third opens onto the MiWay bus loop.',
+    custom: meadowvaleTownBuildings,
+    build: meadowvaleTown,
+  },
+  {
+    id: 'meadowvale-terminal',
+    name: 'Meadowvale Town Centre Bus Terminal',
+    x: -6510.91,
+    z: 6768.92,
+    yaw: -0.566,
+    pitch: -0.093,
+    fact: 'The MiWay loop wraps around the east side of the shopping centre, between the mall and Glen Erin Drive.',
+    build() {},
+  },
+  {
+    id: 'meadowvale-go',
+    name: 'Meadowvale GO Station',
+    x: -5136.5,
+    z: 7510.6,
+    yaw: 1.27,
+    pitch: -0.073,
+    fact: 'The Milton line passes the water tower and the bus loop at Meadowvale GO, near the junction of Derry and Argentia roads.',
+    custom: meadowvaleGoBuildings,
+    build: meadowvaleGo,
+  },
+  {
+    id: 'lake-aquitaine',
+    name: 'Lake Aquitaine Park',
+    x: -5906.3,
+    z: 6672.49,
+    yaw: -0.084,
+    pitch: -0.047,
+    fact: 'A walking and cycling trail circles the lake. The boardwalk and fishing lookout sit on the west bank near the community centre.',
+    custom: aquitaineBuildings,
+    build: aquitaine,
   },
   {
     id: 'bradley',
