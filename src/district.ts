@@ -1,5 +1,9 @@
 import { armsTrees } from './small-arms.ts'
 import { toveyPonds, toveyReeds, coastalMeadow } from './tovey.ts'
+import { utmDetail } from './utm.ts'
+import { parkDetail } from './utm-park.ts'
+import { erindaleBuildings, erindaleRail, erindaleRoad } from './utm-go.ts'
+import { utmWater } from './utm-bridges.ts'
 import { rattrayRoad, rattrayWater } from './rattray-bridges.ts'
 import { rattrayTrees } from './rattray.ts'
 import { clarksonBuildings, clarksonDetail } from './clarkson-go.ts'
@@ -266,11 +270,15 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
   if (key === '9_6') for (const id of pearsonBuildings) custom.add(id)
   if (key === '9_8') for (const id of maltonBuildings) custom.add(id)
   if (['-6_-6', '-6_-7', '-7_-6', '-7_-7'].includes(key)) for (const id of clarksonBuildings) custom.add(id)
+  if (['-4_0', '-4_-1', '-3_0', '-3_-1'].includes(key)) for (const id of erindaleBuildings) custom.add(id)
   const world = new World(city, custom, true)
   for (const canopy of canopies) world.obstacle(canopy)
   airportAccess(world, features)
   const [ix, iz] = key.split('_').map(Number)
   const weston = key === '9_8' || key === '10_8'
+  utmDetail(features, world, ix, iz)
+  parkDetail(features, world, ix, iz)
+  erindaleRail(features, world, ix, iz, glazing)
   clarksonDetail(features, world, ix, iz, glazing)
   clarksonRail(features, world, ix, iz)
   if (weston) maltonGO(features, world, ix, iz, glazing)
@@ -290,6 +298,10 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
   const airside = decks.find(({ bridge }) => bridge.name === 'Pearson airfield')?.batch
   // Keep a road surface profile intact where a bridge crosses a tile
   // boundary. Build piers and railings once in the tile owning its centre.
+  if (key === '-5_-1') {
+    const west = regionalBridges.find((b) => b.name === 'Burnhamthorpe Road West' && b.x === -3838.625)
+    if (west) decks.push({ bridge: west, batch: new Batch() })
+  }
   if (key === '-7_0') {
     const crossover = regionalBridges.find((b) => b.name === 'Mississauga Transitway' && b.x < -7000)
     if (crossover) decks.push({ bridge: crossover, batch: new Batch() })
@@ -335,7 +347,13 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
         if (remaining > 0) remaining -= trees(blocks, world, s, remaining, decks)
         break
       case 'water':
-        if (rattrayWater(land, s) || clarksonWater(land, s) || meadowvaleWater(land, s) || erinWater(land, s))
+        if (
+          utmWater(land, s) ||
+          rattrayWater(land, s) ||
+          clarksonWater(land, s) ||
+          meadowvaleWater(land, s) ||
+          erinWater(land, s)
+        )
           break
         land.polygon(s, -0.008, 0x3d99b9, types.water)
         break
@@ -365,7 +383,7 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
       continue
     if (r.layer === 1 && r.name === 'Kingfisher Way') continue
     if (weston && r.kind === 'rail') continue
-    if (rattrayRoad(r) || pearsonRoad(r) || clarksonRoad(r, ix, iz)) continue
+    if (erindaleRoad(r, ix, iz) || rattrayRoad(r) || pearsonRoad(r) || clarksonRoad(r, ix, iz)) continue
     if (iz === 0 && ix >= -8 && ix <= -6 && erinFreeway(features, streets, r)) continue
     // These rail alignments and the grade-separated station links have
     // individual spans. Leave the mapped paths in the overhead map.

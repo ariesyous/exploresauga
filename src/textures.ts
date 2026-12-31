@@ -467,6 +467,33 @@ export function localSigns(scene: Scene) {
   malton.forEach((panel, i) => (panels[300 - 71 + i] = panel))
   panels[349 - 71] = ['PUNJABI', '#b9b4af', '#be1f2e']
   panels[401 - 71] = ['TRINITY\nUNITED\nCHURCH', '#913837']
+  const university = [
+    ['UNIVERSITY OF TORONTO MISSISSAUGA', '#faf6e5', '#182d53'],
+    ...[
+      'U of T',
+      'William G. Davis Building',
+      'Hazel McCallion Academic Learning Centre',
+      'Innovation Complex',
+      'Kaneff Centre',
+      'CCT',
+      'Instructional Centre',
+      'Terrence Donnelly Health Sciences Complex',
+      'Student Centre',
+      'Maanjiwe nendamowinan',
+      'Deerfield Hall',
+      'UTM',
+    ].map((name) => [name, '#142b51']),
+    ['Erindale Park', '#efe5cb', '#254464'],
+    ['David Culham Trail', '#235941'],
+    ['Erindale', '#f6f4ed', '#1a1919'],
+    ['Erindale GO', '#185633'],
+    ['Mississauga', '#9b988f'],
+    ['21A  MILTON', '#191b1a', '#ffb22e'],
+    ['5', '#222724'],
+    ...['9  RATHBURN', '101  DUNDAS EXPRESS', '44  MISSISSAUGA RD'].map((n) => [n, '#181913', '#ffae2b']),
+    ['WELLS FARGO', '#13234a', '#efd14c'],
+  ]
+  university.forEach((panel, i) => (panels[402 - 71 + i] = panel))
   const waterfront = [
     ['RATTRAY MARSH\nCONSERVATION AREA', '#235337'],
     ['KNOLL TRAIL', '#533d31', '#fbf1d7'],

@@ -26,6 +26,7 @@ expandTerrain(
 installTerrain('streetsville', JSON.parse(readFileSync('public/terrain/streetsville.json', 'utf8')))
 installTerrain('meadowvale', JSON.parse(readFileSync('public/terrain/meadowvale.json', 'utf8')))
 installTerrain('pearson', JSON.parse(readFileSync('public/terrain/pearson.json', 'utf8')))
+installTerrain('utm', JSON.parse(readFileSync('public/terrain/utm.json', 'utf8')))
 installTerrain('rattray', JSON.parse(readFileSync('public/terrain/rattray.json', 'utf8')))
 installTerrain('lakeview', JSON.parse(readFileSync('public/terrain/lakeview.json', 'utf8')))
 installTerrain('clarkson', JSON.parse(readFileSync('public/terrain/clarkson.json', 'utf8')))
@@ -82,7 +83,7 @@ test('the regional elevations meet downtown without a step and resolve the rise 
 test('every arrival has walkable ground and finite geometry, and pedestrian boardwalks reject cars', () => {
   const centre = cityWorld(city),
     stream = new Stream(index, centre, null)
-  assert.equal(new Set(sites.map((s) => s.id)).size, 48)
+  assert.equal(new Set(sites.map((s) => s.id)).size, 53)
   for (const s of sites) {
     const { x, z, id } = s
     const key = tileKey(x, z)

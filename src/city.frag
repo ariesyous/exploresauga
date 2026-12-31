@@ -33,6 +33,16 @@ float edge(vec2 p,float scale){
   vec2 f=1.-smoothstep(vec2(0.),w+scale,d);
   return max(f.x,f.y)*(1.-smoothstep(.15,.65,max(w.x,w.y)));
 }
+// Integrate a repeating strip over a pixel footprint. Maintain a stable
+// balcony-to-glass ratio when several storeys fit inside the same pixel.
+float bandIntegral(float x,float width) {
+  return floor(x)*width + min(fract(x),width);
+}
+float bands(float coord,float width){
+  float pixel=max(.001,fwidth(coord));
+  float end=coord+.5*(pixel+width);
+  return clamp((bandIntegral(end,width)-bandIntegral(end-pixel,width))/pixel,0.,1.);
+}
 vec2 uvSphere(vec3 dir) {
   return vec2(atan(dir.x,dir.z)*.159155,asin(clamp(dir.y,-1.,1.))*.31831)+.5;
 }
@@ -82,22 +92,46 @@ void main(){
     gl_FragColor=vec4(mix(tower,vec3(.862,.894,.936),mist),1.);
     return;
   }
-  if(k==36. || k==41.){
-    // Distant high-rises remain visible beyond the local streets and treeline.
-    if(d<530.)discard;
-    vec3 tower=c*(.73+.41*abs(dot(n,sun)));
+  if(k==36. || k==41. || k==44.){
+    if(d<505.)discard;
+    // The four current Exchange towers are absent from the 2022 comparison.
+    if(exchangeConstruction>.5 && pos.x>305. && pos.x<422. && pos.z>0. && pos.z<76.)discard;
+    if(dot(n,dir)>0.)n=-n;
+    float light=.75+.31*max(dot(n,sun),0.);
+    vec3 tower=c*light;
+    vec3 reflection=texture2D(reflections,uvSphere(reflect(dir,n))).rgb;
     if(k==41.) {
-      // Recover the floor rhythm on the two 20-section distant meshes.
-      // Filter the white balcony bands when the apparent storey is small.
       float roof=pos.z<57.?175.6:157.9;
       float floorNumber=level/(roof-6.5)*(pos.z<57.?56.:50.);
-      float ribbon=1.-smoothstep(.045,.113+min(.28,.42*fwidth(floorNumber)),abs(fract(floorNumber+.5)-.5));
-      float visible=1.-smoothstep(.32,.99,fwidth(floorNumber));
-      float light=.71+.35*abs(dot(n,sun));
-      vec3 windows=vec3(.16,.232,.273)*(.91+.16*hash(vec2(floor(floorNumber),floor(tex.x*3.))));
-      vec3 balcony=mix(windows,vec3(.61,.694,.728),.42*step(.54,fract(floorNumber)));
-      tower=mix(vec3(.38,.464,.51),mix(balcony,vec3(.97,.955,.89),ribbon),visible)*light;
-      if(level>roof-6.5)tower=vec3(.78,.835,.84)*light;
+      float ribbon=bands(floorNumber-.033,.18);
+      float railing=bands(floorNumber-.30,.31);
+      float fringe=bands(floorNumber-.47,.044);
+      float variation=hash(vec2(floor(floorNumber),floor(tex.x*3.)));
+      vec3 pane=vec3(.065,.122,.174)+reflection*vec3(.17,.23,.275);
+      pane*=.76+.4*mix(.5,variation,1.-smoothstep(.15,.53,fwidth(floorNumber)));
+      vec3 balcony=mix(pane,vec3(.46,.566,.612),railing*.64);
+      tower=mix(balcony,vec3(.988,.978,.941),min(1.,ribbon+fringe*.7))*light;
+      if(level>roof-6.5)tower=(vec3(.61,.674,.71)+reflection*.22)*light;
+    } else if(abs(n.y)<.72) {
+      // Use metres along each individual mapped facade so a turn in a
+      // footprint changes the window bays without skewing the floor bands.
+      bool office=k==44.;
+      float row=level/(office?3.74:3.03);
+      float col=tex.x/(office?1.66:2.08);
+      float pier=bands(col,office?.083:.133);
+      float spandrel=bands(row-.073,office?.24:.186);
+      float changed=hash(floor(vec2(col,row)));
+      float clarity=1.-smoothstep(.28,.95,max(fwidth(col),fwidth(row)));
+      vec3 glazing=(office?vec3(.124,.187,.269):vec3(.084,.131,.166))+reflection*vec3(.21,.27,.326);
+      glazing*=.76+.48*mix(.5,changed,clarity);
+      vec3 face=mix(glazing,c*(office?.747:.84),pier);
+      if(!office) {
+        float bay=bands(col*.245,.56);
+        float glassRail=bands(row-.361,.355);
+        face=mix(face,c*.694,bay*glassRail*.54);
+        face=mix(face,c,bands(col*.245,.075));
+      }
+      tower=mix(face,c,spandrel)*light;
     }
     float haze=1.-exp(-.00037*d);
     // Fade distant silhouettes into the same horizon as their bases.

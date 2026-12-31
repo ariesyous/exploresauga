@@ -243,28 +243,33 @@ function twist(south: boolean, f: number) {
 // From Dundas Street the two towers are only a few pixels apart. Use their
 // actual changing elliptical sections, without the cost of every balcony.
 export function distantTowers(g: Batch) {
+  const steps = 28,
+    sides = 28
   for (const [x, z, h] of [
     [948, 24, 175.6],
     [954, 94, 157.9],
   ]) {
+    const south = x === 948
     const first = g.positions.length
+    // Keep both the crown and the pinch at their near-model levels. The
+    // elliptical footprint turns until the roof, then the crown rises plumb.
     const p = (level: number, j: number): V => {
-      const angle = twist(x === 948, level / 20)
-      const t = (j * tau) / 18
-      const [u, , v] = yrot(20.28 * cos(t), 0, 13.04 * sin(t), angle)
-      return [x + u, (level * h) / 20, z + v]
+      const progress = Math.min(1, level / steps)
+      const t = (j * tau) / sides,
+        scale = level > steps ? 0.935 : 0.978
+      const [u, , v] = yrot(
+        (south ? 21.3 : 20.6) * cos(t) * scale,
+        0,
+        (south ? 13.45 : 14.3) * sin(t) * scale,
+        twist(south, progress),
+      )
+      return [x + u, level > steps ? h - 0.08 : progress * (h - 6.5), z + v]
     }
-    for (let i = 0; i < 20; i++)
-      for (let j = 0; j < 18; j++) {
-        g.quad(
-          p(i, j),
-          p(i, j + 1),
-          p(i + 1, j + 1),
-          p(i + 1, j),
-          i === 19 ? 0x909da5 : 0x425563,
-          types.distantAbsolute,
-        )
-        if (i === 19) g.tri(p(20, j), p(20, j + 1), [x, h, z], 0x738896, types.distantAbsolute)
+    for (let i = 0; i <= steps; i++)
+      for (let j = 0; j < sides; j++) {
+        g.quad(p(i, j), p(i, j + 1), p(i + 1, j + 1), p(i + 1, j), 0x425563, types.distantAbsolute)
+        if (i === steps)
+          g.tri(p(steps + 1, j), p(steps + 1, j + 1), [x, h - 0.08, z], 0x738896, types.distantAbsolute)
       }
     g.foundation(first, x, z)
   }

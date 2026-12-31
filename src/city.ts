@@ -9,6 +9,7 @@ import { downtownBridges as bridges, deckAt, structure, type Bridge } from './br
 import { elevation, grade, baseMesh, tileWidth, drape } from './terrain.ts'
 import { terminal, terminalBuildings } from './terminal.ts'
 import { blockShadows } from './textures.ts'
+import { horizonBlocks } from './distant-blocks.ts'
 import { bespoke, skyline } from './skyline.ts'
 import { absolute, rail, workZone } from './hurontario.ts'
 import { parking } from './parking.ts'
@@ -266,7 +267,11 @@ export class CityScene {
       // between crowns. The 1 m surface picks up a 4–5 m cluster to the
       // west, then falls to 2.1–2.2 m on the northern row east of x=145.
       const sapling = streetTree && x > 139 && x < 177
-      const height = sapling ? 2.05 + variation * 0.69 : streetTree ? 3.06 + 1.12 * variation : 6.08 + 4.79 * variation
+      const height = sapling
+        ? 2.05 + variation * 0.69
+        : streetTree
+          ? 3.06 + 1.12 * variation
+          : 6.08 + 4.79 * variation
       prop(kind, x, z, yaw, height / 7.6)
       world.block(x, z, 0.54, 0.54, Math.min(3.8, height))
     }
@@ -414,24 +419,7 @@ export class CityScene {
     this.chunk(view.mesh(drape(twin), 'Absolute World'), false)
     const far = new Batch()
     distantTowers(far)
-    const blocksBegin = far.colors.length
-    for (const b of city.buildings) {
-      if (b.height < 61 || b.kind === 'part' || b.id === 76584389 || b.id === 76584402) continue
-      const first = far.positions.length,
-        n = b.p.length
-      const cx = b.p.reduce((s, p) => s + p[0] / n, 0),
-        cz = b.p.reduce((s, p) => s + p[1] / n, 0)
-      if (Math.abs(cx - 950) < 23 && cz > 2 && cz < 117) continue
-      far.polygon(
-        { p: b.p.map(([x, z]): Point => [cx + (x - cx) * 0.92, cz + (z - cz) * 0.92]) },
-        b.height - 0.52,
-        0x70808b,
-        types.silhouette,
-        0,
-      )
-      far.foundation(first, cx, cz)
-    }
-    for (let i = blocksBegin + 3; i < far.colors.length; i += 4) far.colors[i] = types.silhouette
+    horizonBlocks(far, city.buildings)
     this.chunk(view.mesh(drape(far, far.indices.length), 'distant skyline', false), false)
     const traffic: Point[] = [
       [1077, -31],

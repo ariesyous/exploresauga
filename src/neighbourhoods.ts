@@ -1,3 +1,6 @@
+import { utmCampus, utmBuildings } from './utm.ts'
+import { erindalePark, culhamTrail, wilsonPond, parkBuildings } from './utm-park.ts'
+import { erindaleGO, erindaleBuildings } from './utm-go.ts'
 import { rattray, jackDarling, jackDarlingBuildings } from './rattray.ts'
 import { bradley, bradleyBuildings } from './rattray-bradley.ts'
 import { sersonMouth } from './tovey.ts'
@@ -512,6 +515,61 @@ export const neighbourhoods: Neighbourhood[] = [
     custom: clarksonBuildings,
     build: clarksonStation,
     fact: 'Two triangular ticket pavilions face opposite sides of the railway. Three Lakeshore West platforms span Sheridan Creek, with the bus loop and parking garage to the south.',
+  },
+  {
+    id: 'utm',
+    name: 'University of Toronto Mississauga',
+    x: -4417.063,
+    z: -1763.765,
+    yaw: 1.43,
+    pitch: -0.227,
+    build: utmCampus,
+    custom: utmBuildings,
+    fact: 'The lattice canopy faces Inner Circle. Follow Five Minute Walk to the Student Centre and North Field, or take Outer Circle to the linked P8 and P4 parking decks.',
+  },
+  {
+    id: 'utm-wilson',
+    name: 'Wilson Pond Bridge',
+    x: -4111.49,
+    z: -1006.03,
+    yaw: -0.946,
+    pitch: 0.095,
+    build: wilsonPond,
+    fact: 'A short stone arch crosses the woodland pond east of Principal’s Road, near Lislehurst.',
+  },
+  {
+    id: 'erindale-park',
+    name: 'Erindale Park',
+    x: -4054.13,
+    z: -2178.18,
+    yaw: -0.196,
+    pitch: -0.046,
+    onDeck: true,
+    deckName: 'Culham Trail',
+    build: erindalePark,
+    custom: parkBuildings,
+    fact: 'Cross the Credit River on the steel truss to reach Picnic Area E. The park has five picnic areas and a playground along the Dundas Street side.',
+  },
+  {
+    id: 'culham',
+    name: 'David Culham Trail',
+    x: -3804.4,
+    z: -1653.7,
+    yaw: -0.401,
+    pitch: -0.024,
+    build: culhamTrail,
+    fact: 'Follow the east bank north to walk beneath Burnhamthorpe Road. The continuous route from Erindale Park to Riverwood crosses four small spans.',
+  },
+  {
+    id: 'erindale-go',
+    name: 'Erindale GO Station',
+    x: -3118.689,
+    z: 138.395,
+    yaw: 2.7514,
+    pitch: -0.101,
+    build: erindaleGO,
+    custom: erindaleBuildings,
+    fact: 'The enclosed transfer bridge links the garage to the island platform on the Milton line. Look for Ernest Daetwyler’s luggage sculpture, The Messenger Project, in the south courtyard.',
   },
   {
     id: 'bradley',

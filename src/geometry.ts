@@ -56,6 +56,7 @@ export const types = {
   distantAbsolute: 41,
   ballast: 42,
   meadow: 43,
+  distantOffice: 44,
 }
 export function offset([x, y, z]: V, [a, b, c]: V): V {
   return [x + a, y + b, z + c]
