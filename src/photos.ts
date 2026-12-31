@@ -13,7 +13,14 @@ export type Photo = Pose & {
   author: string
   source: number
   licence:
-    'CC BY-SA 2.0' | 'CC BY-SA 3.0' | 'CC BY-SA 4.0' | 'CC BY 3.0' | 'CC BY 4.0' | 'CC0' | 'Public domain'
+    | 'CC BY-SA 2.0'
+    | 'CC BY-SA 3.0'
+    | 'CC BY-SA 4.0'
+    | 'CC BY 2.0'
+    | 'CC BY 3.0'
+    | 'CC BY 4.0'
+    | 'CC0'
+    | 'Public domain'
   fov: number
   aspect: number
 }

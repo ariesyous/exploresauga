@@ -1,3 +1,4 @@
+import { lakeviewPhotos } from './lakeview-photos.ts'
 import { clarksonGoPhotos } from './clarkson-go-photos.ts'
 import { maltonPhotos } from './malton-photos.ts'
 import { maltonGoPhotos } from './malton-go-photos.ts'
@@ -22,6 +23,7 @@ export const localTours: Photo[][] = [
   erinPhotos,
   [...maltonPhotos, ...maltonGoPhotos],
   clarksonGoPhotos,
+  lakeviewPhotos,
 ]
 export const localPhotos = localTours.flat()
 export const localTour = (id?: string | null) => localTours.find((group) => group.some((p) => p.id === id))
@@ -51,25 +53,11 @@ export const regionPhotos: {
     license: 'CC BY-SA 3.0',
   },
   {
-    id: 'marina',
-    title: 'Lakefront Promenade Marina at sunset',
-    author: 'Kevin Cabral',
-    source: 68677289,
-    license: 'CC BY 2.0',
-  },
-  {
     id: 'paramount',
     title: 'Paramount Fine Foods Centre at night',
     author: 'JFVoll',
     source: 148383064,
     license: 'CC BY-SA 4.0',
-  },
-  {
-    id: 'arms',
-    title: 'Arsenal Lands water tower, 300 m northeast of the inspection building',
-    author: 'Kevin Cabral',
-    source: 68677286,
-    license: 'CC BY 2.0',
   },
   ...localPhotos.map(({ id, title, author, source, year, licence }) => ({
     id,

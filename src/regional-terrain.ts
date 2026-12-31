@@ -51,6 +51,7 @@ export async function readBaseTerrain() {
 // Metres from Celebration Square. A district can span several one-kilometre
 // street tiles. Its outer ground tiles also extend beyond the street view.
 export const regionalTerrain = [
+  { id: 'lakeview', x: 832, z: -8320, side: 4160 },
   { id: 'clarkson', x: -8320, z: -7904, side: 4160 },
   { id: 'malton', x: 8320, z: 6656, side: 4576 },
   { id: 'erin', x: -8320, z: 416, side: 2912 },

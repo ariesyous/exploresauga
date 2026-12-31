@@ -1,0 +1,52 @@
+import type { Photo } from './photos.ts'
+
+// The drone positions are fitted to dock intersections and tower heights.
+// The current warm-season boats differ from the February 2010 pier view.
+export const lakeviewPhotos: Photo[] = [
+  {
+    id: 'marina',
+    landmark: 'lakeview-yacht-club',
+    title: 'Port Credit Yacht Club from above Lakefront Promenade at sunset',
+    year: 2016,
+    author: 'Kevin Cabral',
+    source: 68677289,
+    licence: 'CC BY 2.0',
+    x: 2540.023,
+    z: -7071.43,
+    yaw: 0.002,
+    pitch: 0.0516,
+    flyHeight: 33.511,
+    fov: 0.8017,
+    aspect: 3830 / 2151,
+  },
+  {
+    id: 'lakeview-pier',
+    title: 'Winter view across the docks to the yacht club',
+    year: 2010,
+    author: 'Michael from Calgary, AB, Canada',
+    source: 70192926,
+    licence: 'CC BY 2.0',
+    x: 2477.152,
+    z: -7024.849,
+    yaw: 0.5808,
+    pitch: -0.0326,
+    fov: 0.7004,
+    aspect: 4 / 3,
+  },
+  {
+    id: 'arms',
+    landmark: 'arsenal-lands',
+    title: 'Water tower at the former Small Arms factory',
+    year: 2016,
+    author: 'Kevin Cabral',
+    source: 68677286,
+    licence: 'CC BY 2.0',
+    x: 4822.632,
+    z: -5975.761,
+    yaw: 3.429,
+    pitch: 0.4909,
+    flyHeight: 43.895,
+    fov: 0.9022,
+    aspect: 3980 / 2235,
+  },
+]

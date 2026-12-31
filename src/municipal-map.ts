@@ -1,7 +1,7 @@
 import { arrivalDeck } from './world.ts'
 import { regionPhotos, localTour } from './region-photos.ts'
 import { sites, type Site, withinCentre } from './district.ts'
-import { inRing, type Point } from './world.ts'
+import { type Point } from './world.ts'
 import type { Stream } from './stream.ts'
 import type { HUD } from './hud.ts'
 import { icon } from './icons.ts'
@@ -246,7 +246,7 @@ export class MunicipalMap {
       if (i >= 0) this.open(i)
       else {
         const spot: Point = [this.cx + (x - 475) / this.scale, this.cz - (y - 475) / this.scale]
-        if (inRing(...spot, this.stream.index.boundary)) this.open(-1, spot)
+        if (this.stream.inside(...spot)) this.open(-1, spot)
       }
     }
     const button = document.getElementById('localFly')

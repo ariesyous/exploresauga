@@ -86,7 +86,7 @@ function armour(g: Batch, line: Point[], w: number, spacing = 3.84, seed = 73) {
 // The small shoreline riprap is only ankle to knee height, much lower than
 // the heavy offshore breakwater blocks. Chamfered, tilted limestone faces
 // form a porous bank that preserves the sightline from the marina trail.
-function riprap(g: Batch, line: Point[], spacing: number, rows: number, scale: number, seed: number) {
+export function riprap(g: Batch, line: Point[], spacing: number, rows: number, scale: number, seed: number) {
   const rand = random(seed)
   for (let j = 1; j < line.length; j++) {
     const { x, z, yaw, w } = strip(line[j - 1], line[j])
@@ -147,7 +147,7 @@ function riprap(g: Batch, line: Point[], spacing: number, rows: number, scale: n
 // Custom bow profiles, rubbing strips, individual cockpits and folded sails.
 // The 960 px Wikimedia references are "Boats" (Mamonello), "Peaceful" and
 // "A New Day". Occupancy and paint schemes are illustrative.
-function boat(
+export function boat(
   g: Batch,
   world: World,
   x: number,

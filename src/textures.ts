@@ -467,6 +467,24 @@ export function localSigns(scene: Scene) {
   malton.forEach((panel, i) => (panels[300 - 71 + i] = panel))
   panels[349 - 71] = ['PUNJABI', '#b9b4af', '#be1f2e']
   panels[401 - 71] = ['TRINITY\nUNITED\nCHURCH', '#913837']
+  const lakeview = [
+    ['LAKEFRONT\nPROMENADE MARINA', '#183e5c'],
+    ...['A', 'B', 'C'].map((n) => [n + ' • DOCK', '#183e5c']),
+    ['FUEL DOCK', '#c63731'],
+    ['PEEL REGIONAL POLICE\nMARINE UNIT', '#192d4e'],
+    ['PORT CREDIT\nYACHT CLUB', '#f8f9ef', '#15345b'],
+    ['PCYC', '#142c49'],
+    ['LAKEFRONT\nPROMENADE PARK', '#235639'],
+    ['PARKING • P', '#195c92'],
+    ['WASHROOMS', '#222d32'],
+    ['MISSISSAUGA\nSAILING CLUB', '#f8f9ef', '#15345b'],
+    ['SMALL ARMS\nINSPECTION BUILDING', '#24262d'],
+    ['1352', '#78332a'],
+    ['ARSENAL LANDS', '#235639'],
+    ['WATERFRONT TRAIL', '#235639'],
+    ['CHARTROOM', '#183e5c'],
+  ]
+  lakeview.forEach((panel, i) => (panels[381 - 71 + i] = panel))
   const clarkson = [
     ['Clarkson', '#edb747', '#161714'],
     ['Clarkson Station', '#f6f6ef', '#181919'],

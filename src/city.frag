@@ -180,6 +180,12 @@ void main(){
     float blades=turf.g*.8+field.g*.42;
     lit=vec3(.58,.775,.288)*lighting*(.145+blades*1.09);
     lit*=1.+.14*(field.r-.38);
+  } else if(k==43.){
+    vec3 meadow=texture2D(grass,pos.xz*.091).rgb;
+    vec3 rushes=texture2D(grass,pos.zx*.013).rgb;
+    float dry=smoothstep(.28,.64,rushes.g*.86+meadow.r*.31);
+    vec3 stem=mix(vec3(.39,.49,.202),vec3(.77,.671,.386),dry);
+    lit=stem*lighting*(.47+.93*meadow.g+.34*rushes.r);
   } else if(k==42.){
     // Angular fragments of rock between sleepers. Blend into the
     // aggregate colour before individual stones shrink below a pixel.

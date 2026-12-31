@@ -1,3 +1,4 @@
+import { onHeadland } from './tovey.ts'
 import { prepareRelief, readBaseTerrain } from './regional-terrain.ts'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import { elevatedIDs } from './airport-access.ts'
@@ -83,7 +84,7 @@ export class Stream implements Region {
   }
 
   inside(x: number, z: number) {
-    return downtown(x, z) || inRing(x, z, this.index.boundary)
+    return downtown(x, z) || onHeadland(x, z) || inRing(x, z, this.index.boundary)
   }
   blocked(x: number, z: number, y: number, r: number) {
     if (downtown(x, z)) return false

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { elevation, expandTerrain } from '../src/terrain.ts'
-import { prepareRelief } from '../src/regional-terrain.ts'
+import { prepareRelief, regionalTerrain } from '../src/regional-terrain.ts'
 import { World, arrivalDeck } from '../src/world.ts'
 import { Batch, types } from '../src/geometry.ts'
 import { lakeshore, lakeshoreBuildings } from '../src/lakeshore.ts'
@@ -15,10 +15,21 @@ import relief from '../public/districts/relief.json' with { type: 'json' }
 expandTerrain(relief)
 test('Port Credit downloads once on approach, retries failed downloads and joins the regional surface', async (t) => {
   let requests = 0
+  const adjacent = new Set()
   const raw = readFileSync('public/terrain/port.json')
   t.mock.method(globalThis, 'fetch', async (url) => {
+    if (url !== './terrain/port.json') {
+      // An approach from the north also streams the adjacent shoreline.
+      // Each successful neighbouring patch must be fetched at most once.
+      assert.ok(
+        regionalTerrain.some((p) => './terrain/' + p.id + '.json' === url),
+        url,
+      )
+      assert.ok(!adjacent.has(url), url)
+      adjacent.add(url)
+      return new Response(readFileSync('public/' + url.slice(2)))
+    }
     requests++
-    assert.equal(url, './terrain/port.json')
     return requests === 1 ? new Response('', { status: 503 }) : new Response(raw)
   })
   const points = [
@@ -33,6 +44,7 @@ test('Port Credit downloads once on approach, retries failed downloads and joins
   await assert.rejects(prepareRelief(-150, -4100, 1600), /port/)
   await Promise.all([prepareRelief(-150, -6136, 1700), prepareRelief(500, -6100, 850)])
   assert.equal(requests, 2)
+  assert.ok(adjacent.has('./terrain/lakeview.json'))
   assert.equal(prepareRelief(0, -6000, 80), undefined)
   for (const [i, [x, z]] of points.entries()) {
     assert.ok(Math.abs(elevation(x, z) - before[i]) < 0.0001)

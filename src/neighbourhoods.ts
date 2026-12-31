@@ -1,3 +1,6 @@
+import { sersonMouth } from './tovey.ts'
+import { lakeview, lakeviewPier, lakeviewBuildings } from './lakeview.ts'
+import { smallArms, armsBuildings, arsenalLands } from './small-arms.ts'
 import { clarksonStation, clarksonBuildings } from './clarkson-go.ts'
 import { malton } from './malton.ts'
 import { maltonStation, maltonBuildings } from './malton-go.ts'
@@ -292,105 +295,6 @@ function bradley(g: Batch, world: World) {
   lamp(g, -4726.8, -7489.9, 4.51)
 }
 
-function yacht(g: Batch, x: number, z: number, yaw: number, len: number, seed: number) {
-  const { p, box } = facade(g, x, z, yaw)
-  const beam = len * 0.165,
-    colour = [0x394e69, 0x276072, 0x995247, 0x395557][seed % 4]
-  const hull = [
-    [-0.5, 0.56],
-    [-0.25, 0.99],
-    [0.17, 1],
-    [0.39, 0.65],
-    [0.51, 0.05],
-  ]
-  for (let j = 0; j < hull.length - 1; j++) {
-    const [a, b] = hull[j],
-      [c, d] = hull[j + 1]
-    for (const s of sides) {
-      const point = (v: number, w: number, y: number) => p(w * beam * s * (y < 0 ? 0.69 : 1), y, len * v)
-      g.quad(point(a, b, -0.2), point(c, d, -0.2), point(c, d, 0.71), point(a, b, 0.71), white)
-      g.quad(point(a, b, 0.71), point(c, d, 0.71), point(c, d, 0.85), point(a, b, 0.85), colour)
-      g.quad(point(a, b, 0.85), point(c, d, 0.85), p(0, 0.85, len * c), p(0, 0.85, len * a), 0xd3d0c9)
-    }
-  }
-  box(0, 0.4, -len * 0.5, beam * 1.12, 0.8, 0.035, white)
-  box(0, 1.08, -0.33, beam * 1.24, 0.46, len * 0.36, chalk)
-  box(0, 1.42, -0.33, beam * 1.16, 0.31, len * 0.32, glass)
-  box(0, 1.66, -0.33, beam * 1.25, 0.17, len * 0.37, chalk)
-  const motorboat = seed % 5 === 0
-  if (motorboat) {
-    box(0, 1.9, -1, beam * 1.48, 0.33, len * 0.42, colour)
-    g.rod(p(0, 2, -1), p(0, 3.22, -1), 0.05, silver)
-    return
-  }
-  const h = len * 1.34
-  g.rod(p(0, 1.45, 0.29), p(0, h, 0.29), 0.074, chalk, 6, 0.045)
-  g.rod(p(0, 2.5, 0.39), p(0, 2.5, -len * 0.38), 0.14, colour, 6, 0.098)
-  for (const s of sides) {
-    g.rod(p(0, h - 0.24, 0.29), p(0, 0.84, len * 0.45 * s), 0.022, 0x747878, 3)
-    g.rod(p(0, h * 0.75, 0.29), p(s * beam, 0.85, 0), 0.019, 0x737b7f, 3)
-  }
-  if (seed % 3 === 1) g.tri(p(0, h - 0.24, 0.29), p(0, h - 0.73, 0.29), p(0.96, h - 0.48, 0.02), crimson)
-}
-function marina(g: Batch, world: World) {
-  const start = g.positions.length
-  const x = 2785.6,
-    z = -6677.3,
-    yaw = -0.074
-  const f = facade(g, x, z, yaw)
-  f.box(0, 2.48, 0, 24.3, 4.96, 19.7, 0xcfbfa3, types.brick)
-  f.box(0, 3.06, 0, 24.6, 1.67, 20.1, glass, types.curtain)
-  f.box(0, 4.24, 0, 25, 0.45, 20.63, white)
-  ridge(g, x, z, yaw, 26, 21.57, 4.85, 4.66, chalk, 0x536c71, 7.94)
-  f.box(0, 9.04, 0, 5.42, 2.35, 4.61, 0x4e6b78, types.curtain)
-  ridge(g, x, z, yaw, 5.98, 5, 10.2, 1.66, white, 0x50676d, 2.21)
-  for (const s of sides) {
-    f.box(0, 2.78, s * 10.73, 25, 0.37, 2.54, white)
-    for (let j = -4; j <= 4; j++) f.box(2.94 * j, 1.38, 11.44 * s, 0.21, 2.75, 0.21, iron)
-    railing(g, f.p(-12, 2.97, s * 11.79), f.p(12, 2.97, s * 11.79), iron)
-  }
-  outline(world, 126308566, 9.4)
-  g.foundation(start, x, z)
-  // Paved promenade and a timber rub rail along the surveyed quay.
-  g.ground(2748.2, -6699.27, 114, 12.75, 0.088, 0xc8b8a4, types.paving, -0.048)
-  g.box(2748.2, 0.157, -6706.22, 114, 0.265, 0.73, 0x91704e, -0.048)
-  for (let i = 0; i < 23; i++) {
-    const u = 2694 + i * 4.92,
-      v = -6709.1 + i * 0.234
-    if ([2714.6, 2754.7, 2800].some((a) => Math.abs(u - a) < 1.7)) continue
-    g.cylinder(u, 0, v, 0.17, 0.59, iron, 9)
-    g.cylinder(u, 0.59, v, 0.235, 0.099, slate, 10)
-  }
-  flag(g, 2770, -6692.4, 9, 0.53)
-  bench(g, 2780, -6699.7, 0)
-  bench(g, 2768, -6700.8, 0)
-  lamp(g, 2800.7, -6693, 5)
-  // Three floating docks on the mapped marina pier centrelines.
-  for (const [a, b, c, d, rows] of [
-    [2800, -6704.3, 2807.7, -6860.9, 18],
-    [2754.7, -6706.3, 2763.8, -6836.2, 15],
-    [2714.6, -6709.1, 2719.8, -6816.3, 12],
-  ]) {
-    const len = Math.hypot(c - a, d - b),
-      yaw = Math.atan2(c - a, d - b)
-    const first = g.positions.length
-    const dock = facade(g, a, b, yaw)
-    dock.box(0, 0.22, len / 2 - 3, 2.5, 0.39, len + 6, 0xbca688)
-    for (let j = 0; j < rows; j++) {
-      const v = j * 8.28 + 5
-      dock.box(0, 0.26, v, 19.4, 0.31, 0.83, 0xcbb899)
-      for (const s of sides) {
-        dock.box(9.41 * s, 0.58, v, 0.18, 1.16, 0.19, iron)
-        const seed = (j + 11) * rows + (s + 1) * 7 + j
-        if (seed % 10 < 3) continue
-        const [x, , z] = dock.p(7.44 * s, 0, v + 3.91)
-        yacht(g, x, z, yaw + s * halfPi, 8.2 + (seed % 6) * 0.52, seed)
-      }
-    }
-    g.foundation(first, c, d)
-  }
-}
-
 function paramount(g: Batch, world: World) {
   const first = g.positions.length
   building(g, world, 34204859, 7.15, 0xb89972, types.brick)
@@ -456,64 +360,6 @@ function paramount(g: Batch, world: World) {
   flag(g, 3167.4, 3924.3, 10, 0.86)
   planter(g, 3166, 3920, 2, 4.4, 37)
   planter(g, 3165, 3878, 2, 4.4, 329)
-}
-
-function smallArms(g: Batch, world: World) {
-  const first = g.positions.length
-  building(g, world, 179710313, 5.71, 0xa2563d, types.brick)
-  const x = 4528.48,
-    z = -5899.52,
-    yaw = Math.PI - 0.06
-  const f = facade(g, x, z, yaw)
-  // The long red-brick frontage faces Lakeshore. Behind it is the higher industrial hall.
-  f.box(0, 5.16, 0.15, 54.88, 0.34, 0.66, 0xc3aa92)
-  f.box(0, 0.43, 0.13, 54.88, 0.84, 0.58, stone)
-  for (let i = -7; i <= 7; i++) {
-    if (!i) continue
-    const u = i * 3.53
-    f.box(u, 2.89, -0.17, 2.66, 2.99, 0.23, iron)
-    f.box(u, 2.89, -0.32, 2.53, 2.79, 0.16, 0x75929b, types.mirror)
-    for (let j = -1; j <= 1; j++) {
-      f.box(u + j * 0.64, 2.89, -0.44, 0.066, 2.87, 0.09, iron)
-      f.box(u, 2.89 + j * 0.7, -0.44, 2.53, 0.066, 0.09, iron)
-    }
-    f.box(u, 1.31, -0.33, 2.94, 0.16, 0.58, stone)
-    f.box(u, 4.48, -0.19, 2.87, 0.23, 0.41, 0x81432e)
-  }
-  f.box(0, 3, 0.11, 4.07, 6.01, 1.26, 0x93482e, types.brick)
-  f.box(0, 2.57, -0.6, 3.14, 4.93, 0.26, glass, types.curtain)
-  f.box(0, 3.27, -1.44, 4.3, 0.29, 2.58, slate)
-  doors(g, x - 0.04, z + 0.91, yaw, 1)
-  f.sign(68, 0, 4.34, -0.83, 3.41, 1.03)
-  f.box(0, 6.72, 46, 55, 1.95, 30.89, 0x9b6351, types.brick)
-  for (let i = -3; i <= 3; i++) {
-    const u = i * 7.64
-    f.box(u, 7.76, 46, 7.59, 0.32, 31.06, 0xb8b2a3)
-    f.box(u, 8.08, 46, 2.4, 0.47, 26.11, 0x92adb0, types.mirror)
-    for (let j = -4; j <= 4; j++) f.box(u, 8.34, 46 + j * 3.1, 2.62, 0.14, 0.14, chalk)
-  }
-  for (const s of sides)
-    for (let j = 0; j < 8; j++) {
-      f.box(27.46 * s, 4.84, 32.76 + j * 3.9, 0.61, 3.19, 3.29, 0x7398a3, types.curtain)
-      f.box(27.66 * s, 3.1, 32.76 + j * 3.9, 0.56, 0.19, 3.4, stone)
-    }
-  g.foundation(first, 4531, -5930)
-  g.path(
-    [
-      [4528.5, -5900],
-      [4526.8, -5868],
-    ],
-    3.6,
-    0.089,
-    0xcabeb2,
-    types.paving,
-  )
-  for (const s of sides) {
-    planter(g, x + s * 6.25, z + 4, 5, 1.62, 66 + s)
-    bench(g, x + s * 11.5, z + 5.36, 0.04)
-    tree(g, x + s * 18, z + 11, 8.4, 98 + s)
-  }
-  flag(g, 4535.1, -5891.4, 9.4, 0.64)
 }
 
 export const neighbourhoods: Neighbourhood[] = [
@@ -876,13 +722,63 @@ export const neighbourhoods: Neighbourhood[] = [
   {
     id: 'marina',
     name: 'Lakefront Promenade Marina',
-    x: 2785.1,
-    z: -6698.35,
-    yaw: -2.94,
-    pitch: -0.042,
-    fact: 'This sheltered marina in Lakeview opens onto Lake Ontario. Follow the waterfront trail along the shoreline.',
-    skip: [126308566],
-    build: marina,
+    x: 2789.77,
+    z: -6698.23,
+    yaw: -0.138,
+    pitch: -0.18,
+    fact: 'Three long floating docks lead out from the municipal marina. The footbridge on the east side crosses the creek to the Douglas Kennedy Headland.',
+    custom: lakeviewBuildings,
+    build: lakeview,
+  },
+  {
+    id: 'lakeview-yacht-club',
+    name: 'Port Credit Yacht Club',
+    x: 2550.9,
+    z: -6877.3,
+    yaw: -0.328,
+    pitch: -0.157,
+    fact: 'The yacht club faces south across the marina. The municipal marina is on the far side of the basin, east of the clubhouse.',
+    build: () => {},
+  },
+  {
+    id: 'lakeview-park',
+    name: 'Lakefront Promenade Park',
+    x: 2954.63,
+    z: -6646.3,
+    yaw: -2.12,
+    pitch: -0.043,
+    fact: 'From the Douglas Kennedy Headland, cross the footbridge to reach the marina and the Waterfront Trail.',
+    build: () => {},
+  },
+  {
+    id: 'lakeview-pier',
+    name: 'Lakeview pier',
+    x: 2476.14,
+    z: -7024.12,
+    yaw: 0.558,
+    pitch: -0.032,
+    fact: 'The protected docks lie inside the stone breakwater. Look back across the water to the Port Credit Yacht Club.',
+    build: lakeviewPier,
+  },
+  {
+    id: 'jim-tovey',
+    name: 'Jim Tovey Lakeview Conservation Area',
+    x: 3886.6,
+    z: -7199.7,
+    yaw: 1.606,
+    pitch: -0.024,
+    fact: 'The Waterfront Trail crosses Serson Creek on a steel truss bridge. Beyond the bridge, Kingfisher Way turns inland over the coastal wetland.',
+    build: sersonMouth,
+  },
+  {
+    id: 'kingfisher',
+    name: 'Kingfisher Way boardwalk',
+    x: 3955.66,
+    z: -7179.86,
+    yaw: 0.378,
+    pitch: 0.014,
+    fact: 'Walk along the timber boardwalk to the viewing platform. Restored wetlands flank Serson Creek as it reaches Lake Ontario.',
+    build: () => {},
   },
   {
     id: 'paramount',
@@ -900,11 +796,31 @@ export const neighbourhoods: Neighbourhood[] = [
     name: 'Small Arms Inspection Building',
     x: 4540.7,
     z: -5865.9,
-    yaw: -2.799,
-    pitch: -0.061,
+    yaw: -2.81,
+    pitch: -0.082,
     fact: 'This former wartime inspection building on Lakeshore Road East now hosts exhibitions, markets and community events.',
-    skip: [179710313],
+    custom: armsBuildings,
     build: smallArms,
+  },
+  {
+    id: 'arms-gallery',
+    name: 'Small Arms gallery',
+    x: 4552.43,
+    z: -5918.02,
+    yaw: -2.582,
+    pitch: -0.025,
+    fact: 'Follow the blue doors from the side courtyard into the exhibition hall. The sawtooth roof brings daylight onto the factory floor.',
+    build: () => {},
+  },
+  {
+    id: 'arsenal-lands',
+    name: 'Arsenal Lands',
+    x: 4818,
+    z: -6057,
+    yaw: 0.21,
+    pitch: -0.45,
+    fact: 'The water tower is one of the surviving structures from the Small Arms factory that once occupied these grounds.',
+    build: arsenalLands,
   },
   {
     id: 'cooksville',

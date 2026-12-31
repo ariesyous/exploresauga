@@ -1,3 +1,5 @@
+import { armsTrees } from './small-arms.ts'
+import { toveyPonds, toveyReeds, coastalMeadow } from './tovey.ts'
 import { clarksonBuildings, clarksonDetail } from './clarkson-go.ts'
 import { clarksonRail, clarksonWater, clarksonRoad } from './clarkson-rail.ts'
 import { maltonGO, maltonBuildings } from './malton-go.ts'
@@ -203,6 +205,9 @@ function trees(
         v = z + rand() * spacing
       if (
         (s.kind !== 'wood' && airfield(u, v)) ||
+        armsTrees(u, v) ||
+        (u > 2480 && u < 2645 && v > -6890 && v < -6820) ||
+        (u > 2682 && u < 2805 && v > -6711 && v < -6661) ||
         !inRing(u, v, s.p) ||
         s.holes?.some((h) => inRing(u, v, h)) ||
         world.onRoad(u, v, 2) ||
@@ -249,6 +254,9 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
     blocks = new Batch(),
     features = new Batch(),
     glazing = new Batch()
+  const ponds = toveyPonds(key)
+  city.surfaces.push(...ponds)
+  for (const pond of ponds) toveyReeds(blocks, pond)
   const canopies = driveways(city, features)
   const locations = sites.filter((s) => tileKey(s.x, s.z) === key)
   const custom = new Set(locations.flatMap((s) => (s.custom ? [...s.custom] : [])))
@@ -315,6 +323,11 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
     switch (s.kind) {
       case 'wood':
       case 'park':
+        if (s.id === 1458838926) {
+          land.polygon(s, -0.064, 0x9aa352, types.meadow)
+          coastalMeadow(blocks, world, s)
+          break
+        }
         land.polygon(s, -0.064, s.kind === 'wood' ? 0x76954b : 0x95bc65, types.lawn)
         if (remaining > 0) remaining -= trees(blocks, world, s, remaining, decks)
         break
@@ -346,6 +359,7 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
       r.p.some(([x, z]) => Math.hypot(x + 6156, z - 2088) < 135)
     )
       continue
+    if (r.layer === 1 && r.name === 'Kingfisher Way') continue
     if (weston && r.kind === 'rail') continue
     if (pearsonRoad(r) || clarksonRoad(r, ix, iz)) continue
     if (iz === 0 && ix >= -8 && ix <= -6 && erinFreeway(features, streets, r)) continue

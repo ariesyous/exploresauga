@@ -1,10 +1,21 @@
 import { arrivalDeck, clamp, Player, type World } from './world.ts'
 import { walkingPose } from './region-photos.ts'
-import { nearestPhoto, photos, streetView } from './photos.ts'
+import { nearestPhoto, photos, streetView, type Photo } from './photos.ts'
 import type { Controls } from './input.ts'
 import type { View } from './render.ts'
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
+
+const licences: Record<Photo['licence'], string> = {
+  'Public domain': 'publicdomain/mark/1.0/',
+  CC0: 'publicdomain/zero/1.0/',
+  'CC BY 2.0': 'licenses/by/2.0/',
+  'CC BY 3.0': 'licenses/by/3.0/',
+  'CC BY 4.0': 'licenses/by/4.0/',
+  'CC BY-SA 2.0': 'licenses/by-sa/2.0/',
+  'CC BY-SA 3.0': 'licenses/by-sa/3.0/',
+  'CC BY-SA 4.0': 'licenses/by-sa/4.0/',
+}
 
 // A separate camera leaves the player's car, altitude and discoveries untouched.
 export class Tour {
@@ -131,21 +142,7 @@ export class Tour {
       licence = el<HTMLAnchorElement>('licence')
     source.href = 'https://commons.wikimedia.org/?curid=' + shot.source
     source.textContent = shot.author + ' ↗'
-    licence.href =
-      'https://creativecommons.org/' +
-      (shot.licence === 'Public domain'
-        ? 'publicdomain/mark/1.0/'
-        : shot.licence === 'CC0'
-          ? 'publicdomain/zero/1.0/'
-          : shot.licence === 'CC BY 3.0'
-            ? 'licenses/by/3.0/'
-            : shot.licence === 'CC BY 4.0'
-              ? 'licenses/by/4.0/'
-              : shot.licence === 'CC BY-SA 2.0'
-                ? 'licenses/by-sa/2.0/'
-                : shot.licence === 'CC BY-SA 3.0'
-                  ? 'licenses/by-sa/3.0/'
-                  : 'licenses/by-sa/4.0/')
+    licence.href = 'https://creativecommons.org/' + licences[shot.licence]
     licence.textContent = shot.licence
     const img = el<HTMLImageElement>('streetImage')
     img.alt = shot.title + ' in ' + shot.year

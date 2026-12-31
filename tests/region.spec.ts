@@ -20,7 +20,7 @@ test('visit the harbour, open a reference photo, fly to Pearson, and walk back i
     'true',
   )
   await page.locator('#allCity').click()
-  await expect(page.locator('.citywide .place')).toHaveCount(38)
+  await expect(page.locator('.citywide .place')).toHaveCount(45)
   await page.locator('[data-site=port]').click()
   const photo = page.locator('.regionPhoto img')
   await expect(photo).toHaveAttribute('src', './photos/port.jpg')
