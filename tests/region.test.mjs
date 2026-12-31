@@ -25,6 +25,7 @@ expandTerrain(
 )
 installTerrain('streetsville', JSON.parse(readFileSync('public/terrain/streetsville.json', 'utf8')))
 installTerrain('meadowvale', JSON.parse(readFileSync('public/terrain/meadowvale.json', 'utf8')))
+installTerrain('pearson', JSON.parse(readFileSync('public/terrain/pearson.json', 'utf8')))
 installTerrain('port', JSON.parse(readFileSync('public/terrain/port.json', 'utf8')))
 installTerrain('cooksville', JSON.parse(readFileSync('public/terrain/cooksville.json', 'utf8')))
 
@@ -76,7 +77,7 @@ test('the regional elevations meet downtown without a step and resolve the rise 
 test('every neighbourhood opens on clear ground, with finite, grounded geometry and room to drive', () => {
   const centre = cityWorld(city),
     stream = new Stream(index, centre, null)
-  assert.equal(new Set(sites.map((s) => s.id)).size, 26)
+  assert.equal(new Set(sites.map((s) => s.id)).size, 28)
   for (const s of sites) {
     const { x, z, id } = s
     const key = tileKey(x, z)
@@ -155,7 +156,7 @@ test('vehicles fit beneath airport links and the covered drive-through without p
   }
 })
 
-import { localTours, regionPhotos } from '../src/region-photos.ts'
+import { localTours, regionPhotos, walkingPose } from '../src/region-photos.ts'
 import { nearestPhoto } from '../src/photos.ts'
 
 test('each neighbourhood photo links to a nearby arrival, with a clear walking pose and a credited image', () => {
@@ -165,11 +166,18 @@ test('each neighbourhood photo links to a nearby arrival, with a clear walking p
   const ids = new Set()
   for (const group of localTours)
     for (const shot of group) {
-      const { x, z, id } = shot
+      const { id } = shot
+      const pose = walkingPose(shot)
+      const { x, z } = pose
       assert.ok(!ids.has(id), id)
       ids.add(id)
       const site = sites.find((s) => s.id === (shot.landmark ?? id))
       assert.ok(site && Math.hypot(site.x - x, site.z - z) < 100, id)
+      if (shot.flyHeight !== undefined) {
+        assert.equal(pose, site, id)
+        assert.ok(shot.flyHeight > 0 && shot.flyHeight < 320, id)
+        assert.ok(Math.hypot(shot.x - x, shot.z - z) < 700, id)
+      }
       assert.equal(group[nearestPhoto(shot, group)], shot)
       const image = 'photos/' + id + '.jpg'
       assert.ok(credits.includes(image) && credits.includes(shot.author), id)
@@ -178,8 +186,9 @@ test('each neighbourhood photo links to a nearby arrival, with a clear walking p
       for (const key of districtKeys(x, z, 180).filter((k) => index.tiles.includes(k))) {
         if (!stream.tiles.has(key)) stream.tiles.set(key, modelTile(key, read(key), index, centre))
       }
-      if (shot.onDeck) assert.ok(arrivalDeck(shot), id)
-      assert.equal(centre.blocked(x, z, 0, 0.26, arrivalDeck(shot)), false, id)
+      if (pose.onDeck) assert.ok(arrivalDeck(pose), id)
+      if (pose.deckName) assert.equal(arrivalDeck(pose)?.name, pose.deckName, id)
+      assert.equal(centre.blocked(x, z, 0, 0.26, arrivalDeck(pose)), false, id)
     }
 })
 

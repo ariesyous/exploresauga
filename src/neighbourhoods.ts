@@ -1,3 +1,5 @@
+import { pearsonTower, pearsonTowerBuildings } from './pearson-tower.ts'
+import { pearsonBuildings, pearsonOne, pearsonThree } from './pearson-terminals.ts'
 import { meadowvaleTown, meadowvaleTownBuildings } from './meadowvale-town.ts'
 import {
   meadowvaleGo,
@@ -46,6 +48,7 @@ export interface Neighbourhood {
   fact: string
   skip?: number[]
   onDeck?: boolean
+  deckName?: string
   custom?: Set<number>
   build(g: Batch, world: World, glazing?: Batch): void
 }
@@ -249,55 +252,6 @@ function erinMills(g: Batch, world: World) {
     entry.box(i * 1.55, 0.81, -7, 0.18, 0.08, 0.18, 0xf4c029)
   }
   for (const sign of sides) tree(g, -6034.4, 2095.4 + sign * 17.65, 6.1, 77 + sign)
-}
-
-function pearson(g: Batch, world: World) {
-  const start = g.positions.length,
-    x = 8017,
-    z = 5544
-  building(g, world, 59429816, 4.35, 0xb5ad9f, types.concrete)
-  mechanical(g, { p: plans[59429816] }, 4.68, 679)
-  const f = facade(g, 7996, 5563, halfPi + 0.09)
-  f.box(0, 2.7, -0.13, 35.6, 1.62, 0.42, 0x4d6471, types.curtain)
-  f.box(0, 3.54, -0.27, 36.1, 0.23, 0.68, stone)
-  f.box(0, 3.6, -1.66, 10.6, 0.39, 4.26, silver)
-  doors(g, 7995.55, 5563, halfPi + 0.09, 2)
-  // Pearson's glazed cab, service deck and splayed upper shaft.
-  const ring = (y: number, h: number, r: number, r2: number, c: number, n = 16, k = 0) =>
-    g.cylinder(x, y, z, r, h, c, n, r2, k)
-  ring(0, 6.33, 7.54, 5.01, stone, 18, types.concrete)
-  ring(6.33, 38, 4.64, 4.36, 0xd2c9b9, 24, types.concrete)
-  ring(42.17, 0.67, 6.33, 6.34, iron, 20)
-  ring(42.84, 2.48, 4.62, 4.62, stone, 20)
-  ring(45.32, 7.58, 4.62, 8.88, 0x526579, 20, types.mirror)
-  ring(52.9, 4.63, 9.03, 11.7, 0x384755, 20, types.mirror)
-  ring(57.53, 0.53, 11.97, 11.97, iron, 20)
-  ring(58.06, 3.68, 11.58, 7.75, 0x75818a, 20, types.panel)
-  ring(61.74, 0.74, 7.75, 5.05, slate, 20)
-  ring(62.48, 3.54, 5.05, 7.4, 0x415263, 20, types.mirror)
-  ring(66.02, 0.46, 7.54, 7.54, iron, 20)
-  ring(66.48, 1, 7.3, 6.65, 0x9fa3a2, 20)
-  for (let i = 0; i < 20; i++) {
-    const a = (i * tau) / 20,
-      point = (r: number, y: number): V => [x + r * cos(a), y, z + r * sin(a)]
-    g.rod(point(4.65, 45.32), point(8.98, 52.89), 0.12, iron, 6)
-    g.rod(point(9.07, 52.89), point(11.79, 57.53), 0.118, iron, 6)
-    g.rod(point(5.05, 62.48), point(7.45, 66.02), 0.083, iron, 6)
-    for (const [r, y] of [
-      [6.12, 42.83],
-      [6.3, 67.48],
-    ]) {
-      g.rod(point(r, y), point(r, y + 1.12), 0.064, silver, 5)
-      g.rod(point(r, y + 1.12), [x + r * cos(a + tau / 20), y + 1.12, z + r * sin(a + tau / 20)], 0.051, iron)
-      if (i % 5 === 0) g.ball(...point(r, y + 1.16), 0.18, 0.18, 0.18, 0xfe3635, 7, 4, types.glow)
-    }
-  }
-  ring(67.48, 1.72, 0.24, 0.19, iron, 8)
-  g.box(x, 69.29, z, 7.24, 0.29, 0.74, crimson, 0.13)
-  g.ground(7985, 5562, 64, 20.2, 0.091, 0x8b8883, types.concrete, halfPi + 0.09)
-  world.block(x, z, 16.52, 16.52, 67.48)
-  g.foundation(start, x, z)
-  flag(g, 7988, 5551, 9, 0.68)
 }
 
 function malton(g: Batch, world: World) {
@@ -913,13 +867,37 @@ export const neighbourhoods: Neighbourhood[] = [
   {
     id: 'pearson',
     name: 'Pearson Control Tower',
-    x: 7917.15,
-    z: 5589.05,
-    yaw: 1.995,
-    pitch: -0.272,
+    x: 8054.88,
+    z: 5450.1,
+    yaw: -0.39,
+    pitch: -0.277,
     fact: 'Pearson’s air traffic controllers look across five runways from the glazed cab above the airfield.',
-    skip: [59429816],
-    build: pearson,
+    custom: pearsonTowerBuildings,
+    build: pearsonTower,
+  },
+  {
+    id: 'pearson-arrivals',
+    name: 'Pearson Terminal 1',
+    x: 9495.99,
+    z: 4946.48,
+    yaw: 2.401,
+    pitch: -0.081,
+    onDeck: true,
+    deckName: 'Terminal 1 Arrivals',
+    fact: 'The arrivals curb runs between two roadway levels. Look up toward the departures viaduct and the pedestrian bridges to the garage.',
+    custom: pearsonBuildings,
+    build: pearsonOne,
+  },
+  {
+    id: 'pearson-three',
+    name: 'Pearson Terminal 3',
+    x: 9455.088,
+    z: 5683.652,
+    yaw: -0.625,
+    pitch: -0.113,
+    fact: 'Ground transport runs beneath the departures deck. The Terminal Link train connects the terminals with Viscount station.',
+    custom: pearsonBuildings,
+    build: pearsonThree,
   },
   {
     id: 'malton',

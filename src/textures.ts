@@ -331,6 +331,38 @@ export function localSigns(scene: Scene) {
     ['FARMS', '#000', '#ff4e38'],
   ]
   absolute.forEach((panel, i) => (panels[207 - 71 + i] = panel))
+  const pearson = [
+    ['NAV CANADA', '#174f83'],
+    ['Skyservice', '#e7e8e5', '#921427'],
+    ['AIR CANADA   CARGO', '#ececeb', '#8b1725'],
+    ['Lufthansa', '#e4e5e2', '#142541'],
+    // Toronto Pearson terminals, curb and passenger bridges 256–279
+    ['TERMINAL  1', '#195d9c'],
+    ['TERMINAL  3', '#195d9c'],
+    ['Arrivals  |  Arrivées', '#1a5797'],
+    ['Departures  |  Départs', '#1a5797'],
+    ['P  Garage', '#1a5797'],
+    ['AIR CANADA', '#173878'],
+    ['Canada', '#ffda38', '#171d28'],
+    ['International  |  USA', '#cbeb33', '#1f2833'],
+    ['Taxis  |  Limousines', '#323842'],
+    ['Sheraton', '#f3f1eb', '#ad2639', 'serif'],
+    ['TTC', '#da1733'],
+    ['Terminal Link  →', '#87225d'],
+    ['Toronto Pearson', '#1a658e'],
+    ['WestJet', '#00577c'],
+    ['Buses  |  Autocars', '#153754'],
+    ['9', '#202735'],
+    ['A', '#282d30', '#b5ef48'],
+    ['B', '#282d30', '#b5ef48'],
+    ['C', '#282d30', '#b5ef48'],
+    ['D', '#282d30', '#b5ef48'],
+    ['E', '#282d30', '#b5ef48'],
+    ['F', '#282d30', '#b5ef48'],
+    ['Ride app pickup', '#008058'],
+    ['38', '#1a3560'],
+  ]
+  pearson.forEach((panel, i) => (panels[252 - 71 + i] = panel))
   const meadowvale = [
     ['MEADOWVALE TOWN CENTRE', '#d4dde0', '#144482'],
     ['metro', '#48555c', '#e41b28', 'sans-serif', 'italic'],

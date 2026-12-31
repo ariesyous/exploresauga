@@ -1,4 +1,5 @@
 import { arrivalDeck, clamp, Player, type World } from './world.ts'
+import { walkingPose } from './region-photos.ts'
 import { nearestPhoto, photos, streetView } from './photos.ts'
 import type { Controls } from './input.ts'
 import type { View } from './render.ts'
@@ -31,16 +32,28 @@ export class Tour {
       // A photo-only visitor can jump between districts without a render
       // frame. Hold the landing until its streets and ground are ready.
       const shot = this.collection[this.index]
+      const landing = walkingPose(shot)
+      const walker =
+        shot.flyHeight === undefined
+          ? this.observer
+          : Object.assign(new Player(), {
+              x: landing.x,
+              z: landing.z,
+              yaw: landing.yaw,
+              pitch: landing.pitch,
+              bridge: arrivalDeck(landing),
+              mode: 0,
+            })
       if (this.prepare && this.collection !== photos) {
         walkHere.disabled = true
         el('walkLabel').textContent = 'Loading…'
-        const ok = await this.prepare(this.observer)
+        const ok = await this.prepare(walker)
         walkHere.disabled = false
         el('walkLabel').textContent = ok ? 'Walk here' : 'Retry walk'
         if (!ok || !this.active || this.collection[this.index] !== shot) return
       }
       this.exit()
-      this.walk(this.observer)
+      this.walk(walker)
     }
     for (const button of document.querySelectorAll<HTMLButtonElement>('#layouts button')) {
       button.onclick = () => this.layout(button.dataset.layout!)
@@ -121,13 +134,15 @@ export class Tour {
         ? 'publicdomain/mark/1.0/'
         : shot.licence === 'CC0'
           ? 'publicdomain/zero/1.0/'
-          : shot.licence === 'CC BY 4.0'
-            ? 'licenses/by/4.0/'
-            : shot.licence === 'CC BY-SA 2.0'
-              ? 'licenses/by-sa/2.0/'
-              : shot.licence === 'CC BY-SA 3.0'
-                ? 'licenses/by-sa/3.0/'
-                : 'licenses/by-sa/4.0/')
+          : shot.licence === 'CC BY 3.0'
+            ? 'licenses/by/3.0/'
+            : shot.licence === 'CC BY 4.0'
+              ? 'licenses/by/4.0/'
+              : shot.licence === 'CC BY-SA 2.0'
+                ? 'licenses/by-sa/2.0/'
+                : shot.licence === 'CC BY-SA 3.0'
+                  ? 'licenses/by-sa/3.0/'
+                  : 'licenses/by-sa/4.0/')
     licence.textContent = shot.licence
     const img = el<HTMLImageElement>('streetImage')
     img.alt = shot.title + ' in ' + shot.year
@@ -137,7 +152,14 @@ export class Tour {
   }
   private frame() {
     const { x, z, yaw, pitch } = this.collection[this.index]
-    Object.assign(this.observer, { x, z, yaw, pitch, bridge: arrivalDeck(this.collection[this.index]) })
+    Object.assign(this.observer, {
+      x,
+      z,
+      yaw,
+      pitch,
+      altitude: this.collection[this.index].flyHeight ?? 1.66,
+      bridge: arrivalDeck(this.collection[this.index]),
+    })
     this.zoom = 1
     this.changeZoom(1)
     this.link()

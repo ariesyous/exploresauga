@@ -1,3 +1,5 @@
+import { sites } from './district.ts'
+import { pearsonTerminalPhotos } from './pearson-photos.ts'
 import { meadowvalePhotos } from './meadowvale-photos.ts'
 import { streetsvillePhotos } from './streetsville-photos.ts'
 import { streetsGoPhotos } from './streetsville-go-photos.ts'
@@ -12,9 +14,18 @@ export const localTours: Photo[][] = [
   portPhotos,
   [...streetsvillePhotos, ...streetsGoPhotos],
   meadowvalePhotos,
+  pearsonTerminalPhotos,
 ]
 export const localPhotos = localTours.flat()
 export const localTour = (id?: string | null) => localTours.find((group) => group.some((p) => p.id === id))
+
+// Some photographs were taken from an aircraft or an upper deck. Use
+// the nearby public entrance for walking after an elevated comparison.
+export function walkingPose(shot: Photo) {
+  return shot.flyHeight === undefined
+    ? shot
+    : (sites.find((s) => s.id === (shot.landmark ?? shot.id)) ?? shot)
+}
 
 // Each source is the file’s Wikimedia Commons page ID.
 export const regionPhotos: {
@@ -29,13 +40,6 @@ export const regionPhotos: {
     title: 'Erin Mills Town Centre and glass sphere from above',
     author: 'Canmenwalker',
     source: 122346191,
-    license: 'CC BY 4.0',
-  },
-  {
-    id: 'pearson',
-    title: 'Pearson control tower and taxiing Airbus A350',
-    author: 'VynedJ',
-    source: 196387485,
     license: 'CC BY 4.0',
   },
   {

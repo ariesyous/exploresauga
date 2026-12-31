@@ -1,3 +1,4 @@
+import { pearsonBridges } from './pearson-bridges.ts'
 import { meadowvaleBridges } from './meadowvale-bridges.ts'
 import { aquitainePier } from './aquitaine-pier.ts'
 import { streetsvilleBridges } from './streetsville-bridges.ts'
@@ -12,6 +13,7 @@ import type { Road, World } from './world.ts'
 export class Bridge {
   buildDeck?(g: Batch, world: World): void
   canEnter?(x: number, z: number): boolean
+  obstructed?(x: number, z: number, r: number): boolean
   transfer?(x: number, z: number): Bridge | undefined
   name: string
   x: number
@@ -86,13 +88,22 @@ export const regionalBridges = [
   ...streetsvilleBridges(Bridge),
   ...meadowvaleBridges(Bridge),
   aquitainePier(Bridge),
+  ...pearsonBridges(Bridge),
 ]
 export const bridges = [...downtownBridges, ...regionalBridges]
-// A vertical approach from flight meets the highest surface first.
-export function deckAt(x: number, z: number) {
-  let highest: Bridge | undefined
-  for (const b of bridges)
-    if (b.contains(x, z) && (!highest || b.surface(x, z) > highest.surface(x, z))) highest = b
+// With stacked roads, a named arrival can be below another deck. A pilot
+// landing between the levels reaches the highest road below the camera.
+export function deckAt(x: number, z: number, name?: string, below = Infinity) {
+  let highest: Bridge | undefined,
+    height = -Infinity
+  for (const b of bridges) {
+    if ((name && b.name !== name) || !b.contains(x, z)) continue
+    const h = b.surface(x, z)
+    if (h > height && h <= below) {
+      highest = b
+      height = h
+    }
+  }
   return highest
 }
 

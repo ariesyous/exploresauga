@@ -1,3 +1,5 @@
+import { pearsonSatellite, pearsonBuildings } from './pearson-terminals.ts'
+import { isPearson, pearsonRoad, pearsonStructures } from './pearson-bridges.ts'
 import { meadowvaleCrossings, meadowvaleWater } from './meadowvale-bridges.ts'
 import { streetsvilleRail } from './streetsville-bridges.ts'
 import { portTracks, portRail } from './port-rail.ts'
@@ -23,6 +25,7 @@ export type Site = {
   fact: string
   skip?: number[]
   onDeck?: boolean
+  deckName?: string
   custom?: Set<number>
   build: (g: Batch, world: World, glazing?: Batch) => void
 }
@@ -244,19 +247,25 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
   const canopies = driveways(city, features)
   const locations = sites.filter((s) => tileKey(s.x, s.z) === key)
   const custom = new Set(locations.flatMap((s) => (s.custom ? [...s.custom] : [])))
+  if (key === '9_6') for (const id of pearsonBuildings) custom.add(id)
   const world = new World(city, custom, true)
   for (const canopy of canopies) world.obstacle(canopy)
   airportAccess(world, features)
   const [ix, iz] = key.split('_').map(Number)
+  if (key === '9_6') pearsonSatellite(features, world)
+  pearsonStructures(features, world, ix, iz)
   for (const s of locations) s.build(features, world, glazing)
   const decks = regionalBridges
-    .filter((b) => tileKey(b.x, b.z) === key)
+    .filter((b) => !isPearson(b) && tileKey(b.x, b.z) === key)
     .map((bridge) => {
       const batch = new Batch()
       if (bridge.buildDeck) bridge.buildDeck(batch, world)
       else structure(batch, bridge, world)
       return { bridge, batch }
     })
+  // Where a tunnel cuts the ground, drape the airport pavement and
+  // runway markings on its upper surface. Access roads follow the floor.
+  const airside = decks.find(({ bridge }) => bridge.name === 'Pearson airfield')?.batch
   // Keep a road surface profile intact where a bridge crosses a tile
   // boundary. Build piers and railings once in the tile owning its centre.
   if (key === '-5_8' || key === '-8_5') {
@@ -275,7 +284,7 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
   if (portTracksTile) portRail(features, world, ix)
   if (key === '1_-2') creekSpan(features, world)
   if (key === '4_-7') arsenal(features, world)
-  if (index.runways?.length) airport(features, world, index.runways, ix, iz)
+  if (index.runways?.length) airport(airside ?? features, world, index.runways, ix, iz)
   let remaining = 1150
   for (const s of city.surfaces) {
     switch (s.kind) {
@@ -292,7 +301,7 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
         land.polygon(s, -0.03, 0x848581, types.road)
         break
       case 'runway':
-        land.polygon(s, 0.02, 0x858886, types.road)
+        ;(airside ?? land).polygon(s, 0.02, 0x858886, types.road)
         break
       case 'beach':
         land.polygon(s, -0.054, 0xe6d6ad, types.concrete)
@@ -303,6 +312,7 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
     }
   }
   for (const r of city.roads) {
+    if (pearsonRoad(r)) continue
     // These rail alignments and the grade-separated station links have
     // individual spans. Leave the mapped paths in the overhead map.
     if (key === '0_-2') {

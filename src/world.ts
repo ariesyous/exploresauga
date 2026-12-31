@@ -224,9 +224,9 @@ export class World {
   }
   blocked(x: number, z: number, y = 0, r = 0.26, bridge?: Bridge) {
     if (bridge && bridge.contains(x, z) && bridge.surface(x, z) - elevation(x, z) > 0.45)
-      return Math.abs(bridge.across(x, z)) + r > bridge.width / 2 - 0.37
+      return !!bridge.obstructed?.(x, z, r) || Math.abs(bridge.across(x, z)) + r > bridge.width / 2 - 0.37
     if (y > 0 && !bridge) {
-      const over = deckAt(x, z)
+      const over = deckAt(x, z, undefined, elevation(x, z) + y + 2.2)
       if (over) {
         const gap = over.surface(x, z) - elevation(x, z)
         if (gap > 1 && y < gap + 0.15 && y > gap - 2.2) return true
@@ -273,10 +273,10 @@ export class World {
   }
 }
 
-// A few public photo locations are on the decks above the water.
+// Views over water and terminal ramps can start on a specific deck.
 // Ground under an overpass remains an independent arrival.
-export type DeckPose = { x: number; z: number; onDeck?: boolean }
-export const arrivalDeck = (p: DeckPose) => (p.onDeck ? deckAt(p.x, p.z) : undefined)
+export type DeckPose = { x: number; z: number; onDeck?: boolean; deckName?: string }
+export const arrivalDeck = (p: DeckPose) => (p.onDeck ? deckAt(p.x, p.z, p.deckName) : undefined)
 
 export class Player {
   bridge?: Bridge
@@ -326,9 +326,7 @@ export class Player {
   }
   switchTo(mode: number, world: World) {
     if (mode === this.mode) return true
-    const deck = this.flying ? deckAt(this.x, this.z) : this.bridge
-    const landing =
-      this.flying && deck && this.altitude < deck.surface(this.x, this.z) - this.ground ? undefined : deck
+    const landing = this.flying ? deckAt(this.x, this.z, undefined, this.ground + this.altitude) : this.bridge
     if (mode === 3 && !this.canPark(this.x, this.z, this.yaw, world, landing)) return false
     if (this.flying && world.blocked(this.x, this.z, 0, 0.26, landing)) return false
     this.bridge = mode === 4 ? undefined : landing

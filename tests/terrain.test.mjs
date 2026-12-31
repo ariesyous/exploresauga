@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Batch, types } from '../src/geometry.ts'
+import { isPearson } from '../src/pearson-bridges.ts'
 import { bridges, structure } from '../src/bridges.ts'
 import { drape, elevation, grade, expandTerrain, installTerrain } from '../src/terrain.ts'
 import { Player, World } from '../src/world.ts'
@@ -76,7 +77,9 @@ test('the vehicle follows each deck from its approach and can pass under Huronta
     roads: [...city.roads, ...valley.roads],
     buildings: [...city.buildings, ...valley.buildings],
   })
-  for (const b of bridges.filter((b) => !b.buildDeck)) {
+  // These straight spans use structure(). The airport's curved roads
+  // have separate route-based drives in pearson-bridges.test.mjs.
+  for (const b of bridges.filter((b) => !b.buildDeck && !isPearson(b))) {
     structure(new Batch(), b, world)
     const [x, z] = b.local(b.width * 0.23, -b.half - b.ramp - 3)
     const car = Object.assign(new Player(), { x, z, facing: Math.atan2(b.s, b.c) })

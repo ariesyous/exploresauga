@@ -1,5 +1,5 @@
 import { sites } from './district.ts'
-import { localTour } from './region-photos.ts'
+import { localTour, walkingPose } from './region-photos.ts'
 import { Stream, loadRegion } from './stream.ts'
 import { MunicipalMap } from './municipal-map.ts'
 import { photos } from './photos.ts'
@@ -135,7 +135,7 @@ async function boot() {
         spot &&
         localShot &&
         stream &&
-        Math.hypot(player.x - localShot.x, player.z - localShot.z) < 100
+        Math.hypot(player.x - walkingPose(localShot).x, player.z - walkingPose(localShot).z) < 100
       )
         hud.tour.start(player, spot, group)
       else if (spot) hud.region?.showNearest()

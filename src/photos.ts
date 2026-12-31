@@ -1,14 +1,17 @@
-import type { City } from './world.ts'
+import type { City, DeckPose } from './world.ts'
 
-export type Pose = { x: number; z: number; yaw: number; pitch: number; onDeck?: boolean }
+export type Pose = DeckPose & { yaw: number; pitch: number }
 export type Photo = Pose & {
   id: string
   title: string
   landmark?: string
+  /** Eye level above the ground for elevated reference photos, in metres. */
+  flyHeight?: number
   year: number
   author: string
   source: number
-  licence: 'CC BY-SA 2.0' | 'CC BY-SA 3.0' | 'CC BY-SA 4.0' | 'CC BY 4.0' | 'CC0' | 'Public domain'
+  licence:
+    'CC BY-SA 2.0' | 'CC BY-SA 3.0' | 'CC BY-SA 4.0' | 'CC BY 3.0' | 'CC BY 4.0' | 'CC0' | 'Public domain'
   fov: number
   aspect: number
 }
