@@ -1,3 +1,5 @@
+import { photos } from './photos.ts'
+import { skyline } from './skyline.ts'
 import { World, Player } from './world.ts'
 import { View } from './render.ts'
 import { Car } from './car.ts'
@@ -15,7 +17,7 @@ async function boot() {
     return r.json()
   })
   const view = new View(canvas)
-  const world = new World(await map)
+  const world = new World(skyline(await map))
   const city = new CityScene(view, world)
   const car = new Car(view)
   const rider = new Rider(view)
@@ -33,23 +35,30 @@ async function boot() {
       view.resize()
       resized = false
     } else if (hud.panel.open && ready) return
-    const { right, forward, brake, up } = hud.input.axes(player, dt)
+    if (hud.tour.photoOnly) return
+    const cameraPlayer = hud.input.observer ?? player
+    const { right, forward, brake, up } = hud.input.axes(cameraPlayer, dt)
     let traveled = 0
     // Keep collision checks close together even with slow frames.
     const steps = Math.max(1, Math.ceil(dt * 60))
-    for (let i = 0; i < steps; i++) traveled += player.step(dt / steps, right, forward, world, brake, up)
-    city.update(player.x, player.z, hud.motion ? dt : 0, player.altitude)
-    if (!player.driving && !player.flying) rider.update(player, dt, view.time, traveled > 0.0001)
-    view.update(player, world, dt, hud.motion)
-    car.update(player, view)
-    rider.root.setEnabled(!player.driving && !player.flying && !player.firstPerson && view.distance > 0.75)
-    hud.update()
+    if (!hud.tour.active)
+      for (let i = 0; i < steps; i++) traveled += player.step(dt / steps, right, forward, world, brake, up)
+    city.update(cameraPlayer.x, cameraPlayer.z, hud.motion ? dt : 0, cameraPlayer.altitude)
+    if (!cameraPlayer.driving && !cameraPlayer.flying) rider.update(player, dt, view.time, traveled > 0.0001)
+    view.update(cameraPlayer, world, dt, hud.motion)
+    car.update(cameraPlayer, view)
+    rider.root.setEnabled(
+      !cameraPlayer.driving && !cameraPlayer.flying && !player.firstPerson && view.distance > 0.75,
+    )
+    if (!hud.tour.active) hud.update()
     view.scene.render()
     if (!ready && view.scene.isReady()) {
       ready = true
       loading.hidden = true
       document.querySelector<HTMLElement>('#hud')!.hidden = false
       canvas.focus({ preventScroll: true })
+      const spot = new URLSearchParams(location.search).get('view')
+      if (spot && photos.some((photo) => photo.id === spot)) hud.tour.start(player, spot)
     }
   })
 }

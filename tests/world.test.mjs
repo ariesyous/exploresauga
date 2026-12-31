@@ -1,20 +1,23 @@
+import { skyline, bespoke } from '../src/skyline.ts'
+import { photos, nearestPhoto, streetView } from '../src/photos.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { atLandmark, landmarks, Player, speeds, start, World, loadProgress } from '../src/world.ts'
 import { square, kariya, arts, mall } from '../src/landmarks.ts'
 import { Controls } from '../src/input.ts'
-import { rail, absolute } from '../src/hurontario.ts'
+import { rail, absolute, workZone } from '../src/hurontario.ts'
 import { parking } from '../src/parking.ts'
 import { Batch } from '../src/geometry.ts'
 
 const city = JSON.parse(readFileSync('public/city.json', 'utf8'))
-const world = new World(city)
+const world = new World(skyline(city))
 square(new Batch(), world)
 kariya(new Batch(), world)
 arts(new Batch(), world)
 mall(new Batch(), world)
 rail(new Batch(), world)
+workZone(new Batch(), world)
 absolute(new Batch(), world)
 parking(world, () => new Batch())
 
@@ -228,4 +231,53 @@ test('flight can pass over, but cannot descend through or land inside a building
   assert.equal(p.altitude, 1.7)
   assert.ok(p.switchTo(3, floor))
   assert.equal(p.altitude, 0)
+})
+
+test('photo viewpoints have clear ground and local files with photographer and licence credits', () => {
+  const credits = readFileSync('public/credits.txt', 'utf8')
+  for (const l of landmarks)
+    assert.ok(
+      photos.some((p) => p.landmark === l.id),
+      l.name,
+    )
+  assert.equal(photos[nearestPhoto(start)].id, 'absolute')
+  assert.equal(new Set(photos.map((p) => p.id)).size, photos.length)
+  for (const [i, p] of photos.entries()) {
+    assert.ok(!world.blocked(p.x, p.z), p.title)
+    assert.equal(nearestPhoto(p), i)
+    const name = 'photos/' + p.id + '.jpg'
+    assert.equal(readFileSync('public/' + name).readUInt16BE(0), 0xffd8)
+    const credit = credits.split(name + '\n')[1].split('\n\n')[0]
+    assert.ok(
+      credit.includes(p.author + ' · ' + p.licence) && credit.includes('commons.wikimedia.org/'),
+      name,
+    )
+  }
+})
+
+test('Street View links undo the grid rotation, retain the camera pitch and use the selected spot', () => {
+  const spot = photos.find((q) => q.id === 'hurontario')
+  const { searchParams: params } = new URL(streetView(city, spot))
+  assert.equal(params.get('map_action'), 'pano')
+  const [lat, lon] = params.get('viewpoint').split(',').map(Number)
+  const north = (lat - city.origin[1]) * 111100,
+    east = (lon - city.origin[0]) * 80767
+  const c = Math.cos(city.rotation),
+    s = Math.sin(city.rotation)
+  assert.ok(Math.abs(spot.x - east * c - north * s) < 0.1 && Math.abs(spot.z + east * s - north * c) < 0.1)
+  assert.ok(Math.abs(Number(params.get('heading')) - 312) < 0.2)
+  assert.equal(Number(params.get('pitch')), 3.9)
+})
+
+test('new construction has solid towers, an open access road and a walkable pavilion', () => {
+  for (const b of world.city.buildings.filter((b) => b.kind === 'exchange')) {
+    const g = new Batch()
+    assert.ok(bespoke(g, b))
+    assert.ok(g.positions.length && g.positions.every(Number.isFinite))
+  }
+  assert.equal(world.blocked(328, 15, 199), true)
+  assert.equal(world.blocked(328, 15, 203), false)
+  assert.equal(world.blocked(301, 55), false)
+  assert.equal(world.blocked(475, -220), false)
+  assert.equal(world.blocked(475, -230), true)
 })

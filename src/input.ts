@@ -1,6 +1,7 @@
 import { clamp, type Player } from './world.ts'
 
 export class Controls {
+  observer?: Player
   invertY = false
   invertX = false
   capture = false
@@ -63,14 +64,14 @@ export class Controls {
       canvas.setPointerCapture(e.pointerId)
       lastX = e.clientX
       lastY = e.clientY
-      if (e.pointerType === 'mouse' && this.capture && canvas.requestPointerLock) {
+      if (e.pointerType === 'mouse' && this.capture && !this.observer && canvas.requestPointerLock) {
         // Capture drag first. Chromium rejects setPointerCapture once pointer lock starts.
         canvas.requestPointerLock()?.catch(() => {})
       }
     })
     canvas.addEventListener('pointermove', (e) => {
       if (e.pointerId !== this.lookId || document.pointerLockElement) return
-      this.look(player, e.clientX - lastX, e.clientY - lastY, e.pointerType === 'touch')
+      this.look(this.observer ?? player, e.clientX - lastX, e.clientY - lastY, e.pointerType === 'touch')
       lastX = e.clientX
       lastY = e.clientY
     })
@@ -82,7 +83,7 @@ export class Controls {
     })
     document.addEventListener('mousemove', (e) => {
       if (document.pointerLockElement === canvas && !panel.open)
-        this.look(player, e.movementX, e.movementY, false)
+        this.look(this.observer ?? player, e.movementX, e.movementY, false)
     })
     canvas.addEventListener('contextmenu', (e) => e.preventDefault())
     for (const button of document.querySelectorAll<HTMLButtonElement>('#pedals button')) {

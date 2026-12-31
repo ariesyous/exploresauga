@@ -109,6 +109,11 @@ test.describe('phone controls', () => {
     test.skip(browserName === 'firefox', 'Firefox desktop does not expose mobile touch emulation')
     await page.goto('./', { waitUntil: 'commit' })
     await expect(page.locator('#stick')).toBeVisible()
+    await page.locator('#photos').tap()
+    await expect(page.locator('#streetImage')).toBeVisible()
+    await page.locator('#next').tap()
+    await expect(page.locator('#viewTitle')).toContainText('courtyard')
+    await page.locator('#exitTour').tap()
     await expect(page.locator('#gas')).toBeVisible()
     const gas = await page.locator('#gas').boundingBox()
     if (!gas) throw new Error('Missing accelerator')
@@ -146,4 +151,58 @@ test.describe('phone controls', () => {
     for (const s of ['#map', '#home', '#modes', '#stick', '#gas', '#brake'])
       await expect(page.locator(s)).toBeInViewport({ ratio: 1 })
   })
+})
+
+test('street photos compare a local image, preserve the ride and allow a walk from the map', async ({
+  page,
+  baseURL,
+}) => {
+  const exterior: string[] = [],
+    errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('request', (r) => {
+    if (/^https?:/.test(r.url()) && !r.url().startsWith(baseURL!)) exterior.push(r.url())
+  })
+  await page.goto('./', { waitUntil: 'commit' })
+  await expect(page.locator('#hud')).toBeVisible()
+  const distance = await page.locator('#marker span').textContent()
+  await page.keyboard.press('v')
+  await expect(page.locator('#viewTitle')).toHaveText('Absolute World')
+  await expect(page.locator('#streetImage')).toBeVisible()
+  await expect(page.locator('#game')).toBeVisible()
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.locator('#viewTitle')).toHaveText('Kariya Park')
+  await page.locator('#next').click()
+  await page.locator('[data-layout="photo"]').click()
+  await expect(page.locator('#game')).not.toBeVisible()
+  await expect(page.locator('#streetImage')).toHaveAttribute('src', './photos/absolute.jpg')
+  await expect(page.locator('#source')).toContainText('Sarbjit Bahga')
+  await page.locator('[data-layout="model"]').click()
+  await expect(page.locator('#game')).toBeVisible()
+  await expect(page.locator('#streetImage')).not.toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#marker span')).toHaveText(distance!)
+  await expect(page.getByRole('button', { name: 'Drive', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(page.locator('#count')).toHaveText('0')
+  await page.keyboard.press('m')
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /Square One/ })
+    .click()
+  await page.locator('#viewPlace').click()
+  await expect(page.locator('#panorama')).toHaveAttribute('href', /google.com\/maps\/@.*map_action=pano/)
+  await expect(page.locator('#viewTitle')).toContainText('Entrance 3')
+  await expect(page.locator('#streetImage')).toBeVisible()
+  await page.locator('#walkHere').click()
+  await expect(page.getByRole('button', { name: 'Walk', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(page.locator('#camera')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('#location')).toContainText('Square One')
+  expect(errors).toEqual([])
+  expect(exterior).toEqual([])
 })

@@ -16,15 +16,72 @@
     <title>ExploreSauga · Mississauga City Centre</title>
   </head>
   <body>
-    <canvas id="game" aria-label="3D view of Mississauga City Centre" tabindex="0"></canvas>
+    <div id="views">
+      <div id="modelPane">
+        <canvas id="game" aria-label="3D view of Mississauga City Centre" tabindex="0"></canvas>
+        <div class="viewLabel">3D city <span>· Drag to look</span></div>
+        <div id="zoom">
+          <button title="Zoom in (+)" aria-label="Zoom in">+</button>
+          <button title="Zoom out (-)" aria-label="Zoom out">−</button>
+          <button title="Reset view (R)" aria-label="Reset view"><i data-icon="reset"></i></button>
+        </div>
+        <div class="viewCaption">
+          <a
+            id="panorama"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Nearest available panorama on Google Maps"
+            >Google Street View ↗</a
+          >
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+        </div>
+      </div>
+      <figure id="photoPane">
+        <div class="viewLabel">Photo · <time id="photoYear"></time></div>
+        <img id="streetImage" alt="" />
+        <p id="imageError" hidden>Photo unavailable. Use the photographer link below to view the original.</p>
+        <figcaption class="viewCaption">
+          <a id="source" target="_blank" rel="noopener noreferrer"></a>
+          <a id="licence" target="_blank" rel="noopener noreferrer"></a>
+        </figcaption>
+      </figure>
+    </div>
+    <section id="tour" aria-label="Street photos">
+      <button class="circle rim" id="prev" aria-label="Previous viewpoint" title="Previous viewpoint (←)">
+        <i data-icon="arrow"></i>
+      </button>
+      <div id="caption" aria-live="polite">
+        <span>Street photos · <span id="sequence"></span></span>
+        <h2 id="viewTitle"></h2>
+      </div>
+      <button class="circle rim" id="next" aria-label="Next viewpoint" title="Next viewpoint (→)">
+        <i data-icon="arrow"></i>
+      </button>
+      <div id="viewTools">
+        <div id="layouts" role="group" aria-label="View layout">
+          <button data-layout="compare">Compare</button>
+          <button data-layout="model">3D</button>
+          <button data-layout="photo">Photo</button>
+        </div>
+        <button id="walkHere"><i data-icon="Walk"></i>Walk here</button>
+      </div>
+      <button class="circle rim" id="exitTour" aria-label="Return to game" title="Return to game (Esc)">
+        <i data-icon="close"></i>
+      </button>
+    </section>
     <main id="hud" hidden>
       <header>
         <h1 class="brand">
           <img src="./pin.svg" alt="" /><span>Explore<b>Sauga</b></span>
         </h1>
-        <button id="location" aria-label="Open city map">
-          <i data-icon="pin"></i><span>Burnhamthorpe Road West</span>
-        </button>
+        <div class="locate">
+          <button id="location" aria-label="Open city map">
+            <i data-icon="pin"></i><span>Burnhamthorpe Road West</span>
+          </button>
+          <button id="photos" class="rim" aria-label="Street photos" title="Street photos (V)">
+            <i data-icon="photo"></i>Street photos
+          </button>
+        </div>
       </header>
       <nav>
         <button

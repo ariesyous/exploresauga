@@ -1,3 +1,5 @@
+import { Tour } from './tour.ts'
+import { streetView } from './photos.ts'
 import { Atlas, overviewOffsets } from './map.ts'
 import { icon, type Icon } from './icons.ts'
 import { Controls } from './input.ts'
@@ -43,6 +45,7 @@ export class HUD {
   player: Player
   world: World
   view: View
+  tour: Tour
   input: Controls
   atlas: Atlas
   tracking = -1
@@ -60,6 +63,21 @@ export class HUD {
     this.world = world
     this.player = player
     this.input = new Controls(canvas, player, (k) => this.key(k))
+    this.tour = new Tour(world, view, this.input, (observer) => {
+      if (world.blocked(observer.x, observer.z)) {
+        this.notice('This viewpoint has no clear landing spot')
+        return
+      }
+      player.x = observer.x
+      player.z = observer.z
+      player.firstPerson = true
+      this.mode(0)
+      player.stop()
+      player.yaw = player.facing = observer.yaw
+      player.pitch = clamp(observer.pitch, -1.47, 1.37)
+      this.lastMap = 0
+      if (!this.lock) this.next()
+    })
     this.atlas = new Atlas(world.city, player, this.found)
     try {
       const prefs = JSON.parse(saved(settingsKey) || '{}')
@@ -92,6 +110,7 @@ export class HUD {
     this.mode(3)
     $('#count').innerText = String(this.found.size)
     $('#marker').onclick = () => this.places(true, this.tracking)
+    $('#photos').onclick = () => this.tour.start(this.player)
     $('#camera').onclick = () => this.camera()
     $('#home').onclick = () => this.reset()
     $('#location').onclick = $('#map').onclick = () => this.places(true)
@@ -113,6 +132,8 @@ export class HUD {
     this.update()
   }
   key(key: string) {
+    if (this.tour.active) return this.tour.key(key)
+    if (key === 'KeyV') this.tour.start(this.player)
     if (['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].includes(key)) this.mode(+key.at(-1)! - 1)
     if (key === 'KeyC') this.camera()
     if (key === 'KeyM') this.places(true)
@@ -211,6 +232,7 @@ export class HUD {
         mobile ? 'Drag the scene' : this.input.capture ? 'Click · Esc to release' : 'Drag or Q / E',
       ],
       ['Switch ride', mobile ? 'Tap a travel mode' : '1 · 2 · 3 · 4 · 5'],
+      ['Street photos', mobile ? 'Tap Street photos' : 'V · ← / → to browse'],
       ['Open map', mobile ? 'Tap the map' : 'M'],
       ['Landmarks', mobile ? 'Tap the star' : 'L'],
       ['Reset position', mobile ? 'Tap the reset arrow' : 'R'],
@@ -221,6 +243,7 @@ export class HUD {
       `
       <p>Explore Mississauga City Centre at your own pace. Get close to the stars on the map to collect six landmark cards.</p>
       ${rows.map(([a, b]) => `<div class="control">${a}<strong>${b}</strong></div>`).join('')}
+      <p>Street photos pairs each photo with a nearby 3D view. Drag to look around. Choose Walk here to explore on foot or close to return to your previous position.</p>
       <p>Choose a landmark on the map to follow its star. Distances are straight-line estimates. Choose a ground mode over an open spot to land. Adjust flight speed, mouse direction and camera behaviour in Settings.</p>
       <button class="primary rim">Resume <i>${icon('arrow')}</i></button>`,
     )
@@ -307,6 +330,10 @@ export class HUD {
         '</div>' +
         (map ? '</div>' : '') +
         card +
+        (l ? `<button class="viewPlace" id="viewPlace"><i>${icon('photo')}</i>Street photos</button>` : '') +
+        (map
+          ? `<small><a href="${streetView(this.world.city, this.player)}" target="_blank" rel="noopener noreferrer">Open your current spot in Google Street View ↗</a> · Coverage varies</small>`
+          : '') +
         (!l ? '<small>Choose a landmark to see its card or follow its star.</small>' : ''),
     )
     if (map) {
@@ -327,6 +354,10 @@ export class HUD {
       .querySelectorAll<HTMLButtonElement>('.place')
       .forEach((el, i) => (el.onclick = () => this.places(map, i)))
     if (l) {
+      $('#viewPlace').onclick = () => {
+        this.panel.close()
+        this.tour.start(this.player, l.id)
+      }
       $('#flyHere').onclick = () => {
         this.mode(4)
         this.player.stop()
@@ -343,7 +374,7 @@ export class HUD {
         this.panel.close()
         this.notice(this.tracking < 0 ? 'Tracking off' : 'Tracking ' + l.name)
       }
-      $('#track').scrollIntoView({ block: 'nearest' })
+      $('#viewPlace').scrollIntoView({ block: 'nearest' })
       $('#track').focus({ preventScroll: true })
     }
   }

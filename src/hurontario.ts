@@ -261,3 +261,66 @@ export function absolute(g: Batch, world: World) {
     )
   }
 }
+
+// Temporary span-wire signals and orange drums visible in the October 2024
+// Hurontario photos. Keep gaps at both intersections and the entrance to Absolute.
+export function workZone(g: Batch, world: World) {
+  const rubber = 0x242529,
+    amber = 0xe87125
+  for (const [cx, cz] of [
+    [881, -57],
+    [884, -23],
+    [900, 122],
+    [901, 143],
+  ]) {
+    const f = facade(g, cx, cz, 0.078)
+    for (const u of [-21, 21]) {
+      const [x, , z] = f.p(u, 0, 0)
+      g.cylinder(x, 0, z, 0.146, 9.1, 0x717578, 8, 0.108)
+      world.block(x, z, 0.3, 0.3, 9.1)
+    }
+    const y = (u: number) => 7.27 + 1.12 * (u / 21) ** 2
+    for (let u = -21; u < 21; u += 3.5) {
+      for (const t of [0, 1])
+        g.rod(f.p(u, y(u) + t * 0.23, 0), f.p(u + 3.5, y(u + 3.5) + t * 0.23, 0), 0.028, rubber, 5)
+    }
+    // Yellow backs of signals facing the other approach.
+    if (cz === 122 || cz === -57)
+      for (const u of [-12, -6, 2, 10]) {
+        f.box(u, y(u) - 0.78, 0, 0.46, 1.47, 0.38, 0xe3a323)
+        for (let j = 0; j < 3; j++) {
+          f.box(u, y(u) - 0.33 - 0.44 * j, -0.215, 0.31, 0.27, 0.035, 0xaa7525)
+          g.rod(
+            f.p(u, y(u) - 0.33 - 0.44 * j, 0.2),
+            f.p(u, y(u) - 0.33 - 0.44 * j, 0.45),
+            0.176,
+            j === 0 ? 0xc93826 : rubber,
+            9,
+          )
+        }
+      }
+  }
+  for (const [x, z] of [
+    [898.5, 115],
+    [901, 148],
+    [880.7, -65],
+    [884, -13],
+    [887.4, 12],
+  ]) {
+    const f = facade(g, x, z, 0.1)
+    for (const u of [-5.6, 5.6]) {
+      for (let k = -1; k < 2; k++) {
+        const [a, , b] = f.p(u, 0, k * 3.4)
+        g.cylinder(a, 0.04, b, 0.352, 0.087, rubber, 10)
+        g.cylinder(a, 0.1, b, 0.265, 1.06, rubber, 12, 0.21)
+        for (let j = 0; j < 3; j++)
+          g.cylinder(a, 0.23 + j * 0.33, b, 0.269 - 0.017 * j, 0.16, amber, 12, 0.26 - 0.017 * j)
+        g.cylinder(a, 1.15, b, 0.19, 0.08, rubber, 10, 0.154)
+        world.block(a, b, 0.52, 0.52, 1.22)
+      }
+    }
+    for (const t of [-3, 0, 3]) {
+      for (const u of [-3.1, 0, 3.1]) f.box(u, 0.97, t, 3, 1.8, 0.055, 0xc99b35, types.fence)
+    }
+  }
+}

@@ -21,12 +21,18 @@ The game runs in a WebGL 2 browser on a phone or computer. There's no account, p
 | Climb or descend | Space or Shift | Up or Down |
 | Level the flight camera | C | Camera button |
 | Walk, bike, scooter, drive, fly | 1, 2, 3, 4, 5 | Tap a travel mode |
+| Street photos | V, then ← or → | Tap Street photos, then the arrows |
+| Zoom or reset a street view | Scroll or + / −, R to reset | Tap +, − or the reset arrow |
 | Map and destination selection | M | Tap the minimap |
 | Discovered cards | L | Tap the star counter |
 | Return to Burnhamthorpe Road West | R | Tap the reset arrow |
 | How to play | H | Tap the question mark |
 
 The car starts in drive. Steering becomes more sensitive as you slow down. Drag to look around and the camera will follow the car again once you move. Stop in an open spot to switch back to the car from another travel mode.
+
+**Street photos** opens the nearest of ten locations. Compare a dated photograph with the interactive city, drag to look around in 3D or switch to the full photo. Close the viewer to resume your ride, or choose **Walk here** to continue on foot. Each landmark card links to its corresponding view. Direct links work too, including [Absolute World](https://ariesyous.github.io/exploresauga/?view=absolute), [Hurontario at Absolute Avenue](https://ariesyous.github.io/exploresauga/?view=hurontario) and [Square One](https://ariesyous.github.io/exploresauga/?view=entrance-3).
+
+The Google Street View link opens an external panorama near your virtual location if one is available. The game uses the model coordinates and direction. It does not request device location or contact Google during play.
 
 Flight starts at 96 m. Look around while flying level, or enable **Fly where you look** to climb and dive with W. The speed limit applies across all three axes. The dial shows speed in km/h and height above the ground in metres. Pick a ground mode over a clear spot to land. To jump to a viewpoint, open the map, select a landmark and choose **Fly here**. Approach within 5 m of the ground to discover a landmark.
 
@@ -72,7 +78,9 @@ All runtime assets use relative URLs and ship with the game. No secrets or map d
 
 The importer projects longitude and latitude to local metres, rotates the city grid around Celebration Square and rounds to decimetres. One world unit represents one metre. The street layout and footprints are based on the extract. Heights and widths use recorded values with estimates where needed. The two Absolute World towers use individual rotating elliptical floor plates, balcony bands and roof crowns. Square One uses the main footprint plus 26 mapped building parts. The model includes the rounded south atrium, a pedestrian bridge to P1, two parking decks and entrances 1, 3, 7, 8 and 9. The landmark marker is at the south approach to Entrance 3. The Hurontario streetscape uses the mapped light-rail construction alignment, platform footprints and MiWay stop positions. The rail construction layout is illustrative. The game does not track the current phase of construction or store occupancy.
 
-Visual references include Wikimedia Commons photographs of [Square One from above](https://commons.wikimedia.org/wiki/File:Aerial_view_of_Square_One_Shopping_Centre_2022.jpg), [Entrance 3](https://commons.wikimedia.org/wiki/File:Square_One_Shopping_Centre,_Mississauga._Main_entrance.jpg), [Entrance 7](https://commons.wikimedia.org/wiki/File:Square_One_Shopping_Centre_Entrance_7_2021.jpg), [the covered walkway](https://commons.wikimedia.org/wiki/File:Square_One_Shopping_Centre_looking_northwest,_Mississauga_2026.jpg) and [Absolute World from the southwest](https://commons.wikimedia.org/wiki/File:Absolute_Towers_Mississauga._South-west_view.jpg). These photographs are references only. All of the new geometry and signs are drawn in code.
+Visual references include Wikimedia Commons photographs of [Square One from above](https://commons.wikimedia.org/wiki/File:Aerial_view_of_Square_One_Shopping_Centre_2022.jpg), [Entrance 3](https://commons.wikimedia.org/wiki/File:Square_One_Shopping_Centre,_Mississauga._Main_entrance.jpg), [Entrance 7](https://commons.wikimedia.org/wiki/File:Square_One_Shopping_Centre_Entrance_7_2021.jpg), [the covered walkway](https://commons.wikimedia.org/wiki/File:Square_One_Shopping_Centre_looking_northwest,_Mississauga_2026.jpg) and [Absolute World from the southwest](https://commons.wikimedia.org/wiki/File:Absolute_Towers_Mississauga._South-west_view.jpg). The viewer serves ten unmodified Wikimedia Commons previews on demand. [Photo credits](public/credits.txt) list each author, original file and licence. These are independent photographs taken in different years, and the 3D camera positions and framing are approximate.
+
+The models of 1 City Centre Drive and 1 and 2 Robert Speck Parkway use mapped footprints and estimated rooflines. The four Exchange District towers are placed within the mapped construction parcel (OSM way 1196648670) using May 2026 photos and [reported heights](https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Mississauga) as guides. These additions and the estimated tower heights are applied in memory without modifying the map snapshot. Street-level references also informed the Civic Centre clock frame, stage and fountain, and the pond pavilion and boardwalk in Kariya Park.
 
 The terrain is flat. Building details, street furniture, vegetation and background traffic are approximations. Traffic is scenery and does not simulate road rules or vehicle collisions. This game is unsuitable for real-world navigation.
 

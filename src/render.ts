@@ -99,7 +99,7 @@ export class View {
       {
         attributes: ['position', 'color', 'uv'],
         uniforms: ['world', 'viewProjection', 'sunVP', 'eye', 'time', 'shadowPixel', 'vehicle', 'braking'],
-        samplers: ['shadowMap', 'atmosphere', 'reflections', 'asphalt', 'foliage', 'signs'],
+        samplers: ['shadowMap', 'atmosphere', 'reflections', 'asphalt', 'foliage', 'signs', 'groundShadow'],
       },
     )
     this.mat.backFaceCulling = false
@@ -141,8 +141,13 @@ export class View {
     mesh.alwaysSelectAsActiveMesh = true
     return mesh
   }
+  lens?: { fov: number; aspect: number }
   resize() {
-    const ratio = innerWidth / innerHeight
+    const canvas = this.engine.getRenderingCanvas()!
+    const width = canvas.clientWidth,
+      height = canvas.clientHeight
+    if (!width || !height) return
+    const ratio = width / height
     const resolution = this.reduced || this.lowPower ? 1024 : 2048
     if (this.shadow.getSize().width !== resolution) {
       this.shadow.resize(resolution)
@@ -150,9 +155,11 @@ export class View {
     }
     // Keep at least one rendered pixel per CSS pixel, even on slow frames.
     const cap = this.reduced ? 1.8e6 : 5.2e6
-    const scale = Math.max(1, Math.min(devicePixelRatio || 1, Math.sqrt(cap / (innerWidth * innerHeight)), 2))
-    this.engine.setSize(Math.round(innerWidth * scale), Math.round(innerHeight * scale))
-    this.camera.fov = clamp(1.195 + (1.05 - ratio) * 0.43, 1.195, 1.53)
+    const scale = Math.max(1, Math.min(devicePixelRatio || 1, Math.sqrt(cap / (width * height)), 2))
+    this.engine.setSize(Math.round(width * scale), Math.round(height * scale))
+    this.camera.fov = this.lens
+      ? Math.min(1.85, 2 * Math.atan(Math.tan(this.lens.fov / 2) * Math.max(1, this.lens.aspect / ratio)))
+      : clamp(1.195 + (1.05 - ratio) * 0.43, 1.195, 1.53)
   }
   update(p: Player, w: World, dt: number, animate: boolean) {
     const cam = this.camera,

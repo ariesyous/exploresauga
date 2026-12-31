@@ -1,0 +1,141 @@
+import { clamp, Player, type World } from './world.ts'
+import { nearestPhoto, photos, streetView } from './photos.ts'
+import type { Controls } from './input.ts'
+import type { View } from './render.ts'
+
+const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
+
+// A separate camera leaves the player's car, altitude and discoveries untouched.
+export class Tour {
+  private observer = new Player()
+  private index = 0
+  private zoom = 1
+  private world: World
+  private view: View
+  private input: Controls
+  private walk: (p: Player) => void
+  constructor(world: World, view: View, input: Controls, walk: (p: Player) => void) {
+    this.world = world
+    this.view = view
+    this.input = input
+    this.walk = walk
+    this.observer.mode = 4
+    this.observer.altitude = 1.66
+    el('prev').onclick = () => this.go(-1)
+    el('next').onclick = () => this.go(1)
+    el('exitTour').onclick = () => this.exit()
+    el('walkHere').onclick = () => {
+      this.exit()
+      this.walk(this.observer)
+    }
+    for (const button of document.querySelectorAll<HTMLButtonElement>('#layouts button')) {
+      button.onclick = () => this.layout(button.dataset.layout!)
+    }
+    const [plus, minus, reset] = document.querySelectorAll<HTMLButtonElement>('#zoom button')
+    plus.onclick = () => this.changeZoom(1.25)
+    minus.onclick = () => this.changeZoom(0.8)
+    reset.onclick = () => this.frame()
+    el('game').addEventListener(
+      'wheel',
+      (e) => {
+        if (!this.active) return
+        e.preventDefault()
+        this.changeZoom(Math.exp(-clamp(e.deltaY, -100, 100) * 0.002))
+      },
+      { passive: false },
+    )
+    const img = el<HTMLImageElement>('streetImage')
+    img.onerror = () => {
+      img.hidden = true
+      el('imageError').hidden = false
+    }
+    img.onload = () => {
+      img.hidden = false
+      el('imageError').hidden = true
+    }
+    el('panorama').onpointerdown = () => this.link()
+    el('panorama').onclick = () => this.link()
+  }
+  get active() {
+    return !!this.input.observer
+  }
+  get photoOnly() {
+    return document.body.dataset.tour === 'photo'
+  }
+  start(p: Player, selected?: string) {
+    this.input.clear()
+    if (document.pointerLockElement) document.exitPointerLock()
+    el('notice').hidden = true
+    this.input.observer = this.observer
+    const index = selected ? photos.findIndex((q) => q.landmark === selected || q.id === selected) : -1
+    this.index = index < 0 ? nearestPhoto(p) : index
+    this.layout('compare')
+    this.go(0)
+    el('game').focus({ preventScroll: true })
+  }
+  private layout(layout: string) {
+    document.body.dataset.tour = layout
+    for (const b of document.querySelectorAll<HTMLButtonElement>('#layouts button')) {
+      b.setAttribute('aria-pressed', String(layout === b.dataset.layout))
+    }
+    this.view.resize()
+  }
+  private exit() {
+    this.input.clear()
+    this.input.observer = undefined
+    delete document.body.dataset.tour
+    this.view.lens = undefined
+    this.view.resize()
+    this.view.shadow.resetRefreshCounter()
+    el('game').focus({ preventScroll: true })
+  }
+  private go(step: number) {
+    this.index = (this.index + step + photos.length) % photos.length
+    const shot = photos[this.index]
+    el('viewTitle').textContent = shot.title
+    el('sequence').textContent = this.index + 1 + ' / ' + photos.length
+    el('photoYear').textContent = String(shot.year)
+    const source = el<HTMLAnchorElement>('source'),
+      licence = el<HTMLAnchorElement>('licence')
+    source.href = 'https://commons.wikimedia.org/?curid=' + shot.source
+    source.textContent = shot.author + ' ↗'
+    licence.href =
+      'https://creativecommons.org/' +
+      (shot.licence === 'CC0'
+        ? 'publicdomain/zero/1.0/'
+        : shot.licence === 'CC BY 4.0'
+          ? 'licenses/by/4.0/'
+          : 'licenses/by-sa/4.0/')
+    licence.textContent = shot.licence
+    const img = el<HTMLImageElement>('streetImage')
+    img.alt = shot.title + ' in ' + shot.year
+    img.hidden = el('imageError').hidden = true
+    img.src = './photos/' + shot.id + '.jpg'
+    this.frame()
+  }
+  private frame() {
+    const { x, z, yaw, pitch } = photos[this.index]
+    Object.assign(this.observer, { x, z, yaw, pitch })
+    this.zoom = 1
+    this.changeZoom(1)
+    this.link()
+    this.view.shadow.resetRefreshCounter()
+  }
+  private link() {
+    el<HTMLAnchorElement>('panorama').href = streetView(this.world.city, this.observer)
+  }
+  private changeZoom(factor: number) {
+    const shot = photos[this.index]
+    this.zoom = clamp(this.zoom * factor, 0.67, 3)
+    this.view.lens = { fov: shot.fov / this.zoom, aspect: shot.aspect }
+    this.view.resize()
+  }
+  key(code: string) {
+    if (code === 'Escape' || code === 'KeyV') this.exit()
+    if (code === 'ArrowRight') this.go(1)
+    if (code === 'ArrowLeft') this.go(-1)
+    if (code === 'Equal' || code === 'NumpadAdd') this.changeZoom(1.25)
+    if (code === 'Minus' || code === 'NumpadSubtract') this.changeZoom(0.8)
+    if (code === 'KeyR') this.frame()
+  }
+}

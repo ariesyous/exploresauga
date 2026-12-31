@@ -1,4 +1,6 @@
 const paths = {
+  photo:
+    '<rect x="2" y="3" width="20" height="18" rx="3"/><circle cx="8" cy="9" r="2"/><path d="m3 18 5-5 3 3 5-6 6 7"/>',
   Fly: '<path d="M12 2 1.7 20l10.3-4.8L22.3 20 12 2Zm0 0v13.2"/>',
   Drive: '<path d="m3 10 2.5-6h13l2.5 6v8H3Zm0 0h18M6 14h2m8 0h2M5 18v2m14-2v2M3 9H1m20 0h2"/>',
   pin: '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 23S3 14.2 3 9.8a9 9 0 1 1 18 0C21 14.2 12 23 12 23ZM8.5 9.7a3.5 3.5 0 1 0 7 0 3.5 3.5 0 1 0-7 0"/>',

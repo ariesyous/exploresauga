@@ -1,7 +1,7 @@
 import type { Scene } from '@babylonjs/core/scene.js'
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js'
 import { Texture } from '@babylonjs/core/Materials/Textures/texture.js'
-import { random } from './world.ts'
+import { random, type Building } from './world.ts'
 
 function texture(
   scene: Scene,
@@ -60,10 +60,10 @@ export const labels = [
   'Absolute Ave',
   'Square One Dr',
   'Living Arts Dr',
-  'Prince of Wales Dr',
-  'Rathburn Rd W',
-  'Webb Dr',
-  'Mississauga Valley Blvd',
+  'CIBC',
+  'SYMCOR',
+  'E X C H A N G E',
+  'SQUAREONE',
   'Robert Speck Pkwy',
   'SQUARE ONE',
   'HOLT RENFREW',
@@ -90,6 +90,17 @@ export function signage(scene: Scene) {
     for (const [i, label] of labels.entries()) {
       g.save()
       g.translate(0, 128 * i)
+      if (i >= 11 && i <= 14) {
+        g.fillStyle = ['#932537', '#d3d1c9', '#151724', '#000000'][i - 11]
+        g.fillRect(0, 0, 1024, 128)
+        g.fillStyle = i === 12 ? '#142e41' : '#ffffff'
+        g.font = 'bold 92px sans-serif'
+        g.translate(512, 68)
+        g.scale(872 / g.measureText(label).width, 1)
+        g.fillText(label, 0, 0)
+        g.restore()
+        continue
+      }
       if (i >= 16) {
         const digit = i >= 25
         g.fillStyle =
@@ -105,7 +116,7 @@ export function signage(scene: Scene) {
         g.restore()
         continue
       }
-      g.fillStyle = i ? '#086148' : '#fafcff'
+      g.fillStyle = i ? '#134482' : '#fafcff'
       g.fillRect(0, 0, 1024, 128)
       g.fillStyle = g.strokeStyle = i ? '#ffffff' : '#143983'
       g.lineWidth = i ? 4 : 7
@@ -121,6 +132,45 @@ export function signage(scene: Scene) {
         g.fillText(label, 512, 66, 963)
       }
       g.restore()
+    }
+  })
+}
+
+// Bake the silhouettes onto the ground once. The sharp, local depth map handles
+// close objects. This layer keeps high-rise shadows visible across whole blocks.
+export function blockShadows(scene: Scene, buildings: Building[]) {
+  return texture(scene, 'city ground shadows', 2048, 2048, (ctx) => {
+    ctx.fillStyle = 'black'
+    ctx.fillRect(0, 0, 2048, 2048)
+    ctx.scale(2048 / 2304, 2048 / 2304)
+    ctx.translate(972, 1252)
+    ctx.scale(1, -1)
+    ctx.fillStyle = 'white'
+    for (const { p, holes = [], height } of buildings) {
+      const u = (height * 82) / 130,
+        v = (height * 62) / 130
+      ctx.beginPath()
+      for (const ring of [p, ...holes]) {
+        ctx.moveTo(ring[0][0] + u, ring[0][1] + v)
+        for (const [x, z] of ring) ctx.lineTo(x + u, z + v)
+        ctx.closePath()
+      }
+      ctx.fill('evenodd')
+      // Use the same winding on every face so overlapping shadows add.
+      ctx.beginPath()
+      for (const ring of [p, ...holes])
+        for (let i = 0; i < ring.length; i++) {
+          const [x, z] = ring[i],
+            [a, b] = ring[(i + 1) % ring.length]
+          ctx.moveTo(x, z)
+          if ((a - x) * v > (b - z) * u) ctx.lineTo(a, b)
+          else ctx.lineTo(x + u, z + v)
+          ctx.lineTo(a + u, b + v)
+          if ((a - x) * v > (b - z) * u) ctx.lineTo(x + u, z + v)
+          else ctx.lineTo(a, b)
+          ctx.closePath()
+        }
+      ctx.fill()
     }
   })
 }

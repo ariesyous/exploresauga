@@ -39,6 +39,10 @@ export const types = {
   panel: 24,
   roofing: 25,
   tyre: 26,
+  mirror: 27,
+  smoked: 28,
+  fence: 29,
+  limestone: 30,
 }
 export function offset([x, y, z]: V, [a, b, c]: V): V {
   return [x + a, y + b, z + c]

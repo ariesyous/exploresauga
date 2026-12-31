@@ -136,7 +136,7 @@ function touches(x: number, z: number, shape: Shape, r: number) {
   return false
 }
 
-export type Obstacle = Shape & { height: number }
+export type Obstacle = Shape & { height: number; boardwalk?: Point[] }
 const key = (x: number, z: number) => Math.floor(x / 40) * 10000 + Math.floor(z / 40)
 export class World {
   city: City
@@ -146,7 +146,10 @@ export class World {
   constructor(city: City) {
     this.city = city
     for (const b of city.buildings) this.obstacle(b)
-    for (const w of city.surfaces) if (w.kind === 'water') this.obstacle({ ...w, height: 0.1 })
+    const deck = city.surfaces.find((s) => s.id === 1532583260)
+    for (const w of city.surfaces)
+      if (w.kind === 'water')
+        this.obstacle({ ...w, height: 0.1, boardwalk: w.id === 47161380 ? deck?.p : undefined })
     for (const road of city.roads) {
       if (road.name) this.index(road, this.streets, 48)
       if (road.width >= 3) this.index(road, this.tarmac, road.width / 2 + 2)
@@ -187,7 +190,12 @@ export class World {
     })
   }
   blocked(x: number, z: number, y = 0, r = 0.26) {
-    return this.grid.get(key(x, z))?.some((o) => o.height >= y && touches(x, z, o, r)) || false
+    return (
+      this.grid
+        .get(key(x, z))
+        ?.some((o) => o.height >= y && touches(x, z, o, r) && !(o.boardwalk && inRing(x, z, o.boardwalk))) ||
+      false
+    )
   }
   street(x: number, z: number) {
     if (x > -42 && x < 54 && z >= -10 && z < 162) return landmarks[0].name

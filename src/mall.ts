@@ -17,7 +17,22 @@ function doorway(g: Batch, [x, z]: Point, yaw: number, number: number) {
   box(0, 4.13, -0.68, 13.8, 0.46, 4.82, silver)
   box(0, 3.87, -0.68, 13.3, 0.09, 4.61, charcoal)
   for (const x of [-5.9, 5.9]) box(x, 1.95, -1.46, 0.18, 3.9, 0.18, silver)
-  sign(16, 0, 4.79, -3.08, 8.6, 1)
+  if (number === 3) {
+    const f = facade(g, x, z, yaw)
+    // Brushed metal fascia and individually cut letters above the south doors.
+    for (let j = 0; j < 20; j++) {
+      const u = (j - 9.5) * 0.707
+      f.box(u, 4.05, -3.26 + 0.011 * u * u, 0.765, 0.77, 0.42, 0xc3c3bc)
+    }
+    g.quad(
+      f.p(-3.7, 4.51, -3.46),
+      f.p(3.7, 4.51, -3.46),
+      f.p(3.7, 5.71, -3.46),
+      f.p(-3.7, 5.71, -3.46),
+      14 << 16,
+      types.sign,
+    )
+  } else sign(16, 0, 4.79, -3.08, 8.6, 1)
   sign([1, 3, 7, 8, 9].indexOf(number) + 27, 5.15, 3.07, -1.59, 1.14, 1.48)
 }
 
@@ -26,7 +41,8 @@ function south(g: Batch, world: World, door: Point) {
   g.ground(302, 218, 47, 15, 0.025, 0xc7bdb1, types.paving)
   const x = 301.7,
     z = 241.8
-  g.cylinder(x, 0, z, 15.1, 19.1, jade, 56, 15.1, glass)
+  g.cylinder(x, 0, z, 15.1, 19.1, 0xa1ccc0, 56, 15.1, glass)
+  for (const y of [5.22, 10.38, 15.55, 18.93]) g.cylinder(x, y, z, 15.17, 0.115, silver, 56)
   world.obstacle({
     p: Array.from({ length: 32 }, (_, i) => [x + 15.1 * sin((i * tau) / 32), z + 15.1 * cos((i * tau) / 32)]),
     height: 20,
@@ -36,7 +52,7 @@ function south(g: Batch, world: World, door: Point) {
     const a = (i * tau) / 56
     g.cylinder(x + 15.12 * sin(a), 0, z + 15.12 * cos(a), 0.07, 19.36, silver, 5)
   }
-  g.box(302.8, 5.12, 226.5, 14.37, 10.24, 6.92, jade, 0, glass)
+  g.box(302.8, 5.12, 226.5, 14.37, 10.24, 6.92, 0x84afa7, 0, glass)
   doorway(g, [door[0], door[1] - 0.68], 0, 3)
   const holt = facade(g, 267.9, 225.05, -0.803)
   holt.box(0, 7.35, 0, 32.8, 14.7, 1.32, 0x484345, types.panel)
@@ -46,12 +62,36 @@ function south(g: Batch, world: World, door: Point) {
   harry.box(4, 5.4, -0.47, 16.6, 10.8, 0.59, 0x211f20, types.panel)
   harry.sign(18, 4, 8.24, -0.83, 11.1, 1.06)
   for (const u of [-4, 4, 12]) harry.box(u, 2, -0.86, 7.7, 3.98, 0.4, 0x59717b, glass)
+  for (const u of [294.8, 308.2]) {
+    planter(g, u, 218.45, 1.43, 1.35, u * 10)
+    world.block(u, 218.45, 1.43, 1.35, 0.85)
+    for (const a of [-0.66, 0, 0.66]) g.ball(u + a * 0.45, 1.54, 218.45, 0.46, 0.93, 0.38, 0x617f31, 8)
+  }
   for (const u of [289, 316]) {
     planter(g, u, 217.9, 2.13, 2, 38 + u)
     world.block(u, 217.9, 2.13, 2)
+    for (let j = 0; j < 13; j++) {
+      const a = (j * tau) / 13
+      const tip: V = [u + cos(a) * 1.14, 2.05 + cos(j * 2) * 0.41, 217.9 + sin(a) * 1.14]
+      const crown: V = [u + cos(a) * 0.69, tip[1] + 0.42, 217.9 + sin(a) * 0.69]
+      g.rod([u, 0.74, 217.9], crown, 0.04, 0x65752c, 5)
+      for (const s of [-1, 1])
+        g.tri(
+          tip,
+          crown,
+          [crown[0] + s * 0.17 * sin(a), crown[1] - 0.14, crown[2] - s * 0.17 * cos(a)],
+          j % 2 ? 0x819941 : 0x65882c,
+        )
+    }
   }
   for (let i = -4; i <= 4; i++) g.cylinder(303 + i * 2.4, 0, 212, 0.103, 1.04, silver)
-  for (let i = -1; i <= 1; i += 2) g.ground(303 + i * 3.1, 204, 0.16, 13, 0.053, chalk, types.lines)
+  g.ground(303, 203.61, 6.22, 14.72, 0.053, 0xb59e8c, types.paving)
+  for (const i of [-1, 1]) g.ground(303, 203.61 + i * 7.39, 18.55, 0.34, 0.056, 0xa67d62, types.brick)
+  for (const x of [290, 313]) {
+    g.cylinder(x, 0, 216.4, 0.089, 5.44, silver)
+    g.cylinder(x, 5.45, 216.4, 0.105, 0.63, 0xfff8d8, 10, 0.105, types.glow)
+  }
+  for (let i = -1; i <= 1; i += 2) g.ground(303 + i * 3.1, 204, 0.16, 13, 0.056, chalk, types.lines)
 }
 
 function north(g: Batch, door: Point) {

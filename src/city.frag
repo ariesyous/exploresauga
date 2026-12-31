@@ -4,7 +4,7 @@ varying vec3 pos,light,smoothN;
 varying vec2 tex;
 uniform vec3 eye, vehicle;
 uniform float time,shadowPixel,braking;
-uniform sampler2D shadowMap, atmosphere, reflections, asphalt, foliage, signs;
+uniform sampler2D shadowMap, atmosphere, reflections, asphalt, foliage, signs, groundShadow;
 const vec3 sun=vec3(-.495,.785,-.374);
 
 float hash(vec2 p){
@@ -62,6 +62,12 @@ void main(){
   if(dot(n,dir)>0.)n=-n;
   float ndl=max(dot(n,sun),0.);
   float shadow=shade(ndl);
+  if(pos.y<7.){
+    vec2 groundUV=(pos.xz+vec2(972.,1052.))/2304.;
+    float building=texture2D(groundShadow,groundUV).r;
+    if(any(greaterThan(abs(groundUV-.5),vec2(.5))))building=0.;
+    shadow=max(shadow,building*.82*(1.-smoothstep(.15,7.,pos.y)));
+  }
   vec3 refl=reflect(dir,n);
   float fresnel=pow(1.-max(0.,dot(-dir,n)),3.);
   vec3 ambient=vec3(.48,.55,.66)+vec3(.064,.078,.073)*n.y;
@@ -143,7 +149,9 @@ void main(){
   }else if(k==17.) {
     float row=floor(vCol.r*255.+.5);
     vec2 st=vec2(row>=25.?.5+(tex.x-.5)*.154:tex.x,1.-(row+1.-tex.y)/32.);
-    lit=texture2D(signs,st).rgb*(.51+.56*lighting);
+    vec3 label=texture2D(signs,st).rgb;
+    if(row==14.&&label.r<.37)discard;
+    lit=row==14.?vec3(.97):label*(.51+.56*lighting);
   }else if(k==18.)lit=c+braking*vec3(.39,.29,.17);
   else if(k==22.)lit*=.76+.45*grain(tex);
   else if(k==23.){
@@ -164,6 +172,37 @@ void main(){
   }else if(k==25.){
     vec2 roofTile=pos.xz/vec2(6.,9.);
     lit*=.64+.12*hash(floor(roofTile))+.48*grain(pos.xz*.23)-.058*edge(roofTile,.004);
+  }
+  if(k==27.||k==28.){
+    // Neighbouring panes reflect the same sky, with a slight warp at the seams.
+    vec2 uv=tex/vec2(1.55,2.);
+    float cell=hash(floor(uv));
+    vec3 r=normalize(refl+vec3(cell-.5,fract(uv.y)-.5,.0)*.018);
+    vec3 reflected=mix(env(r),sky(r),smoothstep(-.21,.04,r.y));
+    float skyline=.08+.31*hash(vec2(floor(atan(r.x,r.z)*6.),.33));
+    float low=1.-smoothstep(skyline-.008,skyline+.006,r.y+pos.y*.003);
+    reflected=mix(reflected,env(normalize(vec3(r.x,r.y-.16,r.z)))*.65,low);
+    float frame=edge(uv,.013);
+    vec3 silver=c*(.2+reflected*.99)*(.95+.1*cell);
+    vec3 dark=c*(.34+.72*reflected+.18*cell);
+    lit=k==27.?mix(silver,vec3(.47,.53,.6),frame):mix(dark,c*.27,frame);
+  }
+  if(k==30.){
+    vec2 panel=tex/vec2(3.4,3.);
+    vec2 cell=fract(panel);
+    float seed=hash(floor(panel));
+    vec3 glass=(vec3(.082,.109,.124)+env(refl)*.36)*(.5+seed*.49);
+    float sill=step(cell.y,.13);
+    float pier=max(step(cell.x,.094),step(.87,hash(vec2(floor(panel.x),.2))));
+    lit=mix(glass,lit,max(pier,sill));
+    if(cell.y>.13 && cell.y<.39 && pier<.5)lit=mix(glass,lit,.43)+.046;
+    if(cell.y>.38 && cell.y<.409)lit=c*lighting*.72;
+    lit*=.74+.26*smoothstep(.0,.33,1.-cell.y);
+  }
+  if(k==29.){
+    vec2 wire=abs(fract(tex*vec2(9.,6.)+.5)-.5);
+    bool border=min(min(tex.x,3.-tex.x),min(tex.y,1.8-tex.y))<.039;
+    if(!border && min(wire.x,wire.y)>.045) discard;
   }
   if(k==26.){
     vec2 hub=tex-.5;

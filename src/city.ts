@@ -1,4 +1,6 @@
-import { absolute, rail } from './hurontario.ts'
+import { blockShadows } from './textures.ts'
+import { bespoke } from './skyline.ts'
+import { absolute, rail, workZone } from './hurontario.ts'
 import { parking } from './parking.ts'
 import { Matrix } from '@babylonjs/core/Maths/math.vector.js'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
@@ -15,6 +17,7 @@ const palette = [0xc3c7c6, 0xb2aba4, 0x7a98a4, 0xa4b3be, 0xe0ded5, 0xb5b5ae, 0x9
 const onSquare = (x: number, z: number) => x > -36 && x < 58 && z > -10 && z < 171
 
 function building(g: Batch, b: Building) {
+  if (bespoke(g, b)) return
   if (
     [
       57827130, 76584392, 76584398, 46973969, 45787364, 46973971, 28278757, 28292210, 373162246, 20666451,
@@ -73,6 +76,7 @@ export class CityScene {
   constructor(view: View, world: World) {
     this.view = view
     const { city } = world
+    view.mat.setTexture('groundShadow', blockShadows(view.scene, city.buildings))
     const ground = new Batch()
     // Small ground tiles keep depth precision stable on phone GPUs at shallow viewing angles.
     for (let x = -1500; x <= 1700; x += 80)
@@ -138,6 +142,7 @@ export class CityScene {
     parking(world, group)
     absolute(group(948, 65, 'building'), world)
     rail(group(897, 100, 'building'), world)
+    workZone(group(897, 100, 'building'), world)
     const junctions = new Batch()
     crossings(junctions)
     this.chunk(view.mesh(junctions, 'traffic lights'), false)
