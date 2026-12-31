@@ -55,7 +55,7 @@ To use an installed Chromium executable on Linux, run `CHROMIUM_PATH=/usr/bin/ch
 
 ## Publish
 
-In GitHub Pages settings, use **GitHub Actions** as the source. The Pages workflow tests pull requests and deploys the contents of `dist/` after a successful build and Chromium tests on `main`. You can also run it manually on `main`. The cross-browser workflow checks Firefox and WebKit on pull requests and on demand.
+In GitHub Pages settings, use **GitHub Actions** as the source. The Pages workflow tests pull requests and deploys the contents of `dist/` after a successful build and Chromium tests on `main`. You can also run it manually on `main`. The cross-browser workflow checks Firefox and WebKit on pull requests and on demand. Enable **Check the published GitHub Pages build** in a manual run to test the live site. The same option works locally with `TEST_PAGES=true npm run test:browser`.
 
 All runtime assets use relative URLs and ship with the game. No secrets or map downloads are required for a regular build. Use a web server to serve the files, since the app fetches the map with HTTP.
 

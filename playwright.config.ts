@@ -1,18 +1,24 @@
 import { defineConfig } from '@playwright/test'
 
+const live = process.env.TEST_PAGES === 'true'
+const preview = 'http://127.0.0.1:4190/exploresauga/'
+
 export default defineConfig({
   testDir: './tests',
   testMatch: '*.spec.ts',
   timeout: 200_000,
   expect: { timeout: 45_000 },
   workers: 1,
-  webServer: {
-    command:
-      'npm run preview -- --base=/exploresauga/ --host 127.0.0.1 --port 4190 --strictPort --bypass-lock',
-    url: 'http://127.0.0.1:4190/exploresauga/',
-  },
+  webServer: live
+    ? undefined
+    : {
+        command:
+          'npm run preview -- --base=/exploresauga/ --host 127.0.0.1 --port 4190 --strictPort --bypass-lock',
+        url: preview,
+      },
   use: {
-    baseURL: 'http://127.0.0.1:4190/exploresauga/',
+    baseURL: live ? 'https://ariesyous.github.io/exploresauga/' : preview,
+    navigationTimeout: 35000,
     viewport: { width: 960, height: 640 },
     screenshot: 'only-on-failure',
   },

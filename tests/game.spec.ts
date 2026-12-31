@@ -1,12 +1,24 @@
 import { test, expect } from '@playwright/test'
 
-test('play directly, collect a landmark, reset, and keep the card after reload', async ({ page }) => {
+test.beforeEach(async ({ page }) => {
+  page.on('requestfailed', (request) =>
+    console.log('Request failed', request.url(), request.failure()?.errorText),
+  )
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') console.log('Browser error', msg.text().slice(0, 600))
+  })
+  page.on('crash', () => console.log('The browser process crashed'))
+})
+
+test('play directly, collect a landmark, reset, and keep the card after reload', async ({
+  page,
+  baseURL,
+}) => {
   const errors: string[] = [],
     external: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('request', (r) => {
-    if (/^https?:/.test(r.url()) && !r.url().startsWith('http://127.0.0.1:4190/exploresauga/'))
-      external.push(r.url())
+    if (/^https?:/.test(r.url()) && !r.url().startsWith(baseURL!)) external.push(r.url())
   })
   page.on('response', (r) => {
     if (r.status() >= 400) errors.push(String(r.status()) + ' ' + r.url())
