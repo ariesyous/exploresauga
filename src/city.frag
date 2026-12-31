@@ -34,9 +34,9 @@ vec2 uvSphere(vec3 dir) {
 vec3 sky(vec3 dir) {
   vec2 uv=uvSphere(dir);
   uv.x+=.946;
-  // Sample across the panorama seam with continuous texture derivatives.
-  if(abs(dir.x)<-.1*dir.z) uv.x=atan(-dir.x,-dir.z)*.159155+.946;
-  vec3 col=texture2D(atmosphere,uv).rgb;
+  // Keep both sets of texture derivatives continuous on their visible half of the sky.
+  vec2 opposite=vec2(fract(uv.x-.446)+.446,uv.y);
+  vec3 col=mix(texture2D(atmosphere,uv).rgb,texture2D(atmosphere,opposite).rgb,step(dir.z,0.));
   col=pow(col,vec3(1.32,1.01,.86))*vec3(.96,1.047,1.09);
   return mix(vec3(.893,.917,.949),col,smoothstep(-.025,.14,dir.y));
 }

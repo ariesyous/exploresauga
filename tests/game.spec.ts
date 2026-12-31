@@ -13,6 +13,7 @@ test.beforeEach(async ({ page }) => {
 test('play directly, collect a landmark, reset, and keep the card after reload', async ({
   page,
   baseURL,
+  browserName,
 }) => {
   const errors: string[] = [],
     external: string[] = []
@@ -76,6 +77,7 @@ test('play directly, collect a landmark, reset, and keep the card after reload',
   await expect(page.locator('#invertY')).not.toBeChecked()
   await page.locator('#invertY').check()
   await page.locator('#follow').check()
+  if (browserName === 'chromium') await page.locator('#capture').check()
   await page.locator('#flightLimit').press('Home')
   await expect(page.locator('#limit')).toHaveText('15')
   expect(
@@ -91,6 +93,12 @@ test('play directly, collect a landmark, reset, and keep the card after reload',
   await expect(page.locator('#marker b')).toHaveText('Square One')
   await expect(page.locator('#gear')).toHaveText('94 m')
   await expect(page.locator('#count')).toHaveText('1')
+  if (browserName === 'chromium') {
+    await page.locator('#game').click()
+    await expect(page.locator('#mouseLabel')).toHaveText('Esc to release')
+    await page.evaluate(() => document.exitPointerLock())
+    await expect(page.locator('#mouseLabel')).toHaveText('Click to look')
+  }
   expect(errors).toEqual([])
   expect(external).toEqual([])
 })

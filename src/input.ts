@@ -59,14 +59,14 @@ export class Controls {
       lastY = 0
     canvas.addEventListener('pointerdown', (e) => {
       if (this.lookId !== -1 || document.pointerLockElement) return
-      if (e.pointerType === 'mouse' && this.capture && canvas.requestPointerLock) {
-        // Dragging stays available if the browser denies the request.
-        canvas.requestPointerLock()?.catch(() => {})
-      }
       this.lookId = e.pointerId
       canvas.setPointerCapture(e.pointerId)
       lastX = e.clientX
       lastY = e.clientY
+      if (e.pointerType === 'mouse' && this.capture && canvas.requestPointerLock) {
+        // Capture drag first. Chromium rejects setPointerCapture once pointer lock starts.
+        canvas.requestPointerLock()?.catch(() => {})
+      }
     })
     canvas.addEventListener('pointermove', (e) => {
       if (e.pointerId !== this.lookId || document.pointerLockElement) return
