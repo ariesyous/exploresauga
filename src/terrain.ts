@@ -1,0 +1,152 @@
+import data from './relief.json' with { type: 'json' }
+import type { Bridge } from './bridges.ts'
+import { types, type Batch } from './geometry.ts'
+
+const { step, rows } = data
+const size = rows.length
+const heights = new Float32Array(size * size)
+for (let j = 0; j < size; j++) {
+  let cm = 0
+  for (let i = 0; i < size; i++) {
+    cm += rows[j][i]
+    heights[j * size + i] = cm / 100
+  }
+}
+
+// Metres relative to 150 m above sea level. Interpolate the two actual triangles
+// of the rendered ground, including where a wheel straddles their diagonal.
+type Grade = (x: number, z: number, h: number) => number
+export function elevation(x: number, z: number, profile?: Grade) {
+  const u = Math.min(size - 1, Math.max(0, (x - data.x) / step))
+  const v = Math.min(size - 1, Math.max(0, (z - data.z) / step))
+  const i = Math.min(size - 2, Math.floor(u)),
+    j = Math.min(size - 2, Math.floor(v))
+  const k = j * size + i,
+    a = u - i,
+    b = v - j
+  let left = heights[k + size],
+    right = heights[k + 1]
+  let tip = heights[a + b <= 1 ? k : k + size + 1]
+  // Profile the three grid nodes before interpolation so every paint mark
+  // and camera sample uses the same triangle plane, even on a curved ramp.
+  if (profile) {
+    const x0 = i * step + data.x,
+      z0 = j * step + data.z
+    left = profile(x0, z0 + step, left)
+    right = profile(x0 + step, z0, right)
+    tip = a + b <= 1 ? profile(x0, z0, tip) : profile(x0 + step, z0 + step, tip)
+  }
+  if (a + b <= 1) return tip * (1 - a - b) + right * a + left * b
+  return tip * (a + b - 1) + left * (1 - a) + right * (1 - b)
+}
+
+// Rotate a vehicle to the contact plane under its axles. Positive pitch in
+// Babylon looks down. Use two samples per axis so steering stays smooth.
+export function grade(x: number, z: number, heading: number, half = 1.39, bridge?: Bridge) {
+  const h = (a: number, b: number) => bridge?.surface(a, b) ?? elevation(a, b)
+  const u = Math.sin(heading) * half,
+    v = Math.cos(heading) * half
+  return {
+    pitch: Math.atan2(h(x - u, z - v) - h(x + u, z + v), 2 * half),
+    roll: Math.atan2(h(x + v, z - u) - h(x - v, z + u), 2 * half),
+  }
+}
+
+// Tile the base on grid lines for frustum culling, with a shared boundary row.
+export const tileWidth = 26 * step
+export function baseMesh(g: Batch, x: number, z: number) {
+  const side = 27
+  for (let j = 0; j < side; j++)
+    for (let i = 0; i < side; i++) {
+      const n = g.positions.length / 3
+      g.positions.push(x + i * step, -0.14, z + j * step)
+      g.colors.push(165 / 255, 206 / 255, 114 / 255, types.lawn)
+      g.uv.push(0, 0)
+      if (i && j) g.indices.push(n - side - 1, n - side, n - 1, n - 1, n - side, n)
+    }
+}
+
+// A long flat triangle across a hill cuts through the hill even if all three
+// corners are at the right height. Clip the paving, paint and kerbs to exactly
+// the same planes as the base. Reuse both sides of each cut and keep their UVs.
+export function drape(g: Batch, start = 0, surface = elevation) {
+  const { positions: p, indices, uv, colors } = g
+  const end = indices.length
+  function axis(i: number, d: number) {
+    return d === 0 ? p[i * 3] : d === 1 ? p[i * 3 + 2] : p[i * 3] + p[i * 3 + 2]
+  }
+  function cut(a: number, b: number, t: number) {
+    const k = p.length / 3
+    for (let i = 0; i < 3; i++) p.push(p[3 * a + i] + t * (p[3 * b + i] - p[3 * a + i]))
+    for (let i = 0; i < 2; i++) uv.push(uv[2 * a + i] + t * (uv[2 * b + i] - uv[2 * a + i]))
+    for (let i = 0; i < 4; i++) colors.push(colors[4 * a + i])
+    return k
+  }
+  function split(poly: number[], d: number) {
+    for (; d < 3; d++) {
+      let lo = Infinity,
+        hi = -Infinity
+      for (const i of poly) {
+        const q = axis(i, d)
+        lo = Math.min(lo, q)
+        hi = Math.max(hi, q)
+      }
+      const plane = step * Math.round((lo + hi) / (step * 2))
+      if (plane <= lo + 0.0001 || plane >= hi - 0.0001) continue
+      const lower: number[] = [],
+        upper: number[] = []
+      let last = poly[poly.length - 1],
+        prev = axis(last, d) - plane
+      for (const i of poly) {
+        const q = axis(i, d) - plane
+        if (prev * q < 0) {
+          const mid = cut(last, i, prev / (prev - q))
+          lower.push(mid)
+          upper.push(mid)
+        }
+        if (q <= 0) lower.push(i)
+        if (q >= 0) upper.push(i)
+        last = i
+        prev = q
+      }
+      split(lower, d)
+      split(upper, d)
+      return
+    }
+    for (let j = 2; j < poly.length; j++) indices.push(poly[0], poly[j - 1], poly[j])
+  }
+  for (let i = start; i < end; i += 3) {
+    const a = indices[i],
+      b = indices[i + 1],
+      c = indices[i + 2]
+    if (Math.max(p[3 * a + 1], p[3 * b + 1], p[3 * c + 1]) > 0.22) continue
+    for (let d = 0; d < 3; d++) {
+      const x = axis(a, d),
+        y = axis(b, d),
+        z = axis(c, d)
+      if (Math.floor((Math.min(x, y, z) + 0.0001) / step) >= Math.floor((Math.max(x, y, z) - 0.0001) / step))
+        continue
+      split([a, b, c], d)
+      // Move the last emitted triangle into the original slot.
+      indices[i + 2] = indices.pop()!
+      indices[i + 1] = indices.pop()!
+      indices[i] = indices.pop()!
+      break
+    }
+  }
+  const above = (g.aboveGround = new Float32Array(p.length / 3))
+  let k = 0,
+    pad = g.foundations[k]
+  let floor = pad && elevation(pad.x, pad.z)
+  for (let i = 0; i < p.length; i += 3) {
+    if (pad && i >= pad.end) {
+      pad = g.foundations[++k]
+      if (pad) floor = elevation(pad.x, pad.z)
+    }
+    const y = p[i + 1]
+    above[i / 3] = y
+    if (pad && i >= pad.first && y > 0.22) p[i + 1] += floor
+    else p[i + 1] += surface(p[i], p[i + 2])
+  }
+  return g
+}

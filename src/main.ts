@@ -1,10 +1,9 @@
 import { photos } from './photos.ts'
-import { skyline } from './skyline.ts'
-import { World, Player } from './world.ts'
+import { Player } from './world.ts'
 import { View } from './render.ts'
 import { Car } from './car.ts'
 import { Rider } from './rider.ts'
-import { CityScene } from './city.ts'
+import { cityWorld, CityScene } from './city.ts'
 import { HUD, initIcons } from './hud.ts'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!
@@ -17,12 +16,15 @@ async function boot() {
     return r.json()
   })
   const view = new View(canvas)
-  const world = new World(skyline(await map))
+  const world = cityWorld(await map)
   const city = new CityScene(view, world)
   const car = new Car(view)
   const rider = new Rider(view)
   const player = new Player()
   const hud = new HUD(player, world, view, canvas)
+  const params = new URLSearchParams(location.search)
+  const visit = params.get('visit')
+  if (visit) hud.visit(visit)
   let resized = true
   window.addEventListener('resize', () => {
     resized = true
@@ -30,7 +32,7 @@ async function boot() {
   let ready = false
   view.engine.runRenderLoop(() => {
     if (document.hidden) return
-    const dt = Math.min(view.engine.getDeltaTime() / 1000, 0.5)
+    const dt = Math.min(view.engine.getDeltaTime() / 1000, view.software ? 0.75 : 0.5)
     if (resized) {
       view.resize()
       resized = false
@@ -57,7 +59,7 @@ async function boot() {
       loading.hidden = true
       document.querySelector<HTMLElement>('#hud')!.hidden = false
       canvas.focus({ preventScroll: true })
-      const spot = new URLSearchParams(location.search).get('view')
+      const spot = params.get('view')
       if (spot && photos.some((photo) => photo.id === spot)) hud.tour.start(player, spot)
     }
   })

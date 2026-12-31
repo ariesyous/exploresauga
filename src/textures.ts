@@ -64,7 +64,7 @@ export const labels = [
   'SYMCOR',
   'E X C H A N G E',
   'SQUAREONE',
-  'Robert Speck Pkwy',
+  'Rathburn Rd W',
   'SQUARE ONE',
   'HOLT RENFREW',
   'HARRY ROSEN',
@@ -83,10 +83,64 @@ export const labels = [
   '9',
 ]
 
+// Additional destination panels share a second column of the sign atlas.
+// Each row supplies its text, background, optional ink and optional typeface.
+const route = ['#111820', '#ffac4d', 'bold 96px monospace'] as const
+const destinations = [
+  ['City Centre Transit Terminal', '#25292f'],
+  ['MiWay', '#ec5e23', '#ffffff', 'italic bold 98px sans-serif'],
+  ['17 N  HURONTARIO', ...route],
+  ['3   BLOOR', ...route],
+  ['8   CAWTHRA', ...route],
+  ['40  PEARSON AIRPORT', ...route],
+  ['GO Transit', '#047444'],
+  ['Fares   •   Tickets', '#34332e'],
+  ['SQUARE ONE  ↑', '#1463a5'],
+  ['ABCDEFGHIJKLMNO', '#413a32'],
+  ['OLD NAVY', '#16346a'],
+  ['SPORTCHEK', '#39383a', '#ffffff', 'italic bold 94px sans-serif'],
+  ['MOXIES', '#312f30'],
+  ['aroma espresso bar', '#82543a'],
+  ['indigo', '#6c4236'],
+  ['UNIQLO', '#c51e22'],
+  ['earls', '#201d1e', '#ffffff', '95px serif'],
+  ['BMO', '#0653a4'],
+  ['4', '#224653'],
+  ['THE REC ROOM', '#2b292a'],
+  ['Sheridan', '#d2dbe1', '#10243c', 'bold 92px serif'],
+  ['Sheridan', '#232831', '#ffffff', 'bold 92px serif'],
+  ['Hazel McCallion Campus', '#751c23'],
+  ['SHERIDAN', '#005ca8'],
+  ['CINEPLEX', '#152443'],
+  ['CINEMAS', '#152443'],
+  ['IMAX', '#071528', '#51c7ff'],
+  ['UltraAVX', '#942620'],
+  ['D-BOX', '#171921'],
+  ['BOX OFFICE', '#10151b', '#ffe497'],
+  ['NOW SHOWING', '#10151b', '#ffe497'],
+  ['SSU  |  S', '#252931'],
+]
+
 export function signage(scene: Scene) {
-  return texture(scene, 'Ontario signage', 1024, 4096, (g) => {
+  return texture(scene, 'Ontario signage', 2048, 4096, (g) => {
     g.textAlign = 'center'
     g.textBaseline = 'middle'
+    for (const [i, [label, back, ink, font]] of destinations.entries()) {
+      g.save()
+      g.translate(1024, i * 128)
+      g.fillStyle = back
+      g.fillRect(0, 0, 1024, 128)
+      g.fillStyle = ink ?? '#ffffff'
+      g.font = font ?? 'bold 95px sans-serif'
+      if (i + 32 === 41) {
+        for (const [j, letter] of [...label].entries()) g.fillText(letter, (j + 0.5) * 64, 65, 54)
+      } else {
+        g.translate(512, 68)
+        g.scale((i + 32 === 50 ? 88 : 902) / g.measureText(label).width, 1)
+        g.fillText(label, 0, 0)
+      }
+      g.restore()
+    }
     for (const [i, label] of labels.entries()) {
       g.save()
       g.translate(0, 128 * i)

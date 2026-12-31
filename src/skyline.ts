@@ -13,7 +13,11 @@ const exchange = [
   [403, 18, 33, 32, 187, 'EX4'],
   [366, 37, 112, 77, 21, 'Exchange District'],
 ] as const
-const officeHeights = new Map([
+const buildingHeights = new Map([
+  [56435232, 22], // Sheridan A
+  [373162248, 24], // Sheridan B
+  [1101354906, 18], // Sheridan C
+  [32962833, 14], // Cineplex
   [31786649, 71], // 1 City Centre Dr
   [31786650, 65], // 1 Robert Speck Pkwy
   [31786653, 61], // 2 Robert Speck Pkwy
@@ -21,7 +25,7 @@ const officeHeights = new Map([
 
 export function skyline(city: City): City {
   const buildings = city.buildings.map((b) =>
-    officeHeights.has(b.id) ? { ...b, height: officeHeights.get(b.id)! } : b,
+    buildingHeights.has(b.id) ? { ...b, height: buildingHeights.get(b.id)! } : b,
   )
   for (const [i, [x, z, w, d, height, name]] of exchange.entries()) {
     buildings.push({
@@ -190,7 +194,7 @@ function offices(g: Batch, b: Building) {
 
 export function bespoke(g: Batch, b: Building) {
   if (b.kind === 'exchange') district(g, b)
-  else if (officeHeights.has(b.id)) offices(g, b)
+  else if (buildingHeights.has(b.id)) offices(g, b)
   else if (b.id === 1169934910 || b.id === 1169934911) mCity(g, b)
   else if (b.id === 47232157 || b.id === 76584386) ovation(g, b)
   else return false

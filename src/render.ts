@@ -11,6 +11,7 @@ import '@babylonjs/core/Meshes/thinInstanceMesh.js'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import { Batch, sin, cos, types } from './geometry.ts'
 import { clamp, type Player, type World } from './world.ts'
+import { elevation } from './terrain.ts'
 import { leaves, signage } from './textures.ts'
 import vertexSource from './city.vert?raw'
 import fragmentSource from './city.frag?raw'
@@ -39,18 +40,19 @@ export class View {
   mobile: boolean
   reduced: boolean
   lowPower: boolean
+  software: boolean
   distance = 7
   time = 0
   constructor(canvas: HTMLCanvasElement) {
     this.mobile = matchMedia('(pointer: coarse)').matches
-    this.reduced = this.mobile
     this.engine = new Engine(canvas, true, {
       preserveDrawingBuffer: false,
       stencil: false,
       powerPreference: 'high-performance',
     })
-    this.lowPower =
-      this.mobile || /swiftshader|llvmpipe|software renderer/i.test(this.engine.getGlInfo().renderer)
+    this.software = /swiftshader|llvmpipe|software renderer/i.test(this.engine.getGlInfo().renderer)
+    this.lowPower = this.mobile || this.software
+    this.reduced = this.lowPower
     const scene = (this.scene = new Scene(this.engine))
     scene.clearColor = new Color4(0.68, 0.87, 1, 1)
     scene.skipPointerMovePicking = true
@@ -79,7 +81,9 @@ export class View {
     this.shadow.activeCamera = sun
     this.shadow.clearColor = new Color4(1, 1, 1, 1)
     this.shadow.renderList = []
-    scene.customRenderTargets.push(this.shadow)
+    // Software WebGL has to rasterize every caster on the CPU. It can use the
+    // baked building silhouettes and vehicle contact shadows at full canvas resolution.
+    if (!this.software) scene.customRenderTargets.push(this.shadow)
     this.depth = new ShaderMaterial(
       'depth',
       scene,
@@ -97,7 +101,8 @@ export class View {
       scene,
       { vertexSource, fragmentSource },
       {
-        attributes: ['position', 'color', 'uv'],
+        attributes: ['position', 'color', 'uv', 'aboveGround'],
+        defines: this.software ? ['#define BAKED_SHADOWS'] : [],
         uniforms: ['world', 'viewProjection', 'sunVP', 'eye', 'time', 'shadowPixel', 'vehicle', 'braking'],
         samplers: ['shadowMap', 'atmosphere', 'reflections', 'asphalt', 'foliage', 'signs', 'groundShadow'],
       },
@@ -128,7 +133,7 @@ export class View {
   }
   mesh(batch: Batch, name: string, casts = true) {
     const m = batch.mesh(name, this.scene, this.mat)
-    if (casts) {
+    if (casts && !this.software) {
       this.shadow.setMaterialForRendering(m, this.depth)
       this.casters.push(m)
     }
@@ -167,6 +172,7 @@ export class View {
       sun = this.sun
     if (animate) this.time += dt
     cam.minZ = Math.max(0.17, p.altitude * 0.012)
+    const ground = p.ground
     if (p.flying) {
       pos.set(p.x, p.altitude, p.z)
     } else {
@@ -179,7 +185,10 @@ export class View {
         dy = sin(pitch)
       let safe = dist
       for (let d = 0.35; d < dist + 0.2; d += 0.18) {
-        if (w.blocked(p.x + dx * d, p.z + dz * d, aim + dy * d, 0.12)) {
+        const cx = p.x + dx * d,
+          cz = p.z + dz * d
+        const clearance = ground + aim + dy * d - elevation(cx, cz)
+        if (clearance < 0.25 || w.blocked(cx, cz, clearance, 0.12, p.bridge)) {
           safe = Math.max(0.34, d - 0.3)
           break
         }
@@ -189,16 +198,18 @@ export class View {
       pos.set(p.x + dx * reach, Math.max(p.driving ? 0.76 : 0.45, aim + dy * reach), p.z + dz * reach)
       if (p.firstPerson || (p.driving && reach <= 2.5)) pos.set(p.x, p.driving ? 1.29 : 1.66, p.z)
     }
+    pos.y = Math.max(ground + pos.y, elevation(pos.x, pos.z) + 0.25)
     cam.rotation.set(p.pitch, p.yaw, 0)
     this.mat.setVector3('vehicle', new Vector3(p.x, p.z, p.driving ? p.facing % (2 * Math.PI) : 999))
     this.sky.position.copyFrom(pos)
     const center = new Vector3(Math.round(p.x / 3) * 3, 0, Math.round(p.z / 3) * 3)
+    center.y = p.bridge?.surface(center.x, center.z) ?? elevation(center.x, center.z)
     const spread = Math.min(185, p.altitude * 1.45)
     sun.orthoLeft = sun.orthoBottom = -33 - spread
     sun.orthoRight = sun.orthoTop = 33 + spread
     sun.maxZ = 300 + 2 * spread
     const scale = 1 + spread / 140
-    sun.position.set(center.x - 82 * scale, 130 * scale, center.z - 62 * scale)
+    sun.position.set(center.x - 82 * scale, center.y + 130 * scale, center.z - 62 * scale)
     sun.setTarget(center)
     this.mat.setMatrix('sunVP', sun.getViewMatrix().multiply(sun.getProjectionMatrix()))
     this.mat.setVector3('eye', pos)

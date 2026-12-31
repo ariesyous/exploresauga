@@ -1,5 +1,9 @@
+import { campus, campusBuildings } from './campus.ts'
+import { bridges, deckAt, structure, type Bridge } from './bridges.ts'
+import { elevation, grade, baseMesh, tileWidth, drape } from './terrain.ts'
+import { terminal, terminalBuildings } from './terminal.ts'
 import { blockShadows } from './textures.ts'
-import { bespoke } from './skyline.ts'
+import { bespoke, skyline } from './skyline.ts'
 import { absolute, rail, workZone } from './hurontario.ts'
 import { parking } from './parking.ts'
 import { Matrix } from '@babylonjs/core/Maths/math.vector.js'
@@ -7,7 +11,7 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import { Batch, types, sin, cos, tau, tint } from './geometry.ts'
 import { coupe as car } from './car.ts'
 import { tree, bench, lamp, person, ink, white } from './props.ts'
-import { inRing, random, type Point, type World, type Building } from './world.ts'
+import { inRing, random, type Point, World, type City, type Building } from './world.ts'
 import { arts, kariya, mall, square, towers } from './landmarks.ts'
 import type { View } from './render.ts'
 
@@ -16,8 +20,14 @@ const colors = [0xf9f6ee, 0x90232a, 0x244574, 0xaab6be, 0xc3bfb5, 0x1f252b]
 const palette = [0xc3c7c6, 0xb2aba4, 0x7a98a4, 0xa4b3be, 0xe0ded5, 0xb5b5ae, 0x9b7863]
 const onSquare = (x: number, z: number) => x > -36 && x < 58 && z > -10 && z < 171
 
+// These OSM polygons describe a roof or a cantilever. The site models
+// register individual walls, columns and clearances in their place.
+export function cityWorld(city: City) {
+  return new World(skyline(city), new Set([...terminalBuildings, 56435232]))
+}
+
 function building(g: Batch, b: Building) {
-  if (bespoke(g, b)) return
+  if (campusBuildings.has(b.id) || terminalBuildings.has(b.id) || bespoke(g, b)) return
   if (
     [
       57827130, 76584392, 76584398, 46973969, 45787364, 46973971, 28278757, 28292210, 373162246, 20666451,
@@ -54,6 +64,7 @@ function building(g: Batch, b: Building) {
 type Placement = [number, number, number, number]
 type Actor = {
   mesh: Mesh
+  bridge?: Bridge
   points: Point[]
   lengths: number[]
   total: number
@@ -77,22 +88,25 @@ export class CityScene {
     this.view = view
     const { city } = world
     view.mat.setTexture('groundShadow', blockShadows(view.scene, city.buildings))
-    const ground = new Batch()
-    // Small ground tiles keep depth precision stable on phone GPUs at shallow viewing angles.
-    for (let x = -1500; x <= 1700; x += 80)
-      for (let z = -1500; z <= 1700; z += 80) ground.ground(x, z, 80, 80, -0.14, 0xa5ce72, types.lawn)
+    for (let x = -1536; x < 1740; x += tileWidth)
+      for (let z = -1536; z < 1740; z += tileWidth) {
+        const tile = new Batch()
+        baseMesh(tile, x, z)
+        view.mesh(drape(tile, tile.indices.length), 'parks and water', false).freezeWorldMatrix()
+      }
+    const groups = new Map<string, Batch>()
+    const group = (x: number, z: number, id: string) => {
+      const span = id === 'parking' || id === 'street' ? 120 : 200
+      const key = id + ':' + Math.floor(x / span) + ',' + Math.floor(z / span)
+      if (!groups.has(key)) groups.set(key, new Batch())
+      return groups.get(key)!
+    }
     for (const s of city.surfaces) {
+      const ground = group(...s.p[0], 'surface')
       if (s.kind === 'water') ground.polygon(s, 0.012, 0x58c8d5, types.water)
       if (s.kind === 'park') ground.polygon(s, -0.036, 0x91c95c, types.lawn)
       if (s.kind === 'paving') ground.polygon(s, -0.048, 0xb0afa6, types.concrete)
       if (s.kind === 'parking') ground.polygon(s, -0.027, 0x858883, types.road)
-    }
-    view.mesh(ground, 'parks and water', false)
-    const groups = new Map<string, Batch>()
-    const group = (x: number, z: number, id: string) => {
-      const key = id + ':' + Math.floor(x / 200) + ',' + Math.floor(z / 200)
-      if (!groups.has(key)) groups.set(key, new Batch())
-      return groups.get(key)!
     }
     for (const b of city.backdrop) {
       const g = group(...b.p[0], 'backdrop')
@@ -138,22 +152,36 @@ export class CityScene {
           )
         }
     }
-    for (const b of city.buildings) building(group(...b.p[0], 'building'), b)
+    for (const b of city.buildings) {
+      const g = group(...b.p[0], 'building')
+      const first = g.positions.length
+      building(g, b)
+      const n = b.p.length
+      g.foundation(
+        first,
+        b.p.reduce((sum, q) => sum + q[0], 0) / n,
+        b.p.reduce((sum, q) => sum + q[1], 0) / n,
+      )
+    }
+    terminal(group(295, 670, 'building'), world)
+    campus(group(10, 655, 'building'), world)
     parking(world, group)
     absolute(group(948, 65, 'building'), world)
     rail(group(897, 100, 'building'), world)
     workZone(group(897, 100, 'building'), world)
     const junctions = new Batch()
     crossings(junctions)
-    this.chunk(view.mesh(junctions, 'traffic lights'), false)
+    this.chunk(view.mesh(drape(junctions), 'traffic lights'), false)
     const placements = new Map<string, Placement[]>(),
       rng = random(758)
     function prop(id: string, x: number, z: number, a = 0, scale = 1) {
-      const k = id + ':' + Math.floor(x / 260) + ',' + Math.floor(z / 260)
+      const k = id + ':' + Math.floor(x / 128) + ',' + Math.floor(z / 128)
       if (!placements.has(k)) placements.set(k, [])
       placements.get(k)!.push([x, z, a, scale])
     }
     function plant(x: number, z: number) {
+      if (deckAt(x, z)) return
+      if ((x > 270 && x < 325 && z > 592 && z < 946) || (x >= 320 && x < 382 && z > 709 && z < 735)) return
       if (x > 328 && x < 360 && z > 536 && z < 584) return
       if (onSquare(x, z) || world.blocked(x, z) || world.onRoad(x, z, 1.45)) return
       if (z > -260 && z < 420 && Math.abs(x - 886 - z * 0.095) < 10) return
@@ -162,8 +190,14 @@ export class CityScene {
       prop('tree' + Math.floor(rng() * 3), x, z, rng() * tau, 0.8 + 0.63 * rng())
       world.block(x, z, 0.54, 0.54, 3.8)
     }
+    const elevated = bridges.map((b) => {
+      const g = new Batch()
+      structure(g, b, world)
+      return g
+    })
     for (const r of city.roads) {
-      roadShape(group(...r.p[0], 'street'), r, world)
+      const span = bridges.findIndex((b) => b.carries(r))
+      roadShape(span < 0 ? group(...r.p[0], 'street') : elevated[span], r, world)
       if (isPath(r) || r.width < 6 || !r.name) continue
       for (let i = 1; i < r.p.length; i++) {
         const [x, z] = r.p[i - 1],
@@ -179,11 +213,21 @@ export class CityScene {
           if (t % 32 === 14 && !(u > 590 && u < 1040 && v > -60 && v < -20)) {
             const tx = u + cos(yaw) * (r.width * 0.5 + 0.65),
               tz = v - sin(yaw) * (r.width * 0.5 + 0.65)
-            if (!world.onRoad(tx, tz)) prop('streetlight', tx, tz, yaw + Math.PI)
+            if (!deckAt(tx, tz) && !world.onRoad(tx, tz)) prop('streetlight', tx, tz, yaw + Math.PI)
           }
         }
       }
     }
+    elevated.forEach((g, i) => {
+      const span = bridges[i]
+      this.chunk(
+        view.mesh(
+          drape(g, 0, (x, z) => span.surface(x, z)),
+          span.name + ' bridge',
+        ),
+        false,
+      )
+    })
     for (let i = 0; i < 12; i++) {
       const x = 612 + i * 38
       const z = x > 806 ? -52.24 : x > 729 ? -53.81 : -45.62 - (x - 600) * 0.041
@@ -229,16 +273,19 @@ export class CityScene {
       plant(x, z)
     for (const [x, z] of city.trees) plant(x, z)
     for (const [x, z] of city.lamps) if (!onSquare(x, z) && !world.onRoad(x, z)) prop('lamp', x, z)
-    for (const [x, z] of city.benches) if (!onSquare(x, z)) prop('bench', x, z)
+    for (const [x, z] of city.benches)
+      if (!onSquare(x, z) && !(x > 280 && x < 310 && z > 600 && z < 721)) prop('bench', x, z)
     for (const [key, groupBatch] of groups)
       if (groupBatch.indices.length) {
         const cast = key.startsWith('building:')
-        const label = key.startsWith('street:')
-          ? 'streets'
-          : key.startsWith('parking:')
-            ? 'parking'
-            : 'buildings'
-        this.chunk(view.mesh(groupBatch, label, cast), false)
+        const label = key.startsWith('surface:')
+          ? 'parks and water'
+          : key.startsWith('street:')
+            ? 'streets'
+            : key.startsWith('parking:')
+              ? 'parking'
+              : 'buildings'
+        this.chunk(view.mesh(drape(groupBatch), label, cast), false)
       }
     for (const [key, all] of placements) {
       const id = key.split(':')[0]
@@ -253,7 +300,7 @@ export class CityScene {
       all.forEach(([x, z, a, s], i) => {
         const matrix = Matrix.RotationY(a).scale(s)
         // Keep translation and the homogeneous coordinate unscaled.
-        matrix.setRowFromFloats(3, x, 0.04, z, 1)
+        matrix.setRowFromFloats(3, x, elevation(x, z) + 0.04, z, 1)
         matrix.copyToArray(data, i * 16)
       })
       m.thinInstanceSetBuffer('matrix', data, 16, true)
@@ -261,7 +308,7 @@ export class CityScene {
     }
     const plaza = new Batch()
     square(plaza, world)
-    this.chunk(view.mesh(plaza, 'Celebration Square'), false)
+    this.chunk(view.mesh(drape(plaza), 'Celebration Square'), false)
     for (const [fn, label] of [
       [arts, 'Living Arts Centre'],
       [mall, 'Square One'],
@@ -269,12 +316,15 @@ export class CityScene {
     ] as const) {
       const g = new Batch()
       fn(g, world)
-      this.chunk(view.mesh(g, label), false)
+      this.chunk(view.mesh(drape(g), label), false)
     }
     const twin = new Batch()
     towers(twin, 948, 24, 175.6, 56)
+    twin.foundation(0, 948, 24)
+    const second = twin.positions.length
     towers(twin, 954, 94, 157.9, 50)
-    this.chunk(view.mesh(twin, 'Absolute World'), false)
+    twin.foundation(second, 954, 94)
+    this.chunk(view.mesh(drape(twin), 'Absolute World'), false)
     const traffic: Point[] = [
       [1077, -31],
       [968, -32.3],
@@ -313,6 +363,30 @@ export class CityScene {
       for (let i = 0; i < 3; i++) this.actor(path, false, rng, (i - 1) * 2.4, true)
     }
     const walks: Point[][] = [
+      [
+        [294.5, 708],
+        [294.9, 653],
+        [295, 633],
+      ],
+      [
+        [286.7, 613],
+        [286.1, 653],
+        [286.3, 696],
+      ],
+      [
+        [303.2, 694],
+        [303.3, 653],
+        [303.7, 607],
+      ],
+      [
+        [298, 726],
+        [356, 729],
+      ],
+      [
+        [299, 591],
+        [299.2, 576.3],
+        [327.7, 548.7],
+      ],
       [
         [281, 215.2],
         [331, 215.2],
@@ -386,6 +460,7 @@ export class CityScene {
       for (let i = 0; i < Math.min(42, lines.length); i++) {
         const line = lines.splice(Math.floor(rng() * lines.length), 1)[0]
         this.actor(line.p, isWalk, rng, isWalk ? 0 : line.width * 0.23)
+        this.actors.at(-1)!.bridge = bridges.find((b) => b.carries(line))
       }
     }
   }
@@ -461,9 +536,19 @@ export class CityScene {
       const nz = v + ((q - v) * s) / (a.lengths[i] || 1) - a.offset * sin(angle)
       const dist = Math.hypot(nx - x, nz - z)
       a.mesh.setEnabled(dist < (small ? 102 : 184) && dist > (a.walking ? 0.64 : 2.45))
-      a.mesh.position.set(nx, 0.055 + (a.walking ? 0.035 * Math.abs(sin(a.t * 4)) : 0), nz)
+      a.mesh.position.set(
+        nx,
+        (a.bridge?.surface(nx, nz) ?? elevation(nx, nz)) +
+          0.055 +
+          (a.walking ? 0.035 * Math.abs(sin(a.t * 4)) : 0),
+        nz,
+      )
       a.mesh.rotation.y = angle
       if (a.walking) a.mesh.rotation.z = 0.03 * sin(a.t * 4)
+      else {
+        const { pitch, roll } = grade(nx, nz, angle, 1.39, a.bridge)
+        a.mesh.rotation.set(pitch, angle, roll)
+      }
     }
   }
 }

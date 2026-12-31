@@ -10,6 +10,8 @@ attribute vec4 world0,world1,world2,world3;
 varying vec4 vCol;
 varying vec2 tex;
 #ifndef DEPTH_PASS
+attribute float aboveGround;
+varying float level;
 uniform mat4 sunVP;
 varying vec3 pos;
 varying vec3 light;
@@ -27,6 +29,7 @@ void main(){
   tex=uv;
   #ifndef DEPTH_PASS
     pos=p.xyz;
+    level=aboveGround;
     light=(sunVP*p).xyz*.5+.5;
     if(color.a==12.||color.a==13.){
       vec3 n=vec3(uv,1.-abs(uv.x)-abs(uv.y));

@@ -11,6 +11,15 @@ It contains projected, rounded coordinates, simplified tags and estimated
 widths and heights. The conversion script is in the GitHub repository.
 https://github.com/ariesyous/exploresauga
 
+Terrain and building height references
+Contains information licensed under the Open Government Licence – Canada.
+Natural Resources Canada, High Resolution Digital Elevation Model (HRDEM)
+Mosaic at 1 m, tile 8_2. The local grid is resampled and graded from the
+terrain model. Selected roof heights use the surface model as a reference.
+https://datacube.services.geo.ca/api/collections/hrdem-mosaic-1m
+https://open.canada.ca/en/open-government-licence-canada
+https://github.com/ariesyous/exploresauga/blob/main/scripts/terrain.py
+
 Software and fonts distributed with this site
 
 Babylon.js · Apache 2.0 · licenses/Babylon.md
@@ -80,3 +89,43 @@ photos/kariya.jpg
 Kariya Park 2022.jpg
 Canmenwalker · CC BY 4.0 · https://creativecommons.org/licenses/by/4.0
 https://commons.wikimedia.org/wiki/File:Kariya_Park_2022.jpg
+
+photos/entrance-4.jpg
+SquareOne in Mississauga, September 13 2025 (03).jpg
+Dillan Payne · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
+https://commons.wikimedia.org/wiki/File:SquareOne_in_Mississauga,_September_13_2025_(03).jpg
+
+photos/food-district.jpg
+SquareOne in Mississauga, September 13 2025 (01).jpg
+Dillan Payne · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
+https://commons.wikimedia.org/wiki/File:SquareOne_in_Mississauga,_September_13_2025_(01).jpg
+
+photos/entrance-7.jpg
+Square One Shopping Centre Entrance 7 2021.jpg
+Canmenwalker · CC BY 4.0 · https://creativecommons.org/licenses/by/4.0
+https://commons.wikimedia.org/wiki/File:Square_One_Shopping_Centre_Entrance_7_2021.jpg
+
+photos/skybridge.jpg
+Square One Shopping Centre looking northwest, Mississauga 2026.jpg
+Chicken4War · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
+https://commons.wikimedia.org/wiki/File:Square_One_Shopping_Centre_looking_northwest,_Mississauga_2026.jpg
+
+photos/walmart.jpg
+Walmart at Square One Shopping Centre, Mississauga 2026.jpg
+Chicken4War · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
+https://commons.wikimedia.org/wiki/File:Walmart_at_Square_One_Shopping_Centre,_Mississauga_2026.jpg
+
+photos/terminal.jpg
+Mississauga Transit Terminal wide.JPG
+Secondarywaltz · Public domain · https://creativecommons.org/publicdomain/mark/1.0/
+https://commons.wikimedia.org/wiki/File:Mississauga_Transit_Terminal_wide.JPG
+
+photos/concourse.jpg
+MCC Transit Terminal.jpg
+Transportfan70 · CC0 · https://creativecommons.org/publicdomain/zero/1.0/deed.en
+https://commons.wikimedia.org/wiki/File:MCC_Transit_Terminal.jpg
+
+photos/sheridan.jpg
+Sheridan College, Hazel McCallion Campus, September 13 2025.jpg
+Dillan Payne · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
+https://commons.wikimedia.org/wiki/File:Sheridan_College,_Hazel_McCallion_Campus,_September_13_2025.jpg

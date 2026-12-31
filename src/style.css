@@ -601,6 +601,7 @@ small a {
   background: #55f0d111;
 }
 .medal {
+  flex-shrink: 0;
   border-radius: 50%;
   width: 32px;
   height: 32px;

@@ -1,3 +1,5 @@
+import { advanceDeck, deckAt, type Bridge } from './bridges.ts'
+import { elevation } from './terrain.ts'
 export type Point = [number, number]
 export type Shape = { p: Point[]; holes?: Point[][] }
 export type Building = Shape & { id: number; height: number; kind: string; name?: string }
@@ -82,6 +84,38 @@ export const landmarks = [
     radius: 22,
     fact: 'These curving towers have 56 and 50 storeys. Their changing floor rotations give each tower a different silhouette.',
   },
+  {
+    id: 'terminal',
+    name: 'City Centre Transit Terminal',
+    view: { x: 374, z: 671, altitude: 47, yaw: -1.89, pitch: 0.49 },
+    x: 295,
+    z: 637,
+    arrival: { x: 303, z: 654, yaw: 0.21, pitch: -0.067 },
+    color: '#f47735',
+    radius: 19,
+    fact: 'The MiWay platforms are on the island south of Rathburn Road. The Square One GO bus stops are farther north along Station Gate Road.',
+  },
+  {
+    id: 'sheridan',
+    name: 'Sheridan College',
+    view: { x: 123, z: 558, altitude: 48, yaw: -1.34, pitch: 0.37 },
+    x: 68,
+    z: 552,
+    color: '#4294ef',
+    radius: 21,
+    fact: 'Sheridan’s Hazel McCallion Campus spans both sides of Square One Drive. The pedestrian bridge connects the A and B buildings.',
+  },
+  {
+    id: 'cineplex',
+    name: 'Cineplex Cinemas',
+    view: { x: -19, z: 768, altitude: 49, yaw: -0.85, pitch: 0.4 },
+    x: -55,
+    z: 824,
+    arrival: { x: -40, z: 815, yaw: -0.96, pitch: -0.2 },
+    color: '#b798ff',
+    radius: 17,
+    fact: 'The round Coliseum opened with ten screens in 1997. Two more screens and an IMAX theatre followed in 1999.',
+  },
 ]
 // The corner on Burnhamthorpe gives a second view of the south tower from a vehicle.
 export function atLandmark(p: Point, index: number) {
@@ -136,16 +170,16 @@ function touches(x: number, z: number, shape: Shape, r: number) {
   return false
 }
 
-export type Obstacle = Shape & { height: number; boardwalk?: Point[] }
+export type Obstacle = Shape & { height: number; minHeight?: number; boardwalk?: Point[] }
 const key = (x: number, z: number) => Math.floor(x / 40) * 10000 + Math.floor(z / 40)
 export class World {
   city: City
   grid = new Map<number, Obstacle[]>()
   tarmac = new Map<number, Road[]>()
   streets = new Map<number, Road[]>()
-  constructor(city: City) {
+  constructor(city: City, customObstacles?: ReadonlySet<number>) {
     this.city = city
-    for (const b of city.buildings) this.obstacle(b)
+    for (const b of city.buildings) if (!customObstacles?.has(b.id)) this.obstacle(b)
     const deck = city.surfaces.find((s) => s.id === 1532583260)
     for (const w of city.surfaces)
       if (w.kind === 'water')
@@ -189,16 +223,33 @@ export class World {
       height,
     })
   }
-  blocked(x: number, z: number, y = 0, r = 0.26) {
+  blocked(x: number, z: number, y = 0, r = 0.26, bridge?: Bridge) {
+    if (bridge && bridge.contains(x, z) && bridge.surface(x, z) - elevation(x, z) > 0.45)
+      return Math.abs(bridge.across(x, z)) + r > bridge.width / 2 - 0.37
+    if (y > 0 && !bridge) {
+      const over = deckAt(x, z)
+      if (over) {
+        const gap = over.surface(x, z) - elevation(x, z)
+        if (gap > 1 && y < gap + 0.15 && y > gap - 2.2) return true
+      }
+    }
     return (
       this.grid
         .get(key(x, z))
-        ?.some((o) => o.height >= y && touches(x, z, o, r) && !(o.boardwalk && inRing(x, z, o.boardwalk))) ||
-      false
+        ?.some(
+          (o) =>
+            o.height >= y &&
+            (o.minHeight ?? 0) <= y + 1 &&
+            touches(x, z, o, r) &&
+            !(o.boardwalk && inRing(x, z, o.boardwalk)),
+        ) || false
     )
   }
   street(x: number, z: number) {
     if (x > -42 && x < 54 && z >= -10 && z < 162) return landmarks[0].name
+    if (x >= 265 && x <= 328 && z >= 596 && z <= 728) return 'City Centre Transit Terminal'
+    if (x >= 277 && x <= 331 && z >= 822 && z <= 961) return 'Square One GO Bus Terminal'
+    if (x >= -48 && x <= 112 && z >= 433 && z <= 708) return 'Sheridan College'
     for (const l of landmarks.slice(1))
       if (Math.hypot(l.x - x, l.z - z) < (l.id === 'kariya' ? 95 : 48)) return l.name
     let name = 'City Centre',
@@ -220,6 +271,10 @@ export class World {
 }
 
 export class Player {
+  bridge?: Bridge
+  get ground() {
+    return this.bridge?.surface(this.x, this.z) ?? elevation(this.x, this.z)
+  }
   x = start.x
   z = start.z
   yaw = start.yaw
@@ -255,6 +310,7 @@ export class Player {
   distance = 0
   atEdge = false
   reset() {
+    this.bridge = undefined
     Object.assign(this, start)
     this.firstPerson = false
     if (!this.driving) this.pitch = 0
@@ -262,8 +318,12 @@ export class Player {
   }
   switchTo(mode: number, world: World) {
     if (mode === this.mode) return true
-    if (mode === 3 && !this.canPark(this.x, this.z, this.yaw, world)) return false
-    if (this.flying && world.blocked(this.x, this.z)) return false
+    const deck = this.flying ? deckAt(this.x, this.z) : this.bridge
+    const landing =
+      this.flying && deck && this.altitude < deck.surface(this.x, this.z) - this.ground ? undefined : deck
+    if (mode === 3 && !this.canPark(this.x, this.z, this.yaw, world, landing)) return false
+    if (this.flying && world.blocked(this.x, this.z, 0, 0.26, landing)) return false
+    this.bridge = mode === 4 ? undefined : landing
     this.mode = mode
     this.facing = this.yaw
     this.pitch = 0
@@ -274,12 +334,12 @@ export class Player {
     return true
   }
   // Overlapping discs approximate the body, including both overhangs.
-  canPark(x: number, z: number, facing: number, world: World) {
+  canPark(x: number, z: number, facing: number, world: World, bridge = this.bridge) {
     const [l, b, r, t] = world.city.bounds
     for (const u of [-1.34, 0, 1.34]) {
       const a = x + Math.sin(facing) * u,
         c = z + Math.cos(facing) * u
-      if (a < l + 1 || a > r - 1 || c < b + 1 || c > t - 1 || world.blocked(a, c, 0, 1)) return false
+      if (a < l + 1 || a > r - 1 || c < b + 1 || c > t - 1 || world.blocked(a, c, 0, 1, bridge)) return false
     }
     return true
   }
@@ -305,7 +365,9 @@ export class Player {
       z = this.z + Math.cos(a) * ds
     let travel = Math.abs(ds)
     this.atEdge = false
-    if (travel && this.canPark(x, z, this.facing + da, world)) {
+    const deck = advanceDeck(this.bridge, x, z, 1)
+    if (travel && deck !== false && this.canPark(x, z, this.facing + da, world, deck)) {
+      this.bridge = deck
       this.x = x
       this.z = z
       this.facing += da
@@ -379,8 +441,16 @@ export class Player {
     const nx = clamp(x + dx, left, r),
       nz = clamp(z + dz, bottom, t)
     this.atEdge = nx !== x + dx || nz !== z + dz
-    if (!world.blocked(nx, z)) this.x = nx
-    if (!world.blocked(this.x, nz)) this.z = nz
+    const dxDeck = advanceDeck(this.bridge, nx, z, 0.26)
+    if (dxDeck !== false && !world.blocked(nx, z, 0, 0.26, dxDeck)) {
+      this.x = nx
+      this.bridge = dxDeck
+    }
+    const dzDeck = advanceDeck(this.bridge, this.x, nz, 0.26)
+    if (dzDeck !== false && !world.blocked(this.x, nz, 0, 0.26, dzDeck)) {
+      this.z = nz
+      this.bridge = dzDeck
+    }
     const traveled = Math.hypot(this.x - x, this.z - z)
     this.distance += traveled
     this.stride += traveled * (this.mode === 0 ? 4.9 : 1.65)

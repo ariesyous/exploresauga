@@ -101,11 +101,13 @@ export class Tour {
     source.textContent = shot.author + ' ↗'
     licence.href =
       'https://creativecommons.org/' +
-      (shot.licence === 'CC0'
-        ? 'publicdomain/zero/1.0/'
-        : shot.licence === 'CC BY 4.0'
-          ? 'licenses/by/4.0/'
-          : 'licenses/by-sa/4.0/')
+      (shot.licence === 'Public domain'
+        ? 'publicdomain/mark/1.0/'
+        : shot.licence === 'CC0'
+          ? 'publicdomain/zero/1.0/'
+          : shot.licence === 'CC BY 4.0'
+            ? 'licenses/by/4.0/'
+            : 'licenses/by-sa/4.0/')
     licence.textContent = shot.licence
     const img = el<HTMLImageElement>('streetImage')
     img.alt = shot.title + ' in ' + shot.year

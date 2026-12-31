@@ -110,11 +110,21 @@ function deck(g: Batch, building: Building, rng: () => number) {
 
 export function parking(world: World, section: Section) {
   const rng = random(317)
+  const westLots = (x: number, z: number) =>
+    (x > -270 && x < 57 && z > 740 && z < 900) || (x > -80 && x < -20 && z > 450 && z < 562)
   const lots = world.city.surfaces.filter(
-    (g) => g.kind === 'parking' && g.p.some(([x, z]) => x > 80 && x < 1048 && z > -10 && z < 725),
+    (g) =>
+      g.kind === 'parking' &&
+      g.p.some(([x, z]) => westLots(x, z) || (x > 80 && x < 1048 && z > -10 && z < 725)),
   )
   for (const b of world.city.buildings)
-    if (b.id === 28278757 || b.id === 28292210) deck(section(...b.p[0], 'building'), b, rng)
+    if (b.id === 28278757 || b.id === 28292210) {
+      const g = section(...b.p[0], 'building')
+      const first = g.positions.length
+      deck(g, b, rng)
+      if (b.id === 28278757) g.foundation(first, 610, 226)
+      else g.foundation(first, 448, 149)
+    }
 
   const occupied = new Map<number, Point[]>()
   const nearby = (x: number, z: number, sx: number, sz: number) => {
@@ -137,7 +147,11 @@ export function parking(world: World, section: Section) {
     return false
   }
   function stall(x: number, z: number, yaw: number) {
-    if (x < 90 || x > 1050 || z < 0 || z > 718 || world.onRoad(x, z, 2.32) || world.blocked(x, z, 0, 1.18))
+    if (
+      (!westLots(x, z) && (x < 90 || x > 1050 || z < 0 || z > 718)) ||
+      world.onRoad(x, z, 2.32) ||
+      world.blocked(x, z, 0, 1.18)
+    )
       return
     const sx = sin(yaw),
       sz = cos(yaw)

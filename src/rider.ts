@@ -1,3 +1,4 @@
+import { grade } from './terrain.ts'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js'
 import { Vector3, Quaternion } from '@babylonjs/core/Maths/math.vector.js'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
@@ -189,8 +190,9 @@ export class Rider {
       walk = !bike && !scoot
     this.motion += (Number(moving) - this.motion) * (1 - Math.exp(-dt * 14))
     const k = this.motion
-    this.root.position.set(p.x, 0.06, p.z)
-    this.root.rotation.y = p.facing
+    const { pitch, roll } = grade(p.x, p.z, p.facing, 0.62, p.bridge)
+    this.root.position.set(p.x, p.ground + 0.06, p.z)
+    this.root.rotation.set(p.mode ? pitch : 0, p.facing, p.mode ? roll : 0)
     this.root.setEnabled(true)
     for (let i = 0; i < 2; i++) {
       this.vehicles[i].setEnabled(p.mode === i + 1)

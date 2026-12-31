@@ -83,7 +83,7 @@ export function streetlight(g: Batch) {
   g.box(4.02, 11.291, 0, 0.63, 0.061, 0.363, 0xe0e0d8)
 }
 
-function signal(g: Batch, x: number, z: number, yaw: number, label: number, green: boolean) {
+export function signal(g: Batch, x: number, z: number, yaw: number, label: number, green: boolean) {
   const p = (a: number, y: number, b = 0): V => offset([x, 0, z], yrot(a, y, b, yaw))
   const box = (u: number, y: number, v: number, w: number, h: number, d: number, c: number) =>
     g.box(...p(u, y, v), w, h, d, c, yaw)

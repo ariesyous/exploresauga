@@ -1,5 +1,5 @@
 import { Tour } from './tour.ts'
-import { streetView } from './photos.ts'
+import { streetView, photos, type Pose } from './photos.ts'
 import { Atlas, overviewOffsets } from './map.ts'
 import { icon, type Icon } from './icons.ts'
 import { Controls } from './input.ts'
@@ -63,21 +63,8 @@ export class HUD {
     this.world = world
     this.player = player
     this.input = new Controls(canvas, player, (k) => this.key(k))
-    this.tour = new Tour(world, view, this.input, (observer) => {
-      if (world.blocked(observer.x, observer.z)) {
-        this.notice('This viewpoint has no clear landing spot')
-        return
-      }
-      player.x = observer.x
-      player.z = observer.z
-      player.firstPerson = true
-      this.mode(0)
-      player.stop()
-      player.yaw = player.facing = observer.yaw
-      player.pitch = clamp(observer.pitch, -1.47, 1.37)
-      this.lastMap = 0
-      if (!this.lock) this.next()
-    })
+    this.tour = new Tour(world, view, this.input, (observer) => this.arrive(observer))
+    $('#total').textContent = String(landmarks.length)
     this.atlas = new Atlas(world.city, player, this.found)
     try {
       const prefs = JSON.parse(saved(settingsKey) || '{}')
@@ -148,6 +135,31 @@ export class HUD {
       : this.input.capture
         ? 'Click to look'
         : 'Drag to look'
+  }
+  visit(id: string) {
+    const place = landmarks.find((l) => l.id === id)
+    const pose = place?.arrival ?? photos.find((p) => p.id === id || p.landmark === id)
+    if (pose) {
+      this.lock = false
+      this.arrive(pose)
+    }
+  }
+  private arrive(observer: Pose) {
+    const { world, player } = this
+    if (world.blocked(observer.x, observer.z)) {
+      this.notice('This viewpoint has no clear landing spot')
+      return
+    }
+    player.bridge = undefined
+    player.x = observer.x
+    player.z = observer.z
+    player.firstPerson = true
+    this.mode(0)
+    player.stop()
+    player.yaw = player.facing = observer.yaw
+    player.pitch = clamp(observer.pitch, -1.47, 1.37)
+    this.lastMap = 0
+    if (!this.lock) this.next()
   }
   camera() {
     if (this.player.flying) {
@@ -241,7 +253,7 @@ export class HUD {
       'guide',
       'How to play',
       `
-      <p>Explore Mississauga City Centre at your own pace. Get close to the stars on the map to collect six landmark cards.</p>
+      <p>Explore Mississauga City Centre at your own pace. Get close to the stars on the map to collect ${landmarks.length} landmark cards.</p>
       ${rows.map(([a, b]) => `<div class="control">${a}<strong>${b}</strong></div>`).join('')}
       <p>Street photos pairs each photo with a nearby 3D view. Drag to look around. Choose Walk here to explore on foot or close to return to your previous position.</p>
       <p>Choose a landmark on the map to follow its star. Distances are straight-line estimates. Choose a ground mode over an open spot to land. Adjust flight speed, mouse direction and camera behaviour in Settings.</p>
@@ -314,6 +326,7 @@ export class HUD {
       .join('')
     const l = landmarks[selected]
     const known = l && this.found.has(l.id)
+    const hasPhoto = l && photos.some((q) => q.landmark === l.id)
     const card = l
       ? `<div class="fact"><h3>${l.name}</h3><p>${known ? l.fact : 'Visit the star at this landmark to unlock its card.'}</p>
       <div class="destinations"><button id="flyHere" class="primary rim"><i>${icon('Fly')}</i>Fly here</button>
@@ -321,7 +334,7 @@ export class HUD {
       : ''
     this.open(
       map ? 'map' : 'collection',
-      map ? 'City Centre map' : 'Landmarks · ' + this.found.size + ' / 6',
+      map ? 'City Centre map' : 'Landmarks · ' + this.found.size + ' / ' + landmarks.length,
       (map
         ? '<div class="mapBody"><canvas width="950" height="950" id="atlas" aria-label="City Centre overview showing numbered landmarks"></canvas>'
         : '') +
@@ -330,7 +343,9 @@ export class HUD {
         '</div>' +
         (map ? '</div>' : '') +
         card +
-        (l ? `<button class="viewPlace" id="viewPlace"><i>${icon('photo')}</i>Street photos</button>` : '') +
+        (l
+          ? `<div class="destinations"><button class="viewPlace" id="visitPlace"><i>${icon('Walk')}</i>Walk here</button>${hasPhoto ? `<button class="viewPlace" id="viewPlace"><i>${icon('photo')}</i>Street photos</button>` : ''}</div>`
+          : '') +
         (map
           ? `<small><a href="${streetView(this.world.city, this.player)}" target="_blank" rel="noopener noreferrer">Open your current spot in Google Street View ↗</a> · Coverage varies</small>`
           : '') +
@@ -354,10 +369,15 @@ export class HUD {
       .querySelectorAll<HTMLButtonElement>('.place')
       .forEach((el, i) => (el.onclick = () => this.places(map, i)))
     if (l) {
-      $('#viewPlace').onclick = () => {
+      $('#visitPlace').onclick = () => {
         this.panel.close()
-        this.tour.start(this.player, l.id)
+        this.visit(l.id)
       }
+      if (hasPhoto)
+        $('#viewPlace').onclick = () => {
+          this.panel.close()
+          this.tour.start(this.player, l.id)
+        }
       $('#flyHere').onclick = () => {
         this.mode(4)
         this.player.stop()
@@ -374,7 +394,7 @@ export class HUD {
         this.panel.close()
         this.notice(this.tracking < 0 ? 'Tracking off' : 'Tracking ' + l.name)
       }
-      $('#viewPlace').scrollIntoView({ block: 'nearest' })
+      $('#visitPlace').scrollIntoView({ block: 'nearest' })
       $('#track').focus({ preventScroll: true })
     }
   }
@@ -396,7 +416,7 @@ export class HUD {
         this.found.add(l.id)
         const stored = save(storageKey, JSON.stringify([...this.found]))
         $('#count').innerText = String(this.found.size)
-        const title = this.found.size === landmarks.length ? 'All six discovered!' : l.name
+        const title = this.found.size === landmarks.length ? 'All landmarks discovered!' : l.name
         this.notice(
           `<i>${icon('star')}</i><span><b>${title}</b>${stored ? 'Landmark discovered · View card' : 'Found this session · Storage unavailable'}</span>`,
           () => this.places(false, i),

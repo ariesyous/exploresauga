@@ -1,3 +1,4 @@
+import { grade } from './terrain.ts'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import { Batch, cos, sin, tau, types, type V } from './geometry.ts'
@@ -211,8 +212,9 @@ export class Car {
   update(p: Player, view: View) {
     this.root.setEnabled(p.driving && !p.firstPerson && view.distance > 2.5)
     if (!p.driving) return
-    this.root.position.set(p.x, 0.031, p.z)
-    this.root.rotation.y = p.facing
+    const { pitch, roll } = grade(p.x, p.z, p.facing, 1.39, p.bridge)
+    this.root.position.set(p.x, p.ground + 0.031, p.z)
+    this.root.rotation.set(pitch, p.facing, roll)
     this.wheels.forEach((w, i) => {
       w.rotation.x = p.stride
       if (i >= 2) w.rotation.y = p.steering * 0.3

@@ -60,6 +60,12 @@ export function unit(v: V): V {
 
 // A batch has one vertex-colour draw call. The fourth colour channel chooses a surface finish.
 export class Batch {
+  // A foundation keeps each storey level, even across a sloping block.
+  foundations: { first: number; end: number; x: number; z: number }[] = []
+  foundation(first: number, x: number, z: number) {
+    if (first < this.positions.length) this.foundations.push({ first, end: this.positions.length, x, z })
+  }
+  aboveGround?: Float32Array
   positions: number[] = []
   colors: number[] = []
   indices: number[] = []
@@ -244,12 +250,17 @@ export class Batch {
   }
   mesh(name: string, scene: Scene, mat: ShaderMaterial) {
     const mesh = new Mesh(name, scene)
+    const above = this.aboveGround ?? new Float32Array(this.positions.length / 3)
+    if (!this.aboveGround) for (let i = 0; i < above.length; i++) above[i] = this.positions[3 * i + 1]
+    mesh.setVerticesData('aboveGround', above, false, 1)
     mesh.setVerticesData('position', new Float32Array(this.positions), false, 3)
     mesh.setVerticesData('color', new Float32Array(this.colors), false, 4)
     mesh.setVerticesData('uv', new Float32Array(this.uv), false, 2)
     mesh.setIndices(this.indices)
     mesh.material = mat
     mesh.isPickable = false
+    this.aboveGround = undefined
+    this.foundations = []
     this.positions = []
     this.indices = []
     this.colors = []

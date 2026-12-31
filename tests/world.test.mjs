@@ -1,3 +1,6 @@
+import { campus } from '../src/campus.ts'
+import { cityWorld } from '../src/city.ts'
+import { terminal } from '../src/terminal.ts'
 import { skyline, bespoke } from '../src/skyline.ts'
 import { photos, nearestPhoto, streetView } from '../src/photos.ts'
 import test from 'node:test'
@@ -11,7 +14,9 @@ import { parking } from '../src/parking.ts'
 import { Batch } from '../src/geometry.ts'
 
 const city = JSON.parse(readFileSync('public/city.json', 'utf8'))
-const world = new World(skyline(city))
+const world = cityWorld(city)
+terminal(new Batch(), world)
+campus(new Batch(), world)
 square(new Batch(), world)
 kariya(new Batch(), world)
 arts(new Batch(), world)
@@ -36,7 +41,7 @@ test('the reviewed snapshot covers City Centre and preserves the landmark footpr
   assert.ok(city.buildings.every((b) => b.p.flat().every(Number.isFinite)))
 })
 
-test('all six landmarks have a reachable approach from the spawn', () => {
+test('all landmarks have a reachable approach from the spawn', () => {
   // Four-metre flood fill with clearance and one-metre collision samples along each step.
   const remaining = new Set(landmarks)
   const todo = [[start.x, start.z]],
@@ -54,7 +59,7 @@ test('all six landmarks have a reachable approach from the spawn', () => {
       const a = x + dx * 4,
         b = z + dz * 4,
         k = Math.round(a) * 10000 + Math.round(b)
-      if (seen.has(k) || a < -200 || b < -400 || a > 1020 || b > 500) continue
+      if (seen.has(k) || a < -270 || b < -400 || a > 1020 || b > 946) continue
       if ([1, 2, 3, 4].some((t) => world.blocked(x + t * dx, z + t * dz))) continue
       todo.push([a, b])
       seen.add(k)
@@ -237,7 +242,7 @@ test('photo viewpoints have clear ground and local files with photographer and l
   const credits = readFileSync('public/credits.txt', 'utf8')
   for (const l of landmarks)
     assert.ok(
-      photos.some((p) => p.landmark === l.id),
+      photos.some((p) => p.landmark === l.id) || (l.arrival && !world.blocked(l.arrival.x, l.arrival.z)),
       l.name,
     )
   assert.equal(photos[nearestPhoto(start)].id, 'absolute')
@@ -280,4 +285,66 @@ test('new construction has solid towers, an open access road and a walkable pavi
   assert.equal(world.blocked(301, 55), false)
   assert.equal(world.blocked(475, -220), false)
   assert.equal(world.blocked(475, -230), true)
+})
+
+test('the terminal island, covered fare hall and separate GO platform have pedestrian access', () => {
+  for (const [x, z] of [
+    [281.07, 672.77],
+    [307.58, 670.46],
+    [281.81, 616.87],
+    [291.62, 815.87],
+  ]) {
+    assert.ok(world.blocked(x, z), 'expected a parked bus')
+    assert.ok(!world.blocked(x, z, 5))
+  }
+  for (const [a, b, u, v] of [
+    [295, 710, 295.52, 606],
+    [299, 591, 299.2, 576.3],
+    [299.2, 576.3, 327.7, 548.7],
+    [310.4, 764.4, 308.5, 837],
+  ]) {
+    const steps = Math.ceil(Math.hypot(a - u, b - v) * 4)
+    for (let i = 0; i <= steps; i++) {
+      const x = a + ((u - a) * i) / steps,
+        z = b + ((v - b) * i) / steps
+      assert.ok(!world.blocked(x, z), 'blocked footpath at ' + [x, z])
+    }
+  }
+})
+
+test('skybridges and the terminal canopy admit walkers and stop flight at roof height', () => {
+  for (const [x, z, y] of [
+    [549.6, 268.6, 7],
+    [21.8, 582, 8],
+    [295, 637, 7],
+    [294.6, 696, 3],
+  ]) {
+    assert.ok(!world.blocked(x, z), 'ground ' + [x, z])
+    assert.ok(world.blocked(x, z, y), 'roof ' + [x, z])
+    assert.ok(!world.blocked(x, z, 18), 'air ' + [x, z])
+  }
+})
+
+test('new district destinations are distinct, reachable, and open on clear ground', () => {
+  for (const id of ['terminal', 'sheridan', 'cineplex']) {
+    const place = landmarks.find((l) => l.id === id)
+    const shot = place.arrival ?? photos.find((q) => q.landmark === id)
+    assert.ok(!world.blocked(shot.x, shot.z), id)
+    assert.ok(world.street(shot.x, shot.z).includes(place.name), id)
+  }
+  assert.ok(world.blocked(-95, 849), 'cinema')
+  assert.ok(world.blocked(20, 655), 'Sheridan B')
+  for (const id of [
+    'entrance-3',
+    'entrance-4',
+    'entrance-7',
+    'food-district',
+    'skybridge',
+    'walmart',
+    'concourse',
+  ])
+    assert.ok(
+      photos.some((q) => q.id === id),
+      id,
+    )
 })

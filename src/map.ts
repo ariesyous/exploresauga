@@ -40,6 +40,9 @@ export const overviewOffsets = [
   [38, 0],
   [0, 38],
   [38, -8],
+  [39, -11],
+  [-42, 0],
+  [-30, -32],
 ]
 
 export class Atlas {
