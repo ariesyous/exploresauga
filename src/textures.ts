@@ -467,6 +467,22 @@ export function localSigns(scene: Scene) {
   malton.forEach((panel, i) => (panels[300 - 71 + i] = panel))
   panels[349 - 71] = ['PUNJABI', '#b9b4af', '#be1f2e']
   panels[401 - 71] = ['TRINITY\nUNITED\nCHURCH', '#913837']
+  const clarkson = [
+    ['Clarkson', '#edb747', '#161714'],
+    ['Clarkson Station', '#f6f6ef', '#181919'],
+    ['P', '#176b99'],
+    ['Clarkson GO', '#185633'],
+    ['110  UNIVERSITY EXPRESS', '#161615', '#ffad24'],
+    ['23   LAKESHORE', '#161615', '#ffad24'],
+    ['18C  HAMILTON', '#161615', '#ffad24'],
+    ['Exit / Sortie →', '#185633'],
+    ...['4', '7', 'E', '9'].map((n) => [n, '#21272c']),
+    ['10', '#24457d', '#f7c859'],
+    ['PRESTO', '#78ad37'],
+    ['Station Access', '#185633'],
+    ['Parking / Stationnement', '#185633'],
+  ]
+  clarkson.forEach((panel, i) => (panels[350 - 71 + i] = panel))
   const squareOne = [
     ['simons', '#000', '#048d75'],
     ['Walmart', '#000'],

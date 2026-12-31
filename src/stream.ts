@@ -198,6 +198,9 @@ export class Stream implements Region {
         meshes.push(mesh)
       }
       for (const { bridge, batch } of decks) {
+        // A cross-tile profile can carry a road without owning a second
+        // deck, and some platform decks are used for collision only.
+        if (!nonempty(batch)) continue
         const mesh = this.view.mesh(
           drape(batch, 0, (x, z) => bridge.surface(x, z)),
           bridge.name + ' bridge',

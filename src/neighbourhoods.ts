@@ -1,3 +1,4 @@
+import { clarksonStation, clarksonBuildings } from './clarkson-go.ts'
 import { malton } from './malton.ts'
 import { maltonStation, maltonBuildings } from './malton-go.ts'
 import { westwood, westwoodBuildings, westwoodTerminal } from './westwood.ts'
@@ -849,6 +850,17 @@ export const neighbourhoods: Neighbourhood[] = [
     fact: 'A walking and cycling trail circles the lake. The boardwalk and fishing lookout sit on the west bank near the community centre.',
     custom: aquitaineBuildings,
     build: aquitaine,
+  },
+  {
+    id: 'clarkson-go',
+    name: 'Clarkson GO Station',
+    x: -5813.47,
+    z: -5941.69,
+    yaw: 2.063,
+    pitch: -0.046,
+    custom: clarksonBuildings,
+    build: clarksonStation,
+    fact: 'Two triangular ticket pavilions face opposite sides of the railway. Three Lakeshore West platforms span Sheridan Creek, with the bus loop and parking garage to the south.',
   },
   {
     id: 'bradley',

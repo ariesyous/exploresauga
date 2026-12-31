@@ -1,3 +1,4 @@
+import { clarksonBridges } from './clarkson-rail.ts'
 import { maltonCrossings } from './malton-spans.ts'
 import { maltonBridges } from './malton-bridges.ts'
 import { erinBridges } from './erin-bridges.ts'
@@ -93,6 +94,7 @@ export const regionalBridges = [
   aquitainePier(Bridge),
   ...pearsonBridges(Bridge),
   ...erinBridges(Bridge),
+  ...clarksonBridges(Bridge),
   ...maltonBridges(Bridge),
   ...maltonCrossings(Bridge),
 ]

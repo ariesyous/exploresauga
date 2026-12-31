@@ -180,6 +180,18 @@ void main(){
     float blades=turf.g*.8+field.g*.42;
     lit=vec3(.58,.775,.288)*lighting*(.145+blades*1.09);
     lit*=1.+.14*(field.r-.38);
+  } else if(k==42.){
+    // Angular fragments of rock between sleepers. Blend into the
+    // aggregate colour before individual stones shrink below a pixel.
+    vec2 cell=pos.xz*vec2(21.3,24.1);
+    cell.x+=.37*cell.y;
+    float farMix=smoothstep(.33,1.34,length(fwidth(cell)));
+    float fragment=hash(floor(cell));
+    vec2 part=fract(cell);
+    float facet=step(part.x+part.y,1.)*.21-.08;
+    float sparkle=(fragment-.5)*.97+facet;
+    float grainVariation=grain(pos.zx*2.7);
+    lit=c*lighting*(.75+.54*grainVariation+(1.-farMix)*sparkle);
   } else if(k==9. || k==21. || k==32. || k==40.){
     float v=grain(pos.xz*.56)*.76+grain(pos.zx*1.4)*.38;
     float lane=sin(tex.x*1.933);

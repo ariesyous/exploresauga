@@ -1,3 +1,4 @@
+import { clarksonGoPhotos } from './clarkson-go-photos.ts'
 import { maltonPhotos } from './malton-photos.ts'
 import { maltonGoPhotos } from './malton-go-photos.ts'
 import { erinPhotos } from './erin-photos.ts'
@@ -20,6 +21,7 @@ export const localTours: Photo[][] = [
   pearsonTerminalPhotos,
   erinPhotos,
   [...maltonPhotos, ...maltonGoPhotos],
+  clarksonGoPhotos,
 ]
 export const localPhotos = localTours.flat()
 export const localTour = (id?: string | null) => localTours.find((group) => group.some((p) => p.id === id))

@@ -1,3 +1,5 @@
+import { clarksonBuildings, clarksonDetail } from './clarkson-go.ts'
+import { clarksonRail, clarksonWater, clarksonRoad } from './clarkson-rail.ts'
 import { maltonGO, maltonBuildings } from './malton-go.ts'
 import { erinFreeway } from './erin-freeway.ts'
 import { erinWater } from './erin-bridges.ts'
@@ -252,11 +254,14 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
   const custom = new Set(locations.flatMap((s) => (s.custom ? [...s.custom] : [])))
   if (key === '9_6') for (const id of pearsonBuildings) custom.add(id)
   if (key === '9_8') for (const id of maltonBuildings) custom.add(id)
+  if (['-6_-6', '-6_-7', '-7_-6', '-7_-7'].includes(key)) for (const id of clarksonBuildings) custom.add(id)
   const world = new World(city, custom, true)
   for (const canopy of canopies) world.obstacle(canopy)
   airportAccess(world, features)
   const [ix, iz] = key.split('_').map(Number)
   const weston = key === '9_8' || key === '10_8'
+  clarksonDetail(features, world, ix, iz, glazing)
+  clarksonRail(features, world, ix, iz)
   if (weston) maltonGO(features, world, ix, iz, glazing)
   if (key === '9_6') pearsonSatellite(features, world)
   pearsonStructures(features, world, ix, iz)
@@ -314,7 +319,7 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
         if (remaining > 0) remaining -= trees(blocks, world, s, remaining, decks)
         break
       case 'water':
-        if (meadowvaleWater(land, s) || erinWater(land, s)) break
+        if (clarksonWater(land, s) || meadowvaleWater(land, s) || erinWater(land, s)) break
         land.polygon(s, -0.008, 0x3d99b9, types.water)
         break
       case 'parking':
@@ -342,7 +347,7 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
     )
       continue
     if (weston && r.kind === 'rail') continue
-    if (pearsonRoad(r)) continue
+    if (pearsonRoad(r) || clarksonRoad(r, ix, iz)) continue
     if (iz === 0 && ix >= -8 && ix <= -6 && erinFreeway(features, streets, r)) continue
     // These rail alignments and the grade-separated station links have
     // individual spans. Leave the mapped paths in the overhead map.
