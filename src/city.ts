@@ -1,3 +1,4 @@
+import { exchangeWorks } from './exchange-2022.ts'
 import { office55 } from './office55.ts'
 import { embankment } from './embankment.ts'
 import { precinct } from './precinct.ts'
@@ -26,7 +27,7 @@ const onSquare = (x: number, z: number) => x > -36 && x < 58 && z > -10 && z < 1
 // These OSM polygons describe a roof or a cantilever. The site models
 // register individual walls, columns and clearances in their place.
 export function cityWorld(city: City) {
-  return new World(skyline(city), new Set([...terminalBuildings, 56435232]))
+  return new World(skyline(city), new Set([...terminalBuildings, 56435232, 373162246]))
 }
 
 function building(g: Batch, b: Building) {
@@ -89,6 +90,9 @@ export class CityScene {
   streamed = false
   view: View
   private built = false
+  private exchange?: Mesh
+  private works?: Mesh
+  private aerial2022 = false
   private world: World
   constructor(view: View, world: World, defer = false) {
     this.view = view
@@ -199,8 +203,9 @@ export class CityScene {
           )
         }
     }
+    const exchange = new Batch()
     for (const b of city.buildings) {
-      const g = group(...b.p[0], 'building')
+      const g = b.kind === 'exchange' ? exchange : group(...b.p[0], 'building')
       const first = g.positions.length
       building(g, b)
       const n = b.p.length
@@ -210,6 +215,8 @@ export class CityScene {
         b.p.reduce((sum, q) => sum + q[1], 0) / n,
       )
     }
+    this.exchange = view.mesh(drape(exchange), 'Exchange District')
+    this.chunk(this.exchange, false)
     terminal(group(295, 670, 'building'), world)
     campus(group(10, 655, 'building'), world)
     parking(world, group)
@@ -241,7 +248,14 @@ export class CityScene {
       if (z > -260 && z < 420 && Math.abs(x - 886 - z * 0.095) < 10) return
       if (x > 606 && x < 981 && z > -51 && z < -27) return
       if (x > 340 && x < 390 && z > 197 && z < 222) return
-      prop('tree' + Math.floor(rng() * 3), x, z, rng() * tau, 0.8 + 0.63 * rng())
+      // The map marks the young trees in the Square One Drive grates.
+      // The 1 m surface returns are mostly below 2 m beside Simons
+      // and 3–5 m along the Food District approach. Allow for growth.
+      const streetTree = z > 568 && z < 599 && ((x > 104 && x < 177) || (x > 425 && x < 485))
+      const kind = 'tree' + Math.floor(rng() * 3)
+      const yaw = rng() * tau,
+        variation = rng()
+      prop(kind, x, z, yaw, streetTree ? 0.402 + 0.148 * variation : 0.8 + 0.63 * variation)
       world.block(x, z, 0.54, 0.54, 3.8)
     }
     const elevated = bridges.map((b) => {
@@ -570,9 +584,20 @@ export class CityScene {
       offset,
     })
   }
-  update(x: number, z: number, dt: number, altitude: number, streamed = false) {
+  update(x: number, z: number, dt: number, altitude: number, streamed = false, aerial2022 = false) {
     this.ensureNear(x, z)
     if (!this.built) return
+    if (this.aerial2022 !== aerial2022) {
+      this.aerial2022 = aerial2022
+      this.view.mat.setFloat('exchangeConstruction', aerial2022 ? 1 : 0)
+      if (aerial2022 && !this.works) {
+        this.works = this.view.mesh(drape(exchangeWorks()), 'Exchange site in 2022')
+        this.works.freezeWorldMatrix()
+      }
+      this.works?.setEnabled(aerial2022)
+      this.view.shadow.resetRefreshCounter()
+      this.lastX = Infinity
+    }
     const small = this.view.reduced
     if (
       this.wasReduced !== small ||
@@ -580,7 +605,7 @@ export class CityScene {
       Math.hypot(x - this.lastX, z - this.lastZ, altitude - this.lastAltitude) > 12
     ) {
       for (const g of this.groups) {
-        if (streamed && g.mesh.name === 'backdrop') {
+        if ((aerial2022 && g.mesh === this.exchange) || (streamed && g.mesh.name === 'backdrop')) {
           g.mesh.setEnabled(false)
           continue
         }

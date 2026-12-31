@@ -252,15 +252,19 @@ export function entranceThree(g: Batch, world: World, glazing: Batch | undefined
   }
   // The polished dark stone of Holt Renfrew steps down to the forecourt.
   const holt = facade(g, 268.49, 225.24, -0.802)
-  holt.box(0, 7.35, 0.11, 33.69, 14.71, 1.41, 0x423e3d, types.brick)
-  lettering(g, holt, 17, 6.74, 10.46, -0.83, 15.6, 1.82)
-  holt.box(0, 14.73, -0.04, 33.82, 0.24, 1.55, darkMetal)
-  for (let i = -3; i <= 3; i++) {
-    const u = i * 4.04
+  const riser = g.positions.length,
+    lower = glazing?.positions.length ?? 0
+  holt.box(8.31, 6.19, 0.11, 16.76, 12.38, 1.41, 0x423e3d, types.brick)
+  lettering(g, holt, 17, 8.11, 9.16, -0.86, 13.89, 1.62)
+  holt.box(8.31, 12.38, -0.04, 16.82, 0.18, 1.55, darkMetal)
+  for (let i = -1; i <= 1; i++) {
+    const u = 8.07 + i * 3.81
     display(g, glazing, holt, u, 0.78, -1.53, 2.27, 5.45, false)
     holt.box(u, 6.28, -1.22, 2.46, 0.19, 0.92, black)
     holt.box(u, 0.69, -1.2, 2.58, 0.21, 0.81, 0x837b70)
   }
+  g.foundation(riser, 380, 390)
+  glazing?.foundation(lower, 380, 390)
   for (let i = 0; i < 5; i++) holt.box(4.38, 0.105 + i * 0.133, -3.69 + i * 0.445, 23.59, 0.18, 0.5, 0x8e8276)
   for (const u of [-6.28, 4.87, 15]) {
     g.rod(holt.p(u, 1.13, -3.81), holt.p(u, 1.67, -1.99), 0.04, silver, 6)

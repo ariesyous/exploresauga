@@ -254,7 +254,9 @@ test('photo viewpoints have clear ground and local files with photographer and l
   assert.equal(photos[nearestPhoto(start)].id, 'absolute')
   assert.equal(new Set(photos.map((p) => p.id)).size, photos.length)
   for (const [i, p] of photos.entries()) {
-    assert.ok(!world.blocked(p.x, p.z), p.title)
+    const landing = p.landing ?? p
+    assert.ok(!world.blocked(landing.x, landing.z), p.title)
+    if (p.flyHeight) assert.ok(p.landing, p.title)
     assert.equal(nearestPhoto(p), i)
     const name = 'photos/' + p.id + '.jpg'
     assert.equal(readFileSync('public/' + name).readUInt16BE(0), 0xffd8)

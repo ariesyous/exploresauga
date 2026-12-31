@@ -232,36 +232,39 @@ export function signage(scene: Scene) {
 
 // Draw the Ontario lane symbols as paths. A font-dependent arrow can
 // turn into a replacement glyph or a coloured emoji on mobile devices.
-function freewaySymbol(g:CanvasRenderingContext2D,id:number) {
-  if(id!==243 && id!==244 && id!==248 && id!==249)return false
-  const shape=(coords:number[])=>{
+function freewaySymbol(g: CanvasRenderingContext2D, id: number) {
+  if (id !== 243 && id !== 244 && id !== 248 && id !== 249) return false
+  const shape = (coords: number[]) => {
     g.beginPath()
-    g.moveTo(coords[0],coords[1])
-    for(let k=2;k<coords.length;k+=2)g.lineTo(coords[k],coords[k+1])
+    g.moveTo(coords[0], coords[1])
+    for (let k = 2; k < coords.length; k += 2) g.lineTo(coords[k], coords[k + 1])
     g.closePath()
     g.fill()
   }
-  if(id===243){
+  if (id === 243) {
     // One through-and-exit arrow, followed by the exit-only lane.
-    shape([114,124,114,43,23,43,150,7,276,43,183,43,183,66,379,25,321,15,533,8,485,51,438,39,183,93,183,124])
-    shape([747,124,777,68,855,30,788,23,983,7,994,54,925,44,845,79,816,124])
-  }else if(id===244){
-    for(const c of [185,842]){
+    shape([
+      114, 124, 114, 43, 23, 43, 150, 7, 276, 43, 183, 43, 183, 66, 379, 25, 321, 15, 533, 8, 485, 51, 438,
+      39, 183, 93, 183, 124,
+    ])
+    shape([747, 124, 777, 68, 855, 30, 788, 23, 983, 7, 994, 54, 925, 44, 845, 79, 816, 124])
+  } else if (id === 244) {
+    for (const c of [185, 842]) {
       g.save()
-      g.translate(c,0)
-      shape([-15,9,15,9,15,69,58,35,78,55,0,124,-78,55,-58,35,-15,69])
+      g.translate(c, 0)
+      shape([-15, 9, 15, 9, 15, 69, 58, 35, 78, 55, 0, 124, -78, 55, -58, 35, -15, 69])
       g.restore()
     }
-  }else if(id===248){
-    shape([512,4,935,36,512,68,89,36])
-    g.fillStyle='#182026'
-    shape([512,14,817,36,512,58,207,36])
-    g.fillStyle='#fff'
-    shape([441,74,583,74,583,101,817,101,512,125,207,101,441,101])
-  }else{
-    g.fillRect(186,18,134,92)
-    g.fillRect(704,18,134,92)
-    g.fillRect(302,56,418,16)
+  } else if (id === 248) {
+    shape([512, 4, 935, 36, 512, 68, 89, 36])
+    g.fillStyle = '#182026'
+    shape([512, 14, 817, 36, 512, 58, 207, 36])
+    g.fillStyle = '#fff'
+    shape([441, 74, 583, 74, 583, 101, 817, 101, 512, 125, 207, 101, 441, 101])
+  } else {
+    g.fillRect(186, 18, 134, 92)
+    g.fillRect(704, 18, 134, 92)
+    g.fillRect(302, 56, 418, 16)
   }
   return true
 }
@@ -435,6 +438,40 @@ export function localSigns(scene: Scene) {
   ]
   erinMills.forEach((panel, i) => (panels[280 - 71 + i] = panel))
   panels[326 - 71] = ['Peel Paramedic Services', '#ffffff', '#22457e']
+  const squareOne = [
+    ['simons', '#000', '#048d75'],
+    ['Walmart', '#000'],
+    ['Supercentre', '#000', '#ffd23c'],
+    ['Health', '#000'],
+    ['Save money.', '#000'],
+    ['Live better.', '#000', '#ffd23c'],
+    ['EATS & ENTERTAINMENT', '#000'],
+    ['THE REC ROOM', '#000'],
+    ['MADO', '#000', '#2361ae'],
+    ['BMO', '#000', '#fff', 'serif'],
+    ['REDS', '#000', '#ff4336'],
+    ['SPORTCHEK', '#000'],
+    ['8', '#000'],
+    ['9', '#000'],
+    ['Entrance 8', '#000'],
+    ['Entrance 9', '#000'],
+    ['COACH', '#000', '#fff', 'serif'],
+    ['P4  ↓', '#111'],
+    ['2', '#000'],
+    ['5', '#000'],
+    ['6', '#000'],
+    ['P5', '#335063'],
+  ]
+  squareOne.forEach((panel, i) => (panels[327 - 71 + i] = panel))
+  const foodDistrict = [
+    ['THE', '#000'],
+    ['LA CARNITA', '#000', '#f47c37'],
+    ['1', '#000'],
+    ['SQUARE ONE', '#000'],
+    ['PÜR & SIMPLE', '#fff', '#2c2d2e'],
+    ['2.03 m', '#111'],
+  ]
+  foodDistrict.forEach((panel, i) => (panels[366 - 71 + i] = panel))
   const meadowvale = [
     ['MEADOWVALE TOWN CENTRE', '#d4dde0', '#144482'],
     ['metro', '#48555c', '#e41b28', 'sans-serif', 'italic'],
@@ -470,8 +507,11 @@ export function localSigns(scene: Scene) {
       if (!panel) continue
       const [name, back, ink, family, style] = panel
       g.save()
-      g.translate(512 * Math.floor(i / 64), (i % 64) * 64)
-      g.scale(0.5, 0.5)
+      // Six columns share the same 2048-pixel texture. Keep the two
+      // illustrated market windows in the widest column. See city.frag.
+      const column = Math.floor(i / 64)
+      g.translate(320 * column + (column > 2 ? 128 : 0), (i % 64) * 64)
+      g.scale((column === 2 ? 448 : 320) / 1024, 0.5)
       if (i === 208 - 71 || i === 209 - 71) {
         marketWindow(g, i - (208 - 71))
         g.restore()
@@ -480,7 +520,7 @@ export function localSigns(scene: Scene) {
       g.fillStyle = back
       g.fillRect(0, 0, 1024, 128)
       g.fillStyle = ink ?? '#fff'
-      if(freewaySymbol(g,i+71)){
+      if (freewaySymbol(g, i + 71)) {
         g.restore()
         continue
       }
@@ -514,8 +554,11 @@ export function blockShadows(
     ctx.fillRect(0, 0, pixels, pixels)
     const scale = pixels / span
     ctx.setTransform(scale, 0, 0, -scale, (span / 2 - x) * scale, (span / 2 + z) * scale)
-    ctx.fillStyle = 'white'
-    for (const { p, holes = [], height } of buildings) {
+    // Red stores present-day shadows. Green omits the Exchange towers
+    // for the 2022 aerial. Additive coverage preserves overlapping shadows.
+    ctx.globalCompositeOperation = 'lighter'
+    for (const { p, holes = [], height, kind } of buildings) {
+      ctx.fillStyle = kind === 'exchange' ? '#f00' : '#fff'
       if (Math.max(Math.abs(p[0][0] - x), Math.abs(p[0][1] - z)) > span * 0.5 + 380) continue
       const u = (height * 82) / 130,
         v = (height * 62) / 130

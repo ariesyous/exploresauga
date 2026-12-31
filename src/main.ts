@@ -113,6 +113,7 @@ async function boot() {
       hud.motion ? dt : 0,
       cameraPlayer.altitude,
       !!stream?.tiles.size,
+      hud.tour.squareAerial,
     )
     if (!cameraPlayer.driving && !cameraPlayer.flying) rider.update(player, dt, view.time, traveled > 0.0001)
     view.update(cameraPlayer, world, dt, hud.motion)

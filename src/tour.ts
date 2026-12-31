@@ -86,6 +86,9 @@ export class Tour {
   get active() {
     return !!this.input.observer
   }
+  get squareAerial() {
+    return this.active && this.collection[this.index]?.id === 'square-aerial'
+  }
   get photoOnly() {
     return document.body.dataset.tour === 'photo'
   }
@@ -166,7 +169,11 @@ export class Tour {
     this.view.shadow.resetRefreshCounter()
   }
   private link() {
-    el<HTMLAnchorElement>('panorama').href = streetView(this.world.city, this.observer)
+    // Street panoramas correspond to the walking entrance, including
+    // when the photographer was in the air over a roof or a highway.
+    const shot = this.collection[this.index]
+    const pose = shot.flyHeight === undefined ? this.observer : walkingPose(shot)
+    el<HTMLAnchorElement>('panorama').href = streetView(this.world.city, pose)
   }
   private changeZoom(factor: number) {
     const shot = this.collection[this.index]

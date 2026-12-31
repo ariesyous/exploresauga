@@ -117,6 +117,7 @@ export class View {
           'time',
           'shadowPixel',
           'shadowRect',
+          'exchangeConstruction',
           'vehicle',
           'braking',
         ],

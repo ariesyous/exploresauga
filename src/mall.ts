@@ -2,6 +2,9 @@ import { Batch, types, sin, cos, tau, type V } from './geometry.ts'
 import { planter, tree } from './props.ts'
 import { facade, silver, jade, chalk, charcoal } from './architecture.ts'
 import type { World, Point } from './world.ts'
+import { simons, entranceEight } from './mall-simons.ts'
+import { walmart } from './mall-walmart.ts'
+import { luxuryFronts } from './mall-luxury.ts'
 import { mallRoof } from './mall-roof.ts'
 import { entranceThree } from './mall-atrium.ts'
 import { display, pane, warm, lettering, wordmark } from './mall-glass.ts'
@@ -49,27 +52,7 @@ function south(g: Batch, world: World, door: Point, glazing: Batch | undefined) 
     g.cylinder(x, 5.45, 216.4, 0.105, 0.63, 0xfff8d8, 10, 0.105, types.glow)
   }
   for (let i = -1; i <= 1; i += 2) g.ground(303 + i * 3.1, 204, 0.16, 13, 0.056, chalk, types.lines)
-  const front = facade(g, 231.2, 213.6, -0.014)
-  front.box(0, 7.31, 0.18, 50.9, 14.62, 1.04, 0x464344, types.panel)
-  lettering(g, front, 17, -1, 10.28, -0.47, 17.7, 1.84)
-  for (let i = -5; i <= 5; i++) {
-    if (i === 3) continue
-    display(g, glazing, front, i * 4.4, 0.53, -1.19, 2.57, 5.67, false)
-    front.box(i * 4.4, 6.24, -0.88, 2.81, 0.26, 0.89, 0x232326)
-  }
-  front.box(12.1, 4.21, -2.1, 9, 0.54, 4.63, 0x2a2a29)
-  doors(front, 12.1, -0.78, 4)
-  const p4 = facade(g, 204.7, 281.2, Math.PI / 2 - 0.015)
-  p4.box(0, 2.26, 0.07, 10.44, 4.52, 0.67, 0x181719)
-  p4.box(0, 4.51, -1, 11.4, 0.51, 3.13, 0x4a4c4b)
-  for (let i = -4; i <= 4; i += 2) p4.box(i, 3.87, -1.85, 1.74, 0.19, 0.18, i % 4 ? 0xe8bd49 : charcoal)
-  const east = facade(g, 369.2, 222.3, -0.021)
-  east.box(0, 5.14, 0.08, 45.15, 10.28, 1.44, 0x899e9a, glass)
-  for (const u of [-15, -3, 9, 20]) {
-    east.box(u, 3.15, -0.78, 9.83, 6.3, 0.54, 0x313133, types.panel)
-    east.box(u, 2.32, -1.18, 8.41, 4.64, 0.39, 0x7c8085, glass)
-    east.box(u, 4.83, -1.76, 9.53, 0.21, 1.87, charcoal)
-  }
+  luxuryFronts(g, world, glazing)
   // The pedestrian median between City Centre Drive and the crossing.
   g.ground(305.5, 151.7, 4.36, 84.2, 0.019, 0xd3c5b1, types.paving)
   for (const z of [118, 133, 148, 175, 190]) {
@@ -182,74 +165,6 @@ function link(g: Batch, world: World, door: Point, glazing?: Batch) {
 
 const blackRail = 0x34312e
 
-function walmart(g: Batch, world: World) {
-  const wall = (x: number, z: number, yaw: number, w: number) => {
-    const f = facade(g, x, z, yaw)
-    f.box(0, 8.77, 0.19, w, 7.77, 1.14, 0xd3d2cc, types.panel)
-    f.box(0, 12.58, -0.33, w + 0.24, 0.76, 0.89, 0xf0eee1)
-    f.box(0, 2.31, 0.12, w, 4.62, 0.46, 0x656566, types.panel)
-    const n = Math.ceil(w / 8.34)
-    for (let i = 0; i <= n; i++) {
-      const u = (i / n - 0.5) * (w - 0.59)
-      f.box(u, 6.47, -0.76, 0.72, 12.94, 1.17, 0xf2ece0)
-    }
-  }
-  // Frontage facing P1. Deep-blue cladding, gold reveal and a covered arcade
-  // over the entrance seen from underneath the Kariya Gate bridge.
-  const first = g.positions.length
-  wall(630.2, 313.35, -0.012, 111)
-  const south = facade(g, 600.4, 313.1, -0.012)
-  south.box(3, 9.23, -1.42, 56.68, 9.43, 0.7, 0x203a66, types.panel)
-  south.box(3, 9.31, -1.71, 22.54, 9.28, 0.56, 0x285b9c, types.panel)
-  south.box(3, 4.72, -1.99, 22.52, 0.57, 0.27, 0xe0ac37)
-  south.sign(21, 3, 9.28, -2.11, 16.36, 3.21)
-  south.box(3, 2.19, -0.57, 22.36, 4.38, 1.18, 0x52616c, glass)
-  doors(south, 3, -1.34, 8)
-  g.foundation(first, 611, 313)
-  for (let i = -5; i <= 5; i++) {
-    const [x, , z] = south.p(i * 3 + 3, 0, -4.15)
-    g.cylinder(x, 0, z, 0.097, 0.98, 0xe4b627, 8)
-    g.cylinder(x, 0.89, z, 0.112, 0.093, 0xf9eee3, 8)
-  }
-  const rear = g.positions.length
-  wall(628, 406.81, Math.PI - 0.012, 113.36)
-  const north = facade(g, 611, 411.4, Math.PI - 0.012)
-  north.box(0, 7.47, 1.22, 26, 14.94, 3.1, 0x245994, types.panel)
-  north.box(0, 2.54, -0.49, 21.3, 5.08, 1.85, 0x42616d, glass)
-  north.sign(21, 0, 10.3, -0.46, 21, 3.3)
-  north.box(0, 5.4, -2, 23.5, 0.69, 5.1, silver)
-  north.box(0, 5.51, -4.57, 23.57, 0.49, 0.14, 0xfac23c)
-  doors(north, 0, -1.55, 8)
-  g.foundation(rear, 611, 411)
-  for (const x of [600, 622]) {
-    g.cylinder(x, 0, 415.23, 0.31, 5.17, stone, 10)
-    world.block(x, 415.23, 0.58, 0.58, 5.17)
-  }
-}
-
-function simons(g: Batch, world: World) {
-  const f = facade(g, 444, 574.4, Math.PI + 0.009)
-  f.box(0, 6.68, 0, 68.6, 13.36, 1.37, 0xe0dfdb, types.panel)
-  for (let i = -33; i <= 33; i++) f.box(i, 6.6, -0.73, 0.14, 13.24, 0.41, 0xc1c4bf)
-  f.box(0, 6.63, -1, 16.8, 13.26, 0.31, 0x234e49, types.panel)
-  f.sign(20, 0, 9.46, -1.23, 14.8, 3.1)
-  f.box(0, 2.61, -1.26, 15.5, 5.22, 0.43, 0x749293, glass)
-  f.box(0, 4.73, -2.63, 16.32, 0.32, 3.66, 0x405855)
-  doors(f, 0, -1.63, 6)
-  for (const d of [-1, 1]) {
-    f.box(d * 21.06, 2.97, -0.96, 6.66, 5.94, 0.22, 0x637f87, glass)
-    f.box(d * 21.06, 0.36, -1.27, 6.98, 0.72, 0.58, 0xc7c7c1)
-  }
-  const east = facade(g, 478, 546, -Math.PI / 2 - 0.06)
-  east.box(0, 6.73, 0.34, 52.43, 13.46, 1.59, 0xebe9e4, types.panel)
-  for (let i = -25; i < 26; i++) east.box(i, 6.73, -0.56, 0.16, 13.46, 0.43, 0xd0cec8)
-  east.sign(20, 11, 8.49, -0.88, 14.9, 3.04)
-  for (const x of [428, 461]) {
-    planter(g, x, 577.63, 2.5, 1, x)
-    world.block(x, 577.63, 2.47, 1)
-  }
-}
-
 export function mall(g: Batch, world: World, glazing?: Batch) {
   const door = (n: number) => world.city.entrances.find((e) => e.number === n)!.p
   mallRoof(g, world)
@@ -259,15 +174,9 @@ export function mall(g: Batch, world: World, glazing?: Batch) {
   foodDistrict(g, world, glazing)
   north(g, world, door(7), glazing)
   link(g, world, door(1), glazing)
-  walmart(g, world)
-  simons(g, world)
-  const eight = door(8),
-    f = facade(g, ...eight, -2.36)
-  f.box(0, 8.64, 2.5, 11.6, 17.28, 6.01, jade, glass)
-  f.box(0, 12.49, 2.5, 12, 1.08, 6.41, silver, types.panel)
-  g.cylinder(479.3, 17.77, 500, 7.8, 0.54, silver, 32)
-  wordmark(g, f, 0, 19.05, -2.51, 8.8)
-  doorway(g, [eight[0] + 0.3, eight[1] + 0.3], -2.36, 8)
+  walmart(g, world, glazing)
+  simons(g, world, glazing)
+  entranceEight(g, world, glazing)
   const nine = door(9),
     side = facade(g, ...nine, -2.36)
   side.box(0, 4.21, 2.39, 11.6, 8.42, 5.12, jade, glass)

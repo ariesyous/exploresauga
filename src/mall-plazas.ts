@@ -6,6 +6,7 @@ import type { World, Point } from './world.ts'
 import { pane, swing, windowWall, warm, wordmark } from './mall-glass.ts'
 
 import { market } from './mall-food.ts'
+import { westExpansion } from './mall-west.ts'
 const glass = types.curtain
 const black = 0x252526
 
@@ -258,45 +259,17 @@ export function cityside(g: Batch, world: World, glazing?: Batch) {
 
 export function foodDistrict(g: Batch, world: World, glazing?: Batch) {
   const f = facade(g, 211.5, 556, 2.36)
+  const first = g.positions.length,
+    gf = glazing?.positions.length ?? 0
   market(g, glazing, f)
+  g.foundation(first, 211.5, 556)
+  glazing?.foundation(gf, 211.5, 556)
   frontage(world, f, -13.5, -1.58, 12.87, 14, 3.87)
+  frontage(world, f, -16.349, -3.513, 6.87, 1.023, 1.991)
+  frontage(world, f, -10.681, -3.513, 2.2, 1.023, 1.991)
   frontage(world, f, 0, -1.22, 13.36, 13.51, 3.74)
   frontage(world, f, 13.72, -0.76, 13.12, 13.66, 3.81)
-  const west = facade(g, 197.5, 522.4, Math.PI / 2)
-  west.box(0, 7, 3, 35, 14, 5.89, 0x362f31, types.panel)
-  west.box(1, 3, -0.02, 25, 6, 1.14, 0x5a7379, glass)
-  for (let i = -8; i <= 8; i++) west.box(i * 1.96, 10, 0.033, 0.36, 7, 0.68, 0x74615a)
-  west.sign(51, -1, 10.1, -0.52, 18.4, 2.13)
-  doors(west, -1.55, -0.75, 4)
-  west.box(-1, 4.4, -1.9, 9.18, 0.46, 4.42, black)
-  const north = facade(g, 246.5, 571.4, Math.PI - 0.006)
-  north.box(0, 6.98, 4.1, 36.9, 13.96, 8.7, 0x835044, types.brick)
-  for (let i = 0; i < 5; i++) north.box(-13 + i * 6.4, 7.8, -0.34, 4.6, 10.7, 0.51, 0x5b7478, glass)
-  north.sign(46, 0, 9.45, -0.67, 12, 3.38)
-  north.box(12.76, 7.93, -0.11, 10.88, 15.84, 2.61, 0x8b5746, types.brick)
-  north.box(12.76, 15.86, -0.11, 11.06, 0.17, 2.72, 0x3c3936)
-  for (const u of [9.99, 12.76, 15.53]) {
-    north.box(u, 10.14, -1.48, 1.66, 8.79, 0.24, 0x31353a, glass)
-    for (let j = 0; j < 4; j++) north.box(u, 6.19 + j * 2.37, -1.64, 1.68, 0.099, 0.22, black)
-  }
-  // Multi-level brickwork returns around the corner to meet the lower core.
-  west.box(14.02, 8, 0.49, 6.97, 16, 2.44, 0x825144, types.brick)
-  for (const u of [11.76, 14.01, 16.26]) {
-    west.box(u, 10.24, -0.86, 1.23, 8.57, 0.32, 0x34373d, glass)
-    for (let j = 0; j < 4; j++) west.box(u, 6.4 + j * 2.35, -1.05, 1.31, 0.11, 0.21, black)
-  }
-  west.box(0, 14.01, 2.82, 35.32, 0.23, 6.21, 0xc6c6b9)
-  for (const u of [-11, 9]) {
-    west.box(u, 6.08, -1.09, 0.101, 12.16, 0.29, warm, types.glow)
-  }
-  for (let i = -5; i <= 5; i++) west.box(i * 2.21, 4.83, -0.67, 0.093, 9.44, 0.21, black)
-  // Recessed loading doors on the western service frontage.
-  const service = facade(g, 198, 456, Math.PI / 2)
-  service.box(-1, 4.77, 1, 31, 9.54, 2.69, 0x9f6e58, types.brick)
-  for (const u of [-10, -4, 2, 8]) {
-    service.box(u, 2.51, -0.48, 4.8, 5.02, 0.41, 0x4a4842, types.panel)
-    for (let i = 0; i < 8; i++) service.box(u, 0.72 + i * 0.56, -0.74, 3.92, 0.51, 0.16, 0x959594)
-  }
+  westExpansion(g, world, glazing)
   for (const u of [-7.8, 7.8]) {
     const [x, , z] = f.p(u, 0, -3.6)
     flowerPot(g, world, x, z)

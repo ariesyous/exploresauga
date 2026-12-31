@@ -7,6 +7,8 @@ export type Photo = Pose & {
   landmark?: string
   /** Eye level above the ground for elevated reference photos, in metres. */
   flyHeight?: number
+  /** Public sidewalk to use when a visitor leaves an aerial tour. */
+  landing?: Pose
   year: number
   author: string
   source: number
@@ -126,6 +128,23 @@ export const photos: Photo[] = [
     author: 'Sarbjit Bahga',
     source: 70405417,
     licence: 'CC BY-SA 4.0',
+  },
+  {
+    id: 'square-aerial',
+    title: 'Square One · 2022 aerial',
+    landmark: 'mall',
+    x: 425.39,
+    z: -262.6,
+    yaw: 0.01245,
+    pitch: 0.21857,
+    flyHeight: 152.067,
+    landing: { x: 304, z: 183, yaw: -0.03, pitch: -0.143 },
+    fov: 0.85379,
+    aspect: 4 / 3,
+    year: 2022,
+    author: 'Canmenwalker',
+    source: 123113501,
+    licence: 'CC BY 4.0',
   },
   {
     id: 'exchange',

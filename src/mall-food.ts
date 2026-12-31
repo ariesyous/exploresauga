@@ -79,13 +79,31 @@ export function market(g: Batch, glazing: Batch | undefined, f: Face) {
   // The pale folded screen faces the western car park. A projecting corner
   // and narrow vertical light slots continue around the Rec Room return.
   box(13.86, 6.8, -0.4, 12.1, 13.44, 0.51, 0x342f30, types.panel)
-  for (let i = 0; i < 9; i++) box(9.56 + i * 1.09, 6.24, -0.81, 1.04, 8.01, 0.36, i % 2 ? 0xb7b6b1 : 0xc0c1bc)
+  // Individual folded aluminium returns, sloping from the dark wall to
+  // the illuminated raised sill. Keep the letters proud of the high edges.
+  const blade = (i: number, y: number, far = false) => p(9.029 + 1.09 * i, y, far ? -0.71 : -1.093)
+  for (let i = 0; i < 9; i++) {
+    g.quad(blade(i, 2.23, true), blade(i + 1, 2.23), blade(i + 1, 10.28), blade(i, 10.28, true), 0xe0e0d9)
+    g.quad(
+      blade(i + 1, 2.23),
+      blade(i + 1, 2.23, true),
+      blade(i + 1, 10.28, true),
+      blade(i + 1, 10.28),
+      0x948e88,
+    )
+    for (const h of [2.23, 10.28]) g.tri(blade(i, h, true), blade(i + 1, h, true), blade(i + 1, h), 0xc3c1b7)
+  }
+  for (const u of [7.41, 12.291]) {
+    box(u, 1.274, -0.762, 1.841, 2.611, 0.29, 0x56433c)
+    box(u, 2.557, -0.919, 1.915, 0.111, 0.27, 0x88807b)
+    box(u + 0.617, 1.031, -0.953, 0.063, 0.211, 0.116, silver)
+  }
   for (const u of [9.95, 14.01, 17.86]) box(u, 1.36, -0.82, 0.13, 2.82, 0.16, 0x56514d)
   wallLogo(g, f)
   for (const u of [19.33, 20.23]) box(u, 6.77, -0.74, 0.103, 13.33, 0.19, warm, types.glow)
   // The western restaurant has a glass dining room behind exposed mullions
   // and a metal awning supporting individual letters on an open steel frame.
-  for (let i = 0; i < 14; i++) box(-19.6 + i * 0.78, 10.21, -0.32, 0.25, 6.49, 0.34, 0x623f39)
+  for (let i = 0; i < 8; i++) box(-14.427 + i * 0.71, 10.21, -0.32, 0.25, 6.49, 0.34, 0x623f39)
   sign(47, -12.17, 10.85, -0.58, 2.29, 2.27)
   sign(46, -8.72, 10.83, -0.58, 3.13, 1.36)
   box(-13.5, 2.44, -0.33, 12.86, 4.88, 0.23, 0x252523)
@@ -102,4 +120,35 @@ export function market(g: Batch, glazing: Batch | undefined, f: Face) {
   }
   for (const h of [5.31, 6.47]) box(-13.5, h, -2.99, 12.87, 0.072, 0.081, ink)
   lettering(g, f, 19, -13.5, 5.92, -3.09, 14.3, 1.93)
+  // La Carnita. Its brick parapet rises above both of the adjacent
+  // elevations. Three tall lights, horizontal transoms and deep surrounds
+  // wrap the NW corner of the former Target.
+  box(-17.691, 10.312, 1.948, 5.961, 10.879, 4.654, 0xa0644d, types.brick)
+  box(-17.692, 15.783, 1.947, 6.089, 0.164, 4.839, ink)
+  for (let i = -1; i <= 1; i++) {
+    const u = -17.691 + i * 1.641
+    box(u, 10.903, -0.494, 1.167, 7.439, 0.387, ink)
+    box(u, 10.902, -0.708, 1.016, 7.233, 0.082, 0x6d8b94, types.mirror)
+    for (let j = -3; j <= 3; j++) box(u, 10.902 + j * 0.918, -0.762, 1.046, 0.064, 0.11, ink)
+    box(u + 0.664, 14.267, -0.443, 0.089, 0.223, 0.221, ink)
+    box(u + 0.664, 14.147, -0.486, 0.081, 0.052, 0.119, warm, types.glow)
+  }
+  box(-17.302, 3.853, -1.763, 4.312, 0.373, 0.31, 0xcb6e33)
+  box(-17.302, 4.309, -1.986, 4.592, 0.587, 0.118, 0x34241d)
+  lettering(g, f, 367, -17.302, 4.279, -2.088, 4.639, 0.84)
+  for (const u of [-18.653, -16.349, -14.045, -10.681]) {
+    box(u, 0.263, -3.165, 2.197, 0.53, 0.683, 0x4a4b49)
+    box(u, 0.701, -3.164, 2.138, 0.402, 0.594, 0x4c6136)
+    for (const d of [-0.811, -0.413, 0, 0.413, 0.811]) {
+      g.ball(
+        ...p(u + d, 0.863, -3.163),
+        0.309,
+        0.229 + 0.092 * Math.cos(29 * (u + d)),
+        0.317,
+        d > 0 ? 0x618242 : 0x6a813a,
+        6,
+        4,
+      )
+    }
+  }
 }

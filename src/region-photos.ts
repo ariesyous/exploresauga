@@ -24,6 +24,7 @@ export const localTour = (id?: string | null) => localTours.find((group) => grou
 // Some photographs were taken from an aircraft or an upper deck. Use
 // the nearby public entrance for walking after an elevated comparison.
 export function walkingPose(shot: Photo) {
+  if (shot.landing) return shot.landing
   return shot.flyHeight === undefined
     ? shot
     : (sites.find((s) => s.id === (shot.landmark ?? shot.id)) ?? shot)

@@ -4,7 +4,7 @@ varying vec4 vCol;
 varying vec3 relativePos,light,smoothN;
 varying vec2 tex;
 uniform vec3 eye, vehicle, shadowRect;
-uniform float time,shadowPixel,braking,eyeHeight;
+uniform float time,shadowPixel,braking,eyeHeight,exchangeConstruction;
 uniform sampler2D shadowMap, atmosphere, reflections, asphalt, grass, foliage, signs, groundShadow, localSigns;
 const vec3 sun=vec3(-.495,.785,-.374);
 
@@ -87,7 +87,11 @@ void main(){
     if(d<530.)discard;
     vec3 tower=c*(.73+.41*abs(dot(n,sun)));
     float haze=1.-exp(-.00037*d);
-    haze=mix(haze,1.,max(smoothstep(2170.,2420.,d),1.-smoothstep(0.,45.,level)));
+    // Fade distant silhouettes into the same horizon as their bases.
+    // A horizontal band of white at the foot looks detached from the ground in flight.
+    float high=smoothstep(30.,110.,eyeHeight);
+    float farFade=mix(smoothstep(2170.,2420.,d),smoothstep(995.,1470.,d),high);
+    haze=mix(haze,1.,max(farFade,(1.-high)*(1.-smoothstep(0.,45.,level))));
     gl_FragColor=vec4(mix(tower,vec3(.87,.903,.939),haze),1.);
     return;
   }
@@ -97,7 +101,8 @@ void main(){
   float shadow=shade(ndl);
   if(level<7.){
     vec2 groundUV=(pos.xz-shadowRect.xy)/shadowRect.z+.5;
-    float building=texture2D(groundShadow,groundUV).r;
+    vec2 shades=texture2D(groundShadow,groundUV).rg;
+    float building=mix(shades.r,shades.g,exchangeConstruction);
     if(any(greaterThan(abs(groundUV-.5),vec2(.5))))building=0.;
     shadow=max(shadow,building*.82*(1.-smoothstep(.15,7.,level)));
   }
@@ -221,10 +226,13 @@ void main(){
     float u=badge?.5+(tex.x-.5)*.154:tex.x;
     vec2 st=vec2(.5*(floor(row/32.)+clamp(u,.001,.999)),1.-(mod(row,32.)+1.-tex.y)/32.);
     if(row>=64.)st=vec2((1.+clamp(tex.x,0.,1.)*402.)/2048.,1.-(row-64.+26.-tex.y)/32.);
-    vec3 label=row>=71. ? texture2D(localSigns,vec2((floor((row-71.)/64.)+clamp(tex.x,.003,.997))*.25,1.-(mod(row-71.,64.)+1.-tex.y)/64.)).rgb
+    float column=floor((row-71.)/64.);
+    float sx=320.*column+(column>2.?128.:0.)+(column==2.?448.:320.)*clamp(tex.x,.003,.997);
+    vec3 label=row>=71. ? texture2D(localSigns,vec2(sx/2048.,1.-(mod(row-71.,64.)+1.-tex.y)/64.)).rgb
                        : texture2D(signs,st).rgb;
     if((row==80. || row==280. || row==287. || row==292. || (row>=210. && row<=212.)) && label.r<.33)discard;
-    if(row==237. && label.r>.58)discard;
+    if((row==237. || row==255.) && label.r>.58)discard;
+    if(((row>=327.&&row<=343.)||(row>=345.&&row<=347.)||(row>=366.&&row<=369.))&&max(max(label.r,label.g),label.b)<.24)discard;
     bool letters=row==14.||row==17.||row==18.||row==19.;
     if(letters&&label.r<.37)discard;
     lit=letters?vec3(.97):label*(.51+.56*lighting);
