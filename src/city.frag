@@ -293,12 +293,17 @@ void main(){
     if(row>=64.)st=vec2((1.+clamp(tex.x,0.,1.)*402.)/2048.,1.-(row-64.+26.-tex.y)/32.);
     float column=floor((row-71.)/64.);
     float sx=320.*column+(column>2.?128.:0.)+(column==2.?448.:320.)*clamp(tex.x,.003,.997);
-    vec3 label=row>=71. ? texture2D(localSigns,vec2(sx/2048.,1.-(mod(row-71.,64.)+1.-tex.y)/64.)).rgb
+    float sy=48.*(mod(row-71.,64.)+1.-clamp(tex.y,.006,.994));
+    if(row>=455.){
+      sx=256.*(floor((row-455.)/16.)+clamp(tex.x,.004,.996));
+      sy=3072.+64.*(mod(row-455.,16.)+1.-clamp(tex.y,.006,.994));
+    }
+    vec3 label=row>=71. ? texture2D(localSigns,vec2(sx/2048.,1.-sy/4096.)).rgb
                        : texture2D(signs,st).rgb;
     if((row==80. || row==280. || row==287. || row==292. || (row>=210. && row<=212.)) && label.r<.33)discard;
     if((row==237. || row==255. || row==310. || row==324.) && label.r>.58)discard;
     if(((row>=327.&&row<=343.)||(row>=345.&&row<=347.)||(row>=366.&&row<=369.))&&max(max(label.r,label.g),label.b)<.24)discard;
-    if(row>=426.&&row<=431.&&max(max(label.r,label.g),label.b)<.15)discard;
+    if(((row>=426.&&row<=431.)||(row>=455.&&row<=458.))&&max(max(label.r,label.g),label.b)<.15)discard;
     bool letters=row==14.||row==17.||row==18.||row==19.;
     if(letters&&label.r<.37)discard;
     lit=letters?vec3(.97):label*(.51+.56*lighting);

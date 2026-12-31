@@ -1,6 +1,6 @@
 import { speck } from '../src/speck.ts'
 import { embankment } from '../src/embankment.ts'
-import { frontageViews, mallArrivals, speckArrivals } from '../src/photos.ts'
+import { frontageViews, mallArrivals, civicArrivals, speckArrivals } from '../src/photos.ts'
 import { precinct } from '../src/precinct.ts'
 import { campus } from '../src/campus.ts'
 import { cityWorld } from '../src/city.ts'
@@ -252,7 +252,7 @@ test('photo viewpoints have clear ground and local files with photographer and l
       photos.some((p) => p.landmark === l.id) || (l.arrival && !world.blocked(l.arrival.x, l.arrival.z)),
       l.name,
     )
-  for (const v of [...frontageViews, ...mallArrivals, ...speckArrivals])
+  for (const v of [...frontageViews, ...mallArrivals, ...civicArrivals, ...speckArrivals])
     assert.ok(!world.blocked(v.x, v.z), v.id)
   assert.equal(photos[nearestPhoto(start)].id, 'absolute')
   assert.equal(new Set(photos.map((p) => p.id)).size, photos.length)

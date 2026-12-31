@@ -1,3 +1,4 @@
+import { civicBuildings } from './civic.ts'
 import { speck, speckBuildings } from './speck.ts'
 import { exchangeWorks } from './exchange-2022.ts'
 import { office55 } from './office55.ts'
@@ -25,16 +26,25 @@ import type { View } from './render.ts'
 import { roadShape, isPath, crossings, streetlight } from './streets.ts'
 const colors = [0xf9f6ee, 0x90232a, 0x244574, 0xaab6be, 0xc3bfb5, 0x1f252b]
 const palette = [0xc3c7c6, 0xb2aba4, 0x7a98a4, 0xa4b3be, 0xe0ded5, 0xb5b5ae, 0x9b7863]
-const onSquare = (x: number, z: number) => x > -36 && x < 58 && z > -10 && z < 171
+const onSquare = (x: number, z: number) => x > -108 && x < 62 && z > -17 && z < 176
 
 // These OSM polygons describe a roof or a cantilever. The site models
 // register individual walls, columns and clearances in their place.
 export function cityWorld(city: City) {
-  return new World(skyline(city), new Set([...terminalBuildings, ...speckBuildings, 56435232, 373162246]))
+  return new World(
+    skyline(city),
+    new Set([...civicBuildings, ...terminalBuildings, ...speckBuildings, 56435232, 373162246]),
+  )
 }
 
 function building(g: Batch, b: Building) {
-  if (campusBuildings.has(b.id) || terminalBuildings.has(b.id) || speckBuildings.has(b.id) || bespoke(g, b))
+  if (
+    civicBuildings.has(b.id) ||
+    campusBuildings.has(b.id) ||
+    terminalBuildings.has(b.id) ||
+    speckBuildings.has(b.id) ||
+    bespoke(g, b)
+  )
     return
   if (
     [
@@ -223,6 +233,17 @@ export class CityScene {
     this.chunk(this.exchange, false)
     terminal(group(295, 670, 'building'), world)
     campus(group(10, 655, 'building'), world)
+    // Register the arcades and open approaches before placing trees and lamps.
+    const civicGlass = new Batch()
+    for (const [build, label] of [
+      [square, 'Celebration Square'],
+      [arts, 'Living Arts Centre'],
+    ] as const) {
+      const batch = new Batch()
+      build(batch, world, civicGlass)
+      this.chunk(view.mesh(drape(batch), label), false)
+    }
+    this.chunk(drape(civicGlass).mesh('City Hall and Living Arts glazing', view.scene, view.glazing), false)
     const shops = new Batch()
     speck(world, group, shops)
     parking(world, group)
@@ -395,11 +416,7 @@ export class CityScene {
       m.thinInstanceSetBuffer('matrix', data, 16, true)
       this.chunk(m, true)
     }
-    const plaza = new Batch()
-    square(plaza, world)
-    this.chunk(view.mesh(drape(plaza), 'Celebration Square'), false)
     for (const [fn, label] of [
-      [arts, 'Living Arts Centre'],
       [mall, 'Square One'],
       [kariya, 'Kariya Park'],
     ] as const) {
@@ -585,7 +602,15 @@ export class CityScene {
       offset,
     })
   }
-  update(x: number, z: number, dt: number, altitude: number, streamed = false, aerial2022 = false) {
+  update(
+    x: number,
+    z: number,
+    dt: number,
+    altitude: number,
+    streamed = false,
+    aerial2022 = false,
+    comparing = false,
+  ) {
     this.ensureNear(x, z)
     if (!this.built) return
     if (this.aerial2022 !== aerial2022) {
@@ -655,7 +680,9 @@ export class CityScene {
       const nx = u + ((p - u) * s) / (a.lengths[i] || 1) + a.offset * cos(angle)
       const nz = v + ((q - v) * s) / (a.lengths[i] || 1) - a.offset * sin(angle)
       const dist = Math.hypot(nx - x, nz - z)
-      a.mesh.setEnabled(dist < (small ? 102 : 184) && dist > (a.walking ? 0.64 : 2.45))
+      // Leave the foreground of calibrated photographs clear of passing actors.
+      const clearance = comparing ? (a.walking ? 5 : 9) : a.walking ? 0.64 : 2.45
+      a.mesh.setEnabled(dist < (small ? 102 : 184) && dist > clearance)
       a.mesh.position.set(
         nx,
         (a.bridge?.surface(nx, nz) ?? elevation(nx, nz)) +

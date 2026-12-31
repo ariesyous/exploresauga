@@ -189,3 +189,18 @@ photos/speck.jpg
 'Sauga at night (7978539209).jpg
 ^ Missi ^ from Mississauga, Canada · CC BY 2.0 · https://creativecommons.org/licenses/by/2.0
 https://commons.wikimedia.org/wiki/File:%27Sauga_at_night_(7978539209).jpg
+
+photos/civic-west.jpg
+City Hall Mississauga (6025835633).jpg
+Peter Kudlacz · CC BY 2.0 · https://creativecommons.org/licenses/by/2.0
+https://commons.wikimedia.org/wiki/File:City_Hall_Mississauga_(6025835633).jpg
+
+photos/arts-reflection.jpg
+Reflections (3935944200).jpg
+Ian Muttoo · CC BY-SA 2.0 · https://creativecommons.org/licenses/by-sa/2.0
+https://commons.wikimedia.org/wiki/File:Reflections_(3935944200).jpg
+
+photos/arts-aerial.jpg
+Living Arts Centre 2022.jpg
+Canmenwalker · CC BY 4.0 · https://creativecommons.org/licenses/by/4.0
+https://commons.wikimedia.org/wiki/File:Living_Arts_Centre_2022.jpg

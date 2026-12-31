@@ -564,7 +564,7 @@ function rails(g: Batch, world: World, datum: number) {
           v = (j + 1) / n
         const strip = (a: number, y: number, b: number, h: number, c: number, k = 0) =>
           g.quad(q(a, u, y), q(a, v, y), q(b, v, h), q(b, u, h), c, k, len / n, Math.hypot(a - b, y - h))
-        strip(-1.77, 0.047, 1.77, 0.047, 0x756d65, types.road)
+        strip(-1.77, 0.047, 1.77, 0.047, 0x736d68, types.ballast)
         for (const s of sides) {
           strip(s * 1.77, 0.047, s * 1.953, -0.123, 0x635346)
           const p = 0.758 * s
@@ -715,6 +715,44 @@ function island(g: Batch, world: World, glass: Batch | undefined, datum: number)
     f.box(0, h + 1.018, 0, 0.639, 0.218, len - 0.97, dark)
     block(world, -w, w, v - d, v + d, rise + 0.911)
   }
+  // Crushed stone shoulders and the short accessible boarding ramp
+  // immediately north of the transfer tower (Commons 182638797).
+  for (let i = 0; i < 36; i++) {
+    const v = -68 + i * 7.792
+    strip(v, v + 7.792, 8.028, 0.036, 9.652, 0.028, 0x736960, types.ballast)
+    if (i % 2 === 0) strip(v, v + 4.317, 9.38, 0.032, 9.926, 0.018, 0x817965, types.ballast)
+  }
+  const land = (v: number) => 0.365 + 0.169 * Math.max(0, Math.min(1, (v - 44.7) / 2.1, (56.29 - v) / 2.1))
+  for (const s of sides) {
+    const u = s * 0.861
+    for (let i = 0; i < 8; i++) {
+      const a = 44.7 + i * 1.449,
+        b = a + 1.449
+      const h = land(a),
+        k = land(b)
+      g.quad(
+        q(u, a, h),
+        q(u, b, k),
+        q(3.89 * s, b, k),
+        q(3.89 * s, a, h),
+        0xaca79f,
+        types.concrete,
+        b - a,
+        3.2,
+      )
+      g.quad(q(3.89 * s, a, h), q(3.89 * s, b, k), q(3.89 * s, b, 0.345), q(3.89 * s, a, 0.345), 0x908c85)
+      g.quad(
+        q(3.27 * s, a, h + 0.007),
+        q(3.27 * s, b, k + 0.007),
+        q(3.736 * s, b, k + 0.007),
+        q(3.736 * s, a, h + 0.007),
+        0xffc843,
+      )
+      g.rod(q(u, a, h - 0.023), q(u, a, h + 1.018), 0.026, steel, 5)
+      for (const y of [0.218, 0.638, 1.018]) g.rod(q(u, a, h + y), q(u, b, k + y), 0.024, steel, 5)
+    }
+    g.rod(q(u, 56.292, 0.355), q(u, 56.292, 1.383), 0.027, steel, 5)
+  }
   // Lower platform access with the original brown metal roof.
   const [x, z] = point(18.116, -60.454)
   const y = 150 + elevation(x, z) - datum
@@ -809,7 +847,24 @@ export function erindaleRail(g: Batch, world: World, ix: number, iz: number, gla
   if (iz === 0) {
     for (let i = 0; i < 28; i++) {
       const v = -44 + i * 9.271
-      tree(g, ...point(-18.289 - 3.247 * Math.sin(i), v), 0.897 + 0.223 * Math.cos(i), 9772 + i)
+      const [x, z] = point(-18.289 - 3.247 * Math.sin(i), v)
+      if (!world.onRoad(x, z, 1.28)) tree(g, x, z, 8.913 + 4.287 * Math.cos(i), 9772 + i, false, false)
+      const [a, b] = point(-23.451 - 4.837 * Math.sin(i * 2), v + 3.101)
+      if (!world.onRoad(a, b, 1.28)) tree(g, a, b, 12.408 + 5.21 * Math.sin(i), 236 + i, false, false)
+    }
+    for (let i = 0; i < 116; i++) {
+      const [x, z] = point(10.174 + 0.536 * Math.sin(i * 2.4), -28 + i * 1.71)
+      const h = 0.37 + 0.291 * Math.cos(i * 1.223)
+      for (const dir of sides) {
+        g.quad(
+          [x - 0.534, 0.031, z - dir * 0.468],
+          [x + 0.534, 0.031, z + dir * 0.468],
+          [x + 0.534, h, z + dir * 0.468],
+          [x - 0.534, h, z - dir * 0.468],
+          0x85833b,
+          types.foliage,
+        )
+      }
     }
   }
 }

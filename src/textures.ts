@@ -467,6 +467,17 @@ export function localSigns(scene: Scene) {
   malton.forEach((panel, i) => (panels[300 - 71 + i] = panel))
   panels[349 - 71] = ['PUNJABI', '#b9b4af', '#be1f2e']
   panels[401 - 71] = ['TRINITY\nUNITED\nCHURCH', '#913837']
+  const civic = [
+    ...['HAZEL', 'McCALLION', 'CENTRAL', 'LIBRARY'].map((name) => [name, '#000']),
+    ['LAC', '#fff'],
+    ['Living\nArts\nCentre', '#fff', '#17171c'],
+    ['MISSISSAUGA', '#152853'],
+    ['CELEBRATION SQUARE', '#171719'],
+    ['M', '#bf2235'],
+    ['M', '#1957ac'],
+    ['THE QUEEN ELIZABETH II JUBILEE GARDEN', '#f2ecda', '#293133'],
+  ]
+  civic.forEach((panel, i) => (panels[455 - 71 + i] = panel))
   const university = [
     ['UNIVERSITY OF TORONTO MISSISSAUGA', '#faf6e5', '#182d53'],
     ...[
@@ -632,11 +643,19 @@ export function localSigns(scene: Scene) {
       if (!panel) continue
       const [name, back, ink, family, style] = panel
       g.save()
-      // Six columns share the same 2048-pixel texture. Keep the two
-      // illustrated market windows in the widest column. See city.frag.
+      // Keep the market windows in the wide column. Reserve the lower
+      // quarter of the atlas for another 128 signs without a larger texture.
+      // See city.frag for the matching UV transform.
       const column = Math.floor(i / 64)
-      g.translate(320 * column + (column > 2 ? 128 : 0), (i % 64) * 64)
-      g.scale((column === 2 ? 448 : 320) / 1024, 0.5)
+      if (i >= 384) {
+        const j = i - 384
+        if (j >= 128) throw new Error('Local sign atlas is full')
+        g.translate(Math.floor(j / 16) * 256, 3072 + (j % 16) * 64)
+        g.scale(0.25, 0.5)
+      } else {
+        g.translate(320 * column + (column > 2 ? 128 : 0), (i % 64) * 48)
+        g.scale((column === 2 ? 448 : 320) / 1024, 48 / 128)
+      }
       if (i === 208 - 71 || i === 209 - 71) {
         marketWindow(g, i - (208 - 71))
         g.restore()
@@ -645,6 +664,23 @@ export function localSigns(scene: Scene) {
       g.fillStyle = back
       g.fillRect(0, 0, 1024, 128)
       g.fillStyle = ink ?? '#fff'
+      if (i + 71 === 459) {
+        g.font = 'bold 127px sans-serif'
+        for (const [j, c] of ['#bd2140', '#1a72b2', '#71447d'].entries()) {
+          g.fillStyle = c
+          g.fillText('LAC'[j], 256 + j * 256, 69, 231)
+        }
+        g.restore()
+        continue
+      }
+      if (i + 71 === 460) {
+        g.textAlign = 'left'
+        g.font = 'bold 36px sans-serif'
+        g.scale(4.3, 1)
+        for (const [j, line] of name.split('\n').entries()) g.fillText(line, 18, 24 + j * 39)
+        g.restore()
+        continue
+      }
       if (freewaySymbol(g, i + 71)) {
         g.restore()
         continue

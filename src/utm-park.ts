@@ -325,6 +325,48 @@ export function erindalePark(g: Batch, world: World) {
   ])
     riparian(g, x, z, h, seed)
   const r = random(419)
+  // Gravel, willow and understorey right along the mapped bank (456769).
+  // Wider strips of mature woodland fill the bends beyond the picnic lawn.
+  for (const side of sides) {
+    const bank =
+      side < 0
+        ? [
+            [-4011, -2147.5],
+            [-4024, -2152.5],
+            [-4060, -2161],
+            [-4143, -2174],
+            [-4169, -2176],
+            [-4217.5, -2186.5],
+          ]
+        : [
+            [-4002, -2115.2],
+            [-4049.5, -2134],
+            [-4068, -2138],
+            [-4097, -2143],
+            [-4220, -2149.5],
+          ]
+    for (let j = 1; j < bank.length; j++) {
+      const [a, b] = bank[j - 1],
+        [c, d] = bank[j]
+      for (let i = 0; i < (a - c) * 0.85; i++) {
+        const t = r(),
+          x = a + (c - a) * t
+        const near = x > -4092
+        const z = b + (d - b) * t + side * (0.193 + r() * (near ? 2.414 : 5.971))
+        if (Math.abs(x + 4060 + (z + 2145) * 0.206) < 3.953 || world.onRoad(x, z, 0.512)) continue
+        const seed = j * 411 + i * 13 + 619
+        if (i % 5 === 0) stone(g, x, z, 0.353 + r() * 1.062, 0.151 + r() * 0.462, seed)
+        else leaf(g, x, z, 0.446 + r() * 1.506, 0.273 + r() * (near ? 0.81 : 2.512), seed)
+        if (i % 5 === 3 && (!near || (side === 1 && x > -4043)))
+          tree(g, x, z, 6.671 + r() * 7.005, seed, false, false)
+      }
+    }
+  }
+  for (let i = 0; i < 57; i++) {
+    const x = -4171 + r() * 183,
+      z = -2098 + r() * 48
+    if (!world.onRoad(x, z, 2.03)) tree(g, x, z, 5.72 + r() * 13.75, 477 + i, false, false)
+  }
   for (let i = 0; i < 57; i++) {
     const x = -4098 + r() * 74,
       z = -2163 + (x + 4060) * 0.153 - r() * 4.795
@@ -390,6 +432,32 @@ export function wilsonPond(g: Batch) {
       else leaf(g, x, z, 0.202 + r() * 0.821, 0.166 + r() * 0.568, 228 + i)
     }
   }
+  // Low dogwood and sumac around the pond soften the two steep cut banks.
+  // Leave the raised trail on both sides of the span clear to walk.
+  for (let i = 0; i < 74; i++) {
+    const u = -8.41 - r() * 12.25,
+      v = (r() - 0.5) * 31.1
+    const [a, , b] = f.p(u, 0, v)
+    const size = 2.82 + r() * 4.116
+    if (i % 3 === 0) tree(g, a, b, size, 932 + i, false, false)
+    else leaf(g, a, b, 1.641 + r() * 2.038, 1.463 + r() * 2.34, 959 + i)
+  }
+  for (const side of sides) {
+    for (let i = 0; i < 91; i++) {
+      const u = -7.96 + r() * 14.86
+      if (Math.abs(u) < 1.251) continue
+      const edge = u < 0 ? 2.47 : Math.max(0.71, 2.12 - 0.136 * u)
+      const v = (edge + r() * 1.92) * side
+      const [a, , b] = f.p(u, 0, v)
+      const w = 0.443 + r() * 0.628
+      leaf(g, a, b, w, u < 0 ? 1.341 + r() * 1.246 : 0.327 + r() * 0.48, 419 + i)
+      if (i % 7 === 0) stone(g, a, b, 0.46 + r() * 0.819, 0.223 + r() * 0.412, 931 + i)
+    }
+  }
+  for (let i = 0; i < 57; i++) {
+    const [a, , b] = f.p(5.32 + r() * 1.503, 0, (r() - 0.5) * 4.694)
+    leaf(g, a, b, 0.238 + r() * 0.355, 0.301 + r() * 0.279, 382 + i)
+  }
   // Pond level is shared with the other half of the polygon across tile
   // z=-1000. Lily pads are horizontal and stay at the water surface.
   const first = g.positions.length,
@@ -442,6 +510,14 @@ export function culhamTrail(g: Batch) {
     [-3833, -1514, 14.3, 611],
   ])
     riparian(g, x, z, h, k)
+  // Opposite bank beyond the bend. Closely spaced trees follow the outside
+  // of the broad gravel bar and the steeper west slope visible from Culham.
+  for (let i = 0; i < 119; i++) {
+    const z = -1662 + r() * 208
+    const x = -3884 - Math.max(0, z + 1593) * 0.184 - r() * 36
+    tree(g, x, z, 6.444 + r() * 10.247, 554 + i, false, false)
+    if (i % 2 === 0) leaf(g, x + 2.21, z, 2.7 + r() * 0.617, 1.34 + r() * 2.1, 313 + i)
+  }
   const a: V = [-3824.5, 0.322, -1624],
     b: V = [-3827.761, 0.613, -1617.047]
   g.rod(a, b, 0.269, bark, 8, 0.102)
