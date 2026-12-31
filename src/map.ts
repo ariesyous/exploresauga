@@ -80,6 +80,12 @@ export class Atlas {
           g.lineWidth = r.width + (stroke ? 4 : 1.5)
           g.stroke()
         }
+    for (const t of city.tracks) {
+      line(g, t.p)
+      g.lineWidth = 1.8
+      g.strokeStyle = '#99a2a8'
+      g.stroke()
+    }
     for (const b of city.buildings) {
       line(g, b.p)
       g.closePath()
@@ -97,7 +103,7 @@ export class Atlas {
       p = this.player
     const half = canvas.width / 2,
       yaw = overview ? 0 : p.yaw
-    const scale = overview ? canvas.width / 2000 : 1.17
+    const scale = overview ? canvas.width / 2000 : 1.17 / (1 + p.altitude / 72)
     const centerX = overview ? 180 : p.x,
       centerZ = overview ? 100 : p.z
     const map = (x: number, z: number): Point => [

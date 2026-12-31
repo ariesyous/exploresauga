@@ -242,22 +242,7 @@ export function arts(g: Batch, world: World) {
     height: 24,
   })
 }
-export function mall(g: Batch, world: World) {
-  world.block(365, 225, 51, 9, 16)
-  g.box(365, 7.8, 225, 51, 15.6, 9, 0x315b70, 0, types.office)
-  g.box(365, 6, 218, 52, 0.7, 12, white)
-  for (let i = 0; i < 9; i++) {
-    g.cylinder(342 + i * 5.8, 0, 213, 0.28, 6, steel)
-    world.block(342 + i * 5.8, 213, 0.56, 0.56, 6)
-  }
-  for (const x of [345, 385]) {
-    planter(g, x, 211, 4, 2, 83)
-    world.block(x, 211, 4, 2)
-  }
-  g.box(365, 12, 219, 9, 9, 1, ink)
-  g.box(365.4, 12, 218.4, 1.2, 6, 0.38, white)
-  g.box(364.3, 14.25, 218.4, 1.5, 1.4, 0.38, white)
-}
+export { mall } from './mall.ts'
 export function kariya(g: Batch, world: World) {
   const r = random(532)
   // Pond edges and garden planting follow the shoreline in the snapshot.

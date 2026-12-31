@@ -2,7 +2,7 @@
 
 [Play ExploreSauga](https://ariesyous.github.io/exploresauga/)
 
-Explore a two-kilometre square of Mississauga City Centre in a free Babylon.js game. Start on Burnhamthorpe Road West looking toward Absolute World. Drive through the city or switch to walking, a bicycle or a scooter. Discover the twin towers, Celebration Square, the Civic Centre, Living Arts Centre, Square One and Kariya Park.
+Explore a two-kilometre square of Mississauga City Centre in a free Babylon.js game. Start on Burnhamthorpe Road West looking toward Absolute World. Drive through the city, walk, ride a bicycle or scooter, or fly at up to 135 km/h. Discover the twin towers, Celebration Square, the Civic Centre, Living Arts Centre, Square One and Kariya Park.
 
 The game runs in a WebGL 2 browser on a phone or computer. There's no account, paid API or multiplayer server. Landmark cards and settings are saved in this browser when local storage is available.
 
@@ -17,13 +17,20 @@ The game runs in a WebGL 2 browser on a phone or computer. There's no account, p
 | Walk or ride | WASD or arrow keys | Left joystick |
 | Toggle first-person and third-person view | C | Camera button |
 | Look around | Drag, or turn with Q and E | Drag the scene |
-| Walk, bike, scooter, drive | 1, 2, 3, 4 | Tap a travel mode |
+| Fly forward, backward or sideways | 5, then WASD or arrows | Fly, then left joystick |
+| Climb or descend | Space or Shift | Up or Down |
+| Level the flight camera | C | Camera button |
+| Walk, bike, scooter, drive, fly | 1, 2, 3, 4, 5 | Tap a travel mode |
 | Map and destination selection | M | Tap the minimap |
 | Discovered cards | L | Tap the star counter |
 | Return to Burnhamthorpe Road West | R | Tap the reset arrow |
 | How to play | H | Tap the question mark |
 
 The car starts in drive. Steering becomes more sensitive as you slow down. Drag to look around and the camera will follow the car again once you move. Stop in an open spot to switch back to the car from another travel mode.
+
+Flight starts at 96 m. Look around while flying level, or enable **Fly where you look** to climb and dive with W. The speed limit applies across all three axes. The dial shows speed in km/h and height above the ground in metres. Pick a ground mode over a clear spot to land. To jump to a viewpoint, open the map, select a landmark and choose **Fly here**. Approach within 5 m of the ground to discover a landmark.
+
+Moving the mouse up looks up. In Settings you can invert each axis separately, adjust sensitivity, disable recentering in the car, set the top flight speed between 15 and 135 km/h and enable continuous mouse look on supported desktop browsers. Click the scene to lock the mouse and press Escape to release it.
 
 Follow the distance marker to get within range of each star. Driving past the south tower along Burnhamthorpe Road East also counts toward Absolute World. The dotted line shows the direction to the destination. Find a way around buildings and water. You can select any destination on the city map and change travel modes at any time. The gear menu offers lighter graphics, ambient motion controls and camera sensitivity.
 
@@ -63,6 +70,10 @@ All runtime assets use relative URLs and ship with the game. No secrets or map d
 
 [Map data](public/city.json) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licensed under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The derived database includes the source timestamp, bounding box, coordinate origin, grid rotation and playable limits. It is distributed separately from the game code. [Third-party notices](public/credits.txt) cover the renderer, triangulation library, typeface, and locally hosted CC0 sky, road and reflection textures from Poly Haven.
 
-The importer projects longitude and latitude to local metres, rotates the city grid around Celebration Square and rounds to decimetres. One world unit represents one metre. The street layout and footprints are based on the extract. Heights and widths use recorded values with estimates where needed. The two Absolute World towers use individual rotating elliptical floor plates, balcony bands and roof crowns. The terrain is flat. Building details, street furniture, vegetation and background traffic are approximations. Traffic is scenery and does not simulate road rules or vehicle collisions. This game is unsuitable for real-world navigation.
+The importer projects longitude and latitude to local metres, rotates the city grid around Celebration Square and rounds to decimetres. One world unit represents one metre. The street layout and footprints are based on the extract. Heights and widths use recorded values with estimates where needed. The two Absolute World towers use individual rotating elliptical floor plates, balcony bands and roof crowns. Square One uses the main footprint plus 26 mapped building parts. The model includes the rounded south atrium, a pedestrian bridge to P1, two parking decks and entrances 1, 3, 7, 8 and 9. The landmark marker is at the south approach to Entrance 3. The Hurontario streetscape uses the mapped light-rail construction alignment, platform footprints and MiWay stop positions. The rail construction layout is illustrative. The game does not track the current phase of construction or store occupancy.
+
+Visual references include Wikimedia Commons photographs of [Square One from above](https://commons.wikimedia.org/wiki/File:Aerial_view_of_Square_One_Shopping_Centre_2022.jpg), [Entrance 3](https://commons.wikimedia.org/wiki/File:Square_One_Shopping_Centre,_Mississauga._Main_entrance.jpg), [Entrance 7](https://commons.wikimedia.org/wiki/File:Square_One_Shopping_Centre_Entrance_7_2021.jpg), [the covered walkway](https://commons.wikimedia.org/wiki/File:Square_One_Shopping_Centre_looking_northwest,_Mississauga_2026.jpg) and [Absolute World from the southwest](https://commons.wikimedia.org/wiki/File:Absolute_Towers_Mississauga._South-west_view.jpg). These photographs are references only. All of the new geometry and signs are drawn in code.
+
+The terrain is flat. Building details, street furniture, vegetation and background traffic are approximations. Traffic is scenery and does not simulate road rules or vehicle collisions. This game is unsuitable for real-world navigation.
 
 To update the map, run the **Refresh the City Centre map** workflow and review the resulting `city-centre` artifact, or run `npm run map` locally with curl and Overpass access. For a previously downloaded Overpass JSON response, run `npm run map -- path/to/response.json`. The update is deliberately separate from deployment. Check the resulting map, run the tests and commit the reviewed snapshot. Changes to OSM object IDs or plaza geometry may require updates to the landmark models and approach points.

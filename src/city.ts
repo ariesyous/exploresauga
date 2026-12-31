@@ -1,9 +1,11 @@
+import { absolute, rail } from './hurontario.ts'
+import { parking } from './parking.ts'
 import { Matrix } from '@babylonjs/core/Maths/math.vector.js'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import { Batch, types, sin, cos, tau, tint } from './geometry.ts'
 import { coupe as car } from './car.ts'
 import { tree, bench, lamp, person, ink, white } from './props.ts'
-import { random, type Point, type World, type Building } from './world.ts'
+import { inRing, random, type Point, type World, type Building } from './world.ts'
 import { arts, kariya, mall, square, towers } from './landmarks.ts'
 import type { View } from './render.ts'
 
@@ -13,7 +15,12 @@ const palette = [0xc3c7c6, 0xb2aba4, 0x7a98a4, 0xa4b3be, 0xe0ded5, 0xb5b5ae, 0x9
 const onSquare = (x: number, z: number) => x > -36 && x < 58 && z > -10 && z < 171
 
 function building(g: Batch, b: Building) {
-  if ([20666451, 76584389, 76584402, 92045505, 288862659, 288862660, 55970881, 55970894].includes(b.id))
+  if (
+    [
+      57827130, 76584392, 76584398, 46973969, 45787364, 46973971, 28278757, 28292210, 373162246, 20666451,
+      76584389, 76584402, 92045505, 288862659, 288862660, 55970881, 55970894,
+    ].includes(b.id)
+  )
     return
   const xs = b.p.map((p) => p[0]),
     zs = b.p.map((p) => p[1])
@@ -27,7 +34,7 @@ function building(g: Batch, b: Building) {
     d = top - bottom
   const office = ['office', 'commercial', 'civic', 'university', 'retail', 'tower'].includes(b.kind)
   const c = palette[b.id % palette.length]
-  const h = b.id === 373162246 ? 14 : b.height
+  const h = b.height
   const home = h < 10 && !office
   const finish = h < 4 ? types.plaster : office ? types.office : types.condo
   g.polygon(b, h, c, finish, 0, home ? 0x746a68 : 0xbdbab4)
@@ -58,6 +65,7 @@ type Actor = {
 export class CityScene {
   groups: { mesh: Mesh; x: number; z: number; radius: number; detail: boolean }[] = []
   actors: Actor[] = []
+  lastAltitude = 0
   lastX = Infinity
   lastZ = Infinity
   wasReduced = false
@@ -82,7 +90,54 @@ export class CityScene {
       if (!groups.has(key)) groups.set(key, new Batch())
       return groups.get(key)!
     }
+    for (const b of city.backdrop) {
+      const g = group(...b.p[0], 'backdrop')
+      if (b.width) g.path(b.p, b.width, -0.019, 0x757575)
+      else if (b.height)
+        g.polygon(b, b.height, 0x9ea2a3, b.height > 12 ? types.condo : types.panel, 0, 0x8e8b87)
+    }
+    // Group low-cost tree crowns along the mapped woods, especially Cooksville Creek.
+    for (const { id, p } of city.woods) {
+      const rng = random(id)
+      const xs = p.map(([x]) => x),
+        zs = p.map(([, z]) => z)
+      const right = Math.min(2020, Math.max(...xs)),
+        top = Math.min(1850, Math.max(...zs))
+      for (let i = Math.max(-1450, Math.min(...xs)); i < right; i += 9)
+        for (let j = Math.max(-1600, Math.min(...zs)); j < top; j += 9) {
+          const x = i + 8 * rng(),
+            z = j + 8 * rng()
+          if (!inRing(x, z, p) || world.onRoad(x, z, 2.5) || world.blocked(x, z)) continue
+          const g = group(x, z, 'woods'),
+            h = 8 + rng() * 8,
+            w = h * 0.52
+          const c = [0x536c26, 0x425e2c, 0x617532, 0x546c20][Math.floor(rng() * 4)]
+          for (let a = 0; a < Math.PI; a += Math.PI / 3) {
+            const u = cos(a) * w,
+              v = sin(a) * w
+            g.quad(
+              [x - u, 0.5, z - v],
+              [x + u, 0.5, z + v],
+              [x + u, h, z + v],
+              [x - u, h, z - v],
+              c,
+              types.foliage,
+            )
+          }
+          g.quad(
+            [x - w, h * 0.59, z - w],
+            [x + w, h * 0.7, z - w],
+            [x + w, h * 0.75, z + w],
+            [x - w, h * 0.7, z + w],
+            c,
+            types.foliage,
+          )
+        }
+    }
     for (const b of city.buildings) building(group(...b.p[0], 'building'), b)
+    parking(world, group)
+    absolute(group(948, 65, 'building'), world)
+    rail(group(897, 100, 'building'), world)
     const junctions = new Batch()
     crossings(junctions)
     this.chunk(view.mesh(junctions, 'traffic lights'), false)
@@ -94,7 +149,9 @@ export class CityScene {
       placements.get(k)!.push([x, z, a, scale])
     }
     function plant(x: number, z: number) {
+      if (x > 328 && x < 360 && z > 536 && z < 584) return
       if (onSquare(x, z) || world.blocked(x, z) || world.onRoad(x, z, 1.45)) return
+      if (z > -260 && z < 420 && Math.abs(x - 886 - z * 0.095) < 10) return
       if (x > 606 && x < 981 && z > -51 && z < -27) return
       if (x > 340 && x < 390 && z > 197 && z < 222) return
       prop('tree' + Math.floor(rng() * 3), x, z, rng() * tau, 0.8 + 0.63 * rng())
@@ -135,13 +192,48 @@ export class CityScene {
       }
     }
     for (const x of [751, 768, 788, 801, 817, 836, 849]) plant(x, -64)
+    for (let i = 0; i < 10; i++) {
+      plant(911.3 + i * 0.85, 7 + i * 11)
+      plant(863 + i * 1.05, 5 + i * 12)
+      plant(927 + i * 12, 140 - i * 0.24)
+      plant(934 + i * 10, 123 - i * 0.31)
+    }
+    for (const x of [921, 931, 939, 953, 966, 981, 1001, 1010, 1033, 1044, 1056, 1078, 1090, 1104])
+      plant(x, -15)
+    for (const [x, z] of [
+      [921, 5],
+      [926, 10],
+      [930, 3],
+      [931, 115],
+      [939, 118],
+      [967, 117],
+      [970, 110],
+      [1002, 123],
+      [944, 55],
+      [959, 62],
+      [942, 69],
+      [938, 52],
+      [317, 213],
+      [282, 216],
+      [333, 213],
+      [370, 216],
+      [316, 544],
+      [328, 542],
+      [367, 543],
+    ])
+      plant(x, z)
     for (const [x, z] of city.trees) plant(x, z)
     for (const [x, z] of city.lamps) if (!onSquare(x, z) && !world.onRoad(x, z)) prop('lamp', x, z)
     for (const [x, z] of city.benches) if (!onSquare(x, z)) prop('bench', x, z)
     for (const [key, groupBatch] of groups)
       if (groupBatch.indices.length) {
         const cast = key.startsWith('building:')
-        this.chunk(view.mesh(groupBatch, cast ? 'buildings' : 'streets', cast), false)
+        const label = key.startsWith('street:')
+          ? 'streets'
+          : key.startsWith('parking:')
+            ? 'parking'
+            : 'buildings'
+        this.chunk(view.mesh(groupBatch, label, cast), false)
       }
     for (const [key, all] of placements) {
       const id = key.split(':')[0]
@@ -191,7 +283,47 @@ export class CityScene {
       this.actor(traffic, false, rng, ((i % 3) - 1) * 2.95, true)
       this.actors.at(-1)!.t = 40 + i * 55
     }
+    for (const path of [
+      [
+        [900, -17],
+        [904, 24],
+        [908.6, 115],
+        [912, 149],
+        [917.7, 214],
+      ],
+      [
+        [890.2, 150],
+        [887.5, 134],
+        [884, 114],
+        [878.2, 52],
+        [871, -18],
+      ],
+      [
+        [196, 204],
+        [292, 204],
+        [365, 204],
+        [382, 204],
+      ],
+    ] as Point[][]) {
+      for (let i = 0; i < 3; i++) this.actor(path, false, rng, (i - 1) * 2.4, true)
+    }
     const walks: Point[][] = [
+      [
+        [281, 215.2],
+        [331, 215.2],
+      ],
+      [
+        [318, 540],
+        [376, 540],
+      ],
+      [
+        [911.1, 15],
+        [916.2, 101],
+      ],
+      [
+        [857, 62],
+        [863, 118],
+      ],
       [
         [751, -54.9],
         [851, -55],
@@ -277,23 +409,36 @@ export class CityScene {
       offset,
     })
   }
-  update(x: number, z: number, dt: number) {
+  update(x: number, z: number, dt: number, altitude: number) {
     const small = this.view.reduced
-    if (this.wasReduced !== small || Math.hypot(x - this.lastX, z - this.lastZ) > 12) {
+    if (
+      this.wasReduced !== small ||
+      Math.hypot(x - this.lastX, z - this.lastZ, altitude - this.lastAltitude) > 12
+    ) {
       for (const g of this.groups) {
-        const range = g.detail
-          ? small
-            ? 97
-            : 170
-          : g.mesh.name === 'streets'
+        const range =
+          g.mesh.name === 'parking'
             ? small
-              ? 220
-              : 360
-            : small
-              ? 520
-              : 865
-        g.mesh.setEnabled(Math.hypot(g.x - x, g.z - z) < range + g.radius)
+              ? 125
+              : 185
+            : g.detail
+              ? small
+                ? 97
+                : 170
+              : g.mesh.name === 'streets'
+                ? small
+                  ? 220
+                  : 360
+                : small
+                  ? 520
+                  : 865
+        const extra = Math.min(
+          small ? 260 : 480,
+          altitude * (g.detail ? 0.8 : g.mesh.name === 'parking' ? 3 : 2.3),
+        )
+        g.mesh.setEnabled(Math.hypot(g.x - x, g.z - z) < range + extra + g.radius)
       }
+      this.lastAltitude = altitude
       this.lastX = x
       this.lastZ = z
       this.wasReduced = small

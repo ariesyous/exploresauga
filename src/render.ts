@@ -57,7 +57,7 @@ export class View {
     const camera = (this.camera = new FreeCamera('follow', Vector3.Zero(), scene))
     camera.inputs.clear()
     camera.minZ = 0.17
-    camera.maxZ = 2000
+    camera.maxZ = 2750
     scene.activeCamera = camera
     const sun = (this.sun = new FreeCamera('sunlight', new Vector3(-55, 90, 45), scene))
     sun.inputs.clear()
@@ -119,6 +119,11 @@ export class View {
     this.mat.setTexture('foliage', canopy)
     this.mat.setTexture('signs', signage(scene))
     this.sky = this.atmosphere()
+    // Let nearer opaque geometry cover the sky and ground before shading those large surfaces.
+    scene.setRenderingOrder(0, (a, b) => {
+      const order = (name: string) => (name === 'sky' ? 2 : name === 'parks and water' ? 1 : 0)
+      return order(a.getMesh().name) - order(b.getMesh().name) || a._distanceToCamera - b._distanceToCamera
+    })
     this.resize()
   }
   mesh(batch: Batch, name: string, casts = true) {
@@ -131,7 +136,7 @@ export class View {
   }
   atmosphere() {
     const g = new Batch()
-    g.ball(0, 0, 0, 1440, 1440, 1440, 0xffffff, 26, 14, types.sky)
+    g.ball(0, 0, 0, 2440, 2440, 2440, 0xffffff, 26, 14, types.sky)
     const mesh = this.mesh(g, 'sky', false)
     mesh.alwaysSelectAsActiveMesh = true
     return mesh
@@ -154,29 +159,39 @@ export class View {
       pos = cam.position,
       sun = this.sun
     if (animate) this.time += dt
-    const portrait = innerHeight > innerWidth
-    const dist = (p.driving ? 6.72 : p.mode === 0 ? 3.9 : 4.5) * (portrait ? 1.24 : 1)
-    const aim = p.driving ? 2.14 : 1.87
-    const pitch = p.driving ? p.pitch * 0.83 : p.pitch
-    const dx = -sin(p.yaw) * cos(pitch),
-      dz = -cos(p.yaw) * cos(pitch),
-      dy = sin(pitch)
-    let safe = dist
-    for (let d = 0.35; d < dist + 0.2; d += 0.18) {
-      if (w.blocked(p.x + dx * d, p.z + dz * d, aim + dy * d, 0.12)) {
-        safe = Math.max(0.34, d - 0.3)
-        break
+    cam.minZ = Math.max(0.17, p.altitude * 0.012)
+    if (p.flying) {
+      pos.set(p.x, p.altitude, p.z)
+    } else {
+      const portrait = innerHeight > innerWidth
+      const dist = (p.driving ? 6.72 : p.mode === 0 ? 3.9 : 4.5) * (portrait ? 1.24 : 1)
+      const aim = p.driving ? 2.14 : 1.87
+      const pitch = p.driving ? p.pitch * 0.83 : p.pitch
+      const dx = -sin(p.yaw) * cos(pitch),
+        dz = -cos(p.yaw) * cos(pitch),
+        dy = sin(pitch)
+      let safe = dist
+      for (let d = 0.35; d < dist + 0.2; d += 0.18) {
+        if (w.blocked(p.x + dx * d, p.z + dz * d, aim + dy * d, 0.12)) {
+          safe = Math.max(0.34, d - 0.3)
+          break
+        }
       }
+      this.distance = Math.min(safe, this.distance + (safe - this.distance) * (1 - Math.exp(-dt * 10)))
+      const reach = this.distance
+      pos.set(p.x + dx * reach, Math.max(p.driving ? 0.76 : 0.45, aim + dy * reach), p.z + dz * reach)
+      if (p.firstPerson || (p.driving && reach <= 2.5)) pos.set(p.x, p.driving ? 1.29 : 1.66, p.z)
     }
-    this.distance = Math.min(safe, this.distance + (safe - this.distance) * (1 - Math.exp(-dt * 10)))
-    const reach = this.distance
-    pos.set(p.x + dx * reach, Math.max(p.driving ? 0.76 : 0.45, aim + dy * reach), p.z + dz * reach)
-    if (p.firstPerson || (p.driving && reach <= 2.5)) pos.set(p.x, p.driving ? 1.29 : 1.66, p.z)
     cam.rotation.set(p.pitch, p.yaw, 0)
     this.mat.setVector3('vehicle', new Vector3(p.x, p.z, p.driving ? p.facing % (2 * Math.PI) : 999))
     this.sky.position.copyFrom(pos)
     const center = new Vector3(Math.round(p.x / 3) * 3, 0, Math.round(p.z / 3) * 3)
-    sun.position.set(center.x - 82, 130, center.z - 62)
+    const spread = Math.min(185, p.altitude * 1.45)
+    sun.orthoLeft = sun.orthoBottom = -33 - spread
+    sun.orthoRight = sun.orthoTop = 33 + spread
+    sun.maxZ = 300 + 2 * spread
+    const scale = 1 + spread / 140
+    sun.position.set(center.x - 82 * scale, 130 * scale, center.z - 62 * scale)
     sun.setTarget(center)
     this.mat.setMatrix('sunVP', sun.getViewMatrix().multiply(sun.getProjectionMatrix()))
     this.mat.setVector3('eye', pos)
@@ -191,8 +206,8 @@ export class View {
       if (!mesh.isEnabled()) continue
       const b = mesh.getBoundingInfo().boundingSphere
       if (
-        Math.abs(b.centerWorld.x - p.x) < 62 + b.radiusWorld &&
-        Math.abs(b.centerWorld.z - p.z) < 62 + b.radiusWorld
+        Math.abs(b.centerWorld.x - p.x) < 62 + spread + b.radiusWorld &&
+        Math.abs(b.centerWorld.z - p.z) < 62 + spread + b.radiusWorld
       )
         nearby.push(mesh)
     }

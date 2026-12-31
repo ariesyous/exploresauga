@@ -7,6 +7,13 @@ export type City = {
   rotation: number
   bounds: [number, number, number, number]
   buildings: Building[]
+  backdrop: (Shape & { height?: number; width?: number })[]
+  woods: (Shape & { id: number })[]
+  mallParts: (Shape & { id: number; height: number; base: number })[]
+  entrances: { number: number; p: Point }[]
+  tracks: (Shape & { id: number })[]
+  platforms: (Shape & { id: number })[]
+  stops: { ref: string; p: Point }[]
   roads: Road[]
   surfaces: (Shape & { id: number; kind: string })[]
   trees: Point[]
@@ -18,6 +25,7 @@ export const landmarks = [
   {
     id: 'square',
     name: 'Celebration Square',
+    view: { x: 9, z: 11, altitude: 69, yaw: -0.053, pitch: 0.53 },
     x: 3,
     z: 101,
     color: '#f58249',
@@ -27,6 +35,7 @@ export const landmarks = [
   {
     id: 'civic',
     name: 'Civic Centre',
+    view: { x: 65, z: 101, altitude: 80, yaw: -0.89, pitch: 0.42 },
     x: -31,
     z: 164,
     color: '#ec6266',
@@ -36,6 +45,7 @@ export const landmarks = [
   {
     id: 'arts',
     name: 'Living Arts Centre',
+    view: { x: 42, z: 260, altitude: 48, yaw: -1.03, pitch: 0.39 },
     x: -40,
     z: 271,
     color: '#9068c9',
@@ -45,8 +55,9 @@ export const landmarks = [
   {
     id: 'mall',
     name: 'Square One',
-    x: 371,
-    z: 200,
+    view: { x: 305, z: 99, altitude: 94, yaw: 0.076, pitch: 0.54 },
+    x: 303,
+    z: 209,
     color: '#249fc5',
     radius: 18,
     fact: 'Square One Shopping Centre first opened in 1973, a year before Mississauga became a city.',
@@ -54,6 +65,7 @@ export const landmarks = [
   {
     id: 'kariya',
     name: 'Kariya Park',
+    view: { x: 517, z: -146, altitude: 75, yaw: -2.76, pitch: 0.68 },
     x: 483,
     z: -209,
     color: '#de639d',
@@ -63,6 +75,7 @@ export const landmarks = [
   {
     id: 'towers',
     name: 'Absolute World',
+    view: { x: 782, z: 190, altitude: 94, yaw: 2.23, pitch: 0.156 },
     x: 905,
     z: 56,
     color: '#29ad93',
@@ -78,8 +91,8 @@ export function atLandmark(p: Point, index: number) {
     (l.id === 'towers' && Math.hypot(p[0] - 943, p[1] + 36) < 23)
   )
 }
-export const modes = ['Walk', 'Bike', 'Scooter', 'Drive'] as const
-export const speeds = [5 / 3.6, 18 / 3.6, 15 / 3.6, 80 / 3.6]
+export const modes = ['Walk', 'Bike', 'Scooter', 'Drive', 'Fly'] as const
+export const speeds = [5 / 3.6, 18 / 3.6, 15 / 3.6, 80 / 3.6, 135 / 3.6]
 // Eastbound on Burnhamthorpe just west of Sussex Gate. The parked camera looks up at Absolute World.
 export const start = { x: 701, z: -45.9, facing: Math.PI / 2 + 0.001, yaw: 1.293, pitch: -0.093 }
 export const storageKey = 'exploresauga.v1'
@@ -212,25 +225,44 @@ export class Player {
   get driving() {
     return this.mode === 3
   }
+  get flying() {
+    return this.mode === 4
+  }
+  altitude = 0
+  flightLimit = 135
+  followPitch = false
+  autoCenter = true
+  vx = 0
+  vy = 0
+  vz = 0
+  stop() {
+    this.speed = this.stride = this.steering = this.freeLook = 0
+    this.vx = this.vy = this.vz = 0
+    this.braking = this.atEdge = false
+    this.altitude = this.flying ? 96 : 0
+    if (this.flying) this.pitch = 0.22
+  }
   speed = 0
   stride = 0
   distance = 0
   atEdge = false
   reset() {
     Object.assign(this, start)
-    this.speed = this.stride = this.steering = this.freeLook = 0
-    this.braking = false
     this.firstPerson = false
     if (!this.driving) this.pitch = 0
-    this.atEdge = false
+    this.stop()
   }
   switchTo(mode: number, world: World) {
     if (mode === this.mode) return true
     if (mode === 3 && !this.canPark(this.x, this.z, this.yaw, world)) return false
+    if (this.flying && world.blocked(this.x, this.z)) return false
     this.mode = mode
     this.facing = this.yaw
-    this.pitch = this.speed = this.steering = this.freeLook = this.stride = 0
-    this.braking = false
+    this.pitch = 0
+    this.stop()
+    // A walking avatar can stand closer to a wall than the free camera.
+    if (this.flying)
+      while (this.altitude < 320 && world.blocked(this.x, this.z, this.altitude - 1, 0.85)) this.altitude++
     return true
   }
   // Overlapping discs approximate the body, including both overhangs.
@@ -269,6 +301,7 @@ export class Player {
       this.x = x
       this.z = z
       this.facing += da
+      if (!this.autoCenter) this.yaw += da
       this.distance += travel
       this.stride += ds / 0.36
     } else if (travel) {
@@ -277,13 +310,50 @@ export class Player {
       travel = this.speed = 0
     }
     this.freeLook = Math.max(0, this.freeLook - dt)
-    if (!this.freeLook && speed > 0.1) {
+    if (this.autoCenter && !this.freeLook && speed > 0.1) {
       this.yaw = approachAngle(this.yaw, this.facing, 1 - Math.exp(-dt * 6.5))
       this.pitch += ((this.firstPerson ? 0 : 0.032) - this.pitch) * (1 - Math.exp(-dt * 2.8))
     }
     return travel
   }
-  step(dt: number, right: number, forward: number, world: World, brake = false) {
+  fly(dt: number, right: number, forward: number, up: number, world: World) {
+    const pitch = this.followPitch ? this.pitch : 0
+    const y = up - forward * Math.sin(pitch)
+    const along = forward * Math.cos(pitch)
+    const c = Math.cos(this.yaw),
+      s = Math.sin(this.yaw)
+    const gain = Math.min(speeds[4], this.flightLimit / 3.6) / Math.max(1, Math.hypot(right, along, y))
+    const ease = 1 - Math.exp(-dt * (right || forward || up ? 7 : 14))
+    this.vx += ((right * c + along * s) * gain - this.vx) * ease
+    this.vz += ((along * c - right * s) * gain - this.vz) * ease
+    this.vy += (y * gain - this.vy) * ease
+    const ratio = Math.max(1, Math.hypot(this.vx, this.vy, this.vz) / (this.flightLimit / 3.6))
+    this.vx /= ratio
+    this.vy /= ratio
+    this.vz /= ratio
+    const [l, b, r, t] = world.city.bounds
+    const x = this.x,
+      z = this.z,
+      h = this.altitude
+    const nx = clamp(x + this.vx * dt, l, r),
+      nz = clamp(z + this.vz * dt, b, t)
+    const nh = clamp(h + this.vy * dt, 1.7, 320)
+    this.atEdge = nx !== x + this.vx * dt || nz !== z + this.vz * dt
+    // Check each axis independently so the camera slides along walls and roofs.
+    if (!world.blocked(x, z, nh - 1, 0.85)) this.altitude = nh
+    else this.vy = 0
+    if (!world.blocked(nx, z, this.altitude - 1, 0.85)) this.x = nx
+    else this.vx = 0
+    if (!world.blocked(this.x, nz, this.altitude - 1, 0.85)) this.z = nz
+    else this.vz = 0
+    if (this.altitude === 1.7 || this.altitude === 320) this.vy = 0
+    const traveled = Math.hypot(this.x - x, this.z - z, this.altitude - h)
+    this.speed = dt ? traveled / dt : 0
+    this.distance += traveled
+    return traveled
+  }
+  step(dt: number, right: number, forward: number, world: World, brake = false, up = 0) {
+    if (this.flying) return this.fly(dt, right, forward, up, world)
     if (this.driving) return this.drive(dt, right, forward, world, brake)
     const mag = Math.hypot(right, forward)
     const strength = Math.min(mag, 1)
@@ -292,7 +362,7 @@ export class Player {
     if (mag > 0.001) this.facing = approachAngle(this.facing, target, 1 - Math.exp(-dt * 16))
     let amount = this.speed * dt
     if (this.speed < 0.005 || !mag) amount = 0
-    const angle = this.mode === 0 ? target : this.facing
+    const angle = target
     const dx = Math.sin(angle) * amount,
       dz = Math.cos(angle) * amount
     const [left, bottom, r, t] = world.city.bounds,

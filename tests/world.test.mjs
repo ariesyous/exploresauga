@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { atLandmark, landmarks, Player, speeds, start, World, loadProgress } from '../src/world.ts'
 import { square, kariya, arts, mall } from '../src/landmarks.ts'
+import { Controls } from '../src/input.ts'
+import { rail, absolute } from '../src/hurontario.ts'
+import { parking } from '../src/parking.ts'
 import { Batch } from '../src/geometry.ts'
 
 const city = JSON.parse(readFileSync('public/city.json', 'utf8'))
@@ -11,6 +14,9 @@ square(new Batch(), world)
 kariya(new Batch(), world)
 arts(new Batch(), world)
 mall(new Batch(), world)
+rail(new Batch(), world)
+absolute(new Batch(), world)
+parking(world, () => new Batch())
 
 test('the reviewed snapshot covers City Centre and preserves the landmark footprints', () => {
   assert.equal(city.source, '© OpenStreetMap contributors, ODbL 1.0')
@@ -142,4 +148,84 @@ test('bonnet stops before an obstacle, reverse frees it, changing to a car requi
   assert.equal(p.mode, 0)
   p.reset()
   assert.ok(p.switchTo(3, w))
+})
+
+test('Square One wings, doors, Hurontario transit alignments and the Absolute parking lot are present', () => {
+  assert.equal(city.mallParts.length, 26)
+  assert.deepEqual([...new Set(city.entrances.map((d) => d.number))].sort(), [1, 3, 7, 8, 9])
+  assert.ok(city.mallParts.some((b) => b.id === 697471293))
+  assert.ok(city.mallParts.some((b) => b.id === 697572513))
+  assert.ok(city.platforms.some((s) => s.id === 1598347632))
+  assert.equal(
+    city.tracks.filter((s) => s.p.some(([x, z]) => x > 895 && x < 906 && z > 132 && z < 134)).length,
+    2,
+  )
+  assert.ok(city.surfaces.some((b) => b.kind === 'parking' && b.id === 46896070))
+  assert.ok(!city.buildings.some((b) => b.id === 46896070))
+  for (const { view, name } of landmarks) {
+    assert.ok(!world.blocked(view.x, view.z, view.altitude, 1), name)
+    assert.ok(new Player().canPark(view.x, view.z, view.yaw, world), name)
+  }
+})
+
+test('moving the mouse up and right looks up and right, and each axis inverts independently', () => {
+  for (const invertX of [true, false])
+    for (const invertY of [true, false]) {
+      const p = new Player()
+      const options = { invertX, invertY, sensitivity: 1 }
+      Controls.prototype.look.call(options, p, 20, -20, false)
+      assert.equal(p.pitch < start.pitch, !invertY)
+      assert.equal(p.yaw > start.yaw, !invertX)
+      assert.ok(Math.abs(Math.abs(p.pitch - start.pitch) - 0.07) < 1e-6)
+    }
+})
+
+test('flight holds altitude on horizontal input, caps 3D speed at 135 km/h, stops smoothly and resets', () => {
+  const floor = new World({ ...city, roads: [], surfaces: [], buildings: [] })
+  for (const fps of [30, 60, 120]) {
+    const p = new Player()
+    assert.ok(p.switchTo(4, floor))
+    p.pitch = -0.8
+    for (let i = 0; i < 2 * fps; i++) p.step(1 / fps, 1, 1, floor)
+    assert.equal(p.altitude, 96)
+    assert.equal(Math.round(p.speed * 3.6), 135)
+    for (let i = 0; i < 3 * fps; i++) {
+      p.step(1 / fps, 1, 1, floor, false, 1)
+      assert.ok(p.speed <= 37.50001)
+    }
+    assert.ok(p.altitude > 154)
+    for (let i = 0; i < fps; i++) p.step(1 / fps, 0, 0, floor)
+    assert.ok(p.speed < 0.001)
+    p.reset()
+    assert.equal(p.mode, 4)
+    assert.equal(p.altitude, 96)
+    p.flightLimit = 45
+    p.followPitch = true
+    p.pitch = 0.8
+    for (let i = 0; i < 2 * fps; i++) p.step(1 / fps, 0, 1, floor)
+    assert.ok(p.altitude < 82)
+    assert.equal(Math.round(p.speed * 3.6), 45)
+  }
+})
+
+test('flight can pass over, but cannot descend through or land inside a building', () => {
+  const p = new Player()
+  const floor = new World({ ...city, roads: [], surfaces: [], buildings: [] })
+  floor.block(start.x + 42, start.z, 40, 50, 36)
+  assert.ok(p.switchTo(4, floor))
+  p.yaw = Math.PI / 2
+  const run = (f, up, n) => {
+    for (let i = 0; i < n; i++) p.step(1 / 60, 0, f, floor, false, up)
+  }
+  run(1, 0, 74)
+  run(0, -1, 180)
+  assert.ok(p.altitude >= 37 && p.altitude < 38)
+  assert.ok(!p.switchTo(3, floor) && !p.switchTo(0, floor))
+  run(0, 1, 600)
+  assert.equal(p.altitude, 320)
+  run(1, 0, 90)
+  run(0, -1, 600)
+  assert.equal(p.altitude, 1.7)
+  assert.ok(p.switchTo(3, floor))
+  assert.equal(p.altitude, 0)
 })

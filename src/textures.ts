@@ -65,15 +65,46 @@ export const labels = [
   'Webb Dr',
   'Mississauga Valley Blvd',
   'Robert Speck Pkwy',
+  'SQUARE ONE',
+  'HOLT RENFREW',
+  'HARRY ROSEN',
+  'FOOD DISTRICT',
+  'Simons',
+  'Walmart  ✳',
+  'MiWay',
+  'BURNHAMTHORPE',
+  'ABSOLUTE WORLD',
+  'P1',
+  'P2',
+  '1',
+  '3',
+  '7',
+  '8',
+  '9',
 ]
 
 export function signage(scene: Scene) {
-  return texture(scene, 'Ontario signage', 1024, 2048, (g) => {
+  return texture(scene, 'Ontario signage', 1024, 4096, (g) => {
     g.textAlign = 'center'
     g.textBaseline = 'middle'
     for (const [i, label] of labels.entries()) {
       g.save()
       g.translate(0, 128 * i)
+      if (i >= 16) {
+        const digit = i >= 25
+        g.fillStyle =
+          ['#182731', '#26242a', '#18191c', '#49372e', '#264540', '#0754a1', '#de521d', '#19232d', '#33434c'][
+            i - 16
+          ] || (i < 27 ? '#15649f' : '#224653')
+        g.fillRect(0, 0, 1024, 128)
+        g.fillStyle = '#f8f7ef'
+        g.font = i === 17 || i === 18 ? '86px serif' : i === 16 ? '105px sans-serif' : 'bold 99px sans-serif'
+        g.translate(512, 69)
+        g.scale((digit ? 88 : 894) / g.measureText(label).width, 1)
+        g.fillText(label, 0, 0)
+        g.restore()
+        continue
+      }
       g.fillStyle = i ? '#086148' : '#fafcff'
       g.fillRect(0, 0, 1024, 128)
       g.fillStyle = g.strokeStyle = i ? '#ffffff' : '#143983'

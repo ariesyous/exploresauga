@@ -66,6 +66,12 @@ export class HUD {
       if (typeof prefs.reduced === 'boolean') view.reduced = prefs.reduced
       if (typeof prefs.motion === 'boolean') this.motion = prefs.motion
       if (typeof prefs.look === 'number') this.input.sensitivity = clamp(prefs.look, 0.5, 2)
+      if (typeof prefs.flightLimit === 'number') player.flightLimit = clamp(prefs.flightLimit, 15, 135)
+      player.autoCenter = prefs.autoCenter !== false
+      player.followPitch = prefs.followPitch === true
+      this.input.invertX = prefs.invertX === true
+      this.input.invertY = prefs.invertY === true
+      this.input.capture = prefs.capture === true && !!canvas.requestPointerLock
     } catch {
       /* Use platform defaults if unavailable. */
     }
@@ -81,6 +87,8 @@ export class HUD {
     document
       .querySelectorAll<HTMLButtonElement>('#modes button')
       .forEach((b, i) => (b.onclick = () => this.mode(i)))
+    document.addEventListener('pointerlockchange', () => this.mouseHint())
+    this.mouseHint()
     this.mode(3)
     $('#count').innerText = String(this.found.size)
     $('#marker').onclick = () => this.places(true, this.tracking)
@@ -105,7 +113,7 @@ export class HUD {
     this.update()
   }
   key(key: string) {
-    if (['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(key)) this.mode(+key.at(-1)! - 1)
+    if (['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].includes(key)) this.mode(+key.at(-1)! - 1)
     if (key === 'KeyC') this.camera()
     if (key === 'KeyM') this.places(true)
     if (key === 'KeyL') this.places(false)
@@ -113,7 +121,18 @@ export class HUD {
     if (key === 'KeyH' || key === 'Slash') this.help()
     if (key === 'Escape') this.settings()
   }
+  mouseHint() {
+    $('#mouseLabel').textContent = document.pointerLockElement
+      ? 'Esc to release'
+      : this.input.capture
+        ? 'Click to look'
+        : 'Drag to look'
+  }
   camera() {
+    if (this.player.flying) {
+      this.player.pitch = 0
+      return
+    }
     const p = this.player
     this.view.shadow.resetRefreshCounter()
     p.firstPerson = !p.firstPerson
@@ -123,13 +142,24 @@ export class HUD {
   }
   mode(i: number) {
     if (!this.player.switchTo(i, this.world)) {
-      this.notice('Move to an open spot to get in the car')
+      this.notice(
+        this.player.flying ? 'Fly over open ground to land' : 'Move to an open spot to get in the car',
+      )
       return
     }
     this.input.clear()
     this.view.shadow.resetRefreshCounter()
     document.body.classList.toggle('driving', i === 3)
-    $('#action').textContent = i === 3 ? 'Drive' : 'Move'
+    const fly = this.player.flying
+    document.body.classList.toggle('flying', fly)
+    $('#action').textContent = fly ? 'Fly' : i === 3 ? 'Drive' : 'Move'
+    $('#gas').textContent = fly ? 'Up' : 'Gas'
+    $('#gas').setAttribute('aria-label', fly ? 'Ascend' : 'Accelerate')
+    $('#brake').textContent = fly ? 'Down' : 'Brake'
+    $('#brake').setAttribute('aria-label', fly ? 'Descend' : 'Brake or reverse')
+    $('#camera').title = fly ? 'Level camera (C)' : 'Switch camera (C)'
+    $('#camera').setAttribute('aria-label', fly ? 'Level camera' : 'First person')
+    $('#camera').setAttribute('aria-pressed', String(!fly && this.player.firstPerson))
     document
       .querySelectorAll('#modes button')
       .forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)))
@@ -146,6 +176,7 @@ export class HUD {
   }
   open(page: string, title: string, html: string) {
     this.input.clear()
+    if (document.pointerLockElement) document.exitPointerLock()
     this.panel.dataset.page = page
     $('#title').textContent = title
     this.content.innerHTML = html
@@ -170,10 +201,16 @@ export class HUD {
       ['Brake, then reverse', mobile ? 'Hold Brake' : 'Hold S or ↓'],
       ...(mobile ? [] : [['Handbrake', 'Space']]),
       ['Steer', mobile ? 'Left joystick' : 'A / D or ← / →'],
+      ['Fly', mobile ? 'Fly + joystick' : '5 then WASD'],
+      ['Rise / descend', mobile ? 'Up / Down' : 'Space / Shift'],
+      ['Level flight camera', mobile ? 'Camera button' : 'C'],
       ['Walk or ride', mobile ? 'Left joystick' : 'WASD or arrows'],
       ['Switch camera', mobile ? 'Camera button' : 'C'],
-      ['Look around', mobile ? 'Drag the scene' : 'Drag or Q / E'],
-      ['Switch ride', mobile ? 'Tap a travel mode' : '1 · 2 · 3 · 4'],
+      [
+        'Look around',
+        mobile ? 'Drag the scene' : this.input.capture ? 'Click · Esc to release' : 'Drag or Q / E',
+      ],
+      ['Switch ride', mobile ? 'Tap a travel mode' : '1 · 2 · 3 · 4 · 5'],
       ['Open map', mobile ? 'Tap the map' : 'M'],
       ['Landmarks', mobile ? 'Tap the star' : 'L'],
       ['Reset position', mobile ? 'Tap the reset arrow' : 'R'],
@@ -184,7 +221,7 @@ export class HUD {
       `
       <p>Explore Mississauga City Centre at your own pace. Get close to the stars on the map to collect six landmark cards.</p>
       ${rows.map(([a, b]) => `<div class="control">${a}<strong>${b}</strong></div>`).join('')}
-      <p>Choose a landmark on the map to follow its star. Distances are straight-line estimates. Go around buildings and ponds.</p>
+      <p>Choose a landmark on the map to follow its star. Distances are straight-line estimates. Choose a ground mode over an open spot to land. Adjust flight speed, mouse direction and camera behaviour in Settings.</p>
       <button class="primary rim">Resume <i>${icon('arrow')}</i></button>`,
     )
     $('#content .primary').onclick = () => this.panel.close()
@@ -197,6 +234,12 @@ export class HUD {
       <label class="control">Shorter view distance<input id="lite" type="checkbox" ${this.view.reduced ? 'checked' : ''}></label>
       <label class="control">Ambient motion<input id="animate" type="checkbox" ${this.motion ? 'checked' : ''}></label>
       <label class="control">Look sensitivity<input id="look" type="range" min=".5" max="2" step=".1" value="${this.input.sensitivity}"></label>
+      <label class="control">Invert vertical look<input id="invertY" type="checkbox" ${this.input.invertY ? 'checked' : ''}></label>
+      <label class="control">Invert horizontal look<input id="invertX" type="checkbox" ${this.input.invertX ? 'checked' : ''}></label>
+      <label class="control" ${this.view.mobile || !document.body.requestPointerLock ? 'hidden' : ''}>Click to lock mouse · Esc to release<input id="capture" type="checkbox" ${this.input.capture ? 'checked' : ''}></label>
+      <label class="control">Recenter while driving<input id="center" type="checkbox" ${this.player.autoCenter ? 'checked' : ''}></label>
+      <label class="control">Fly where you look<input id="follow" type="checkbox" ${this.player.followPitch ? 'checked' : ''}></label>
+      <label class="control"><span>Flight speed · <output id="limit">${this.player.flightLimit}</output> km/h</span><input id="flightLimit" type="range" min="15" max="135" step="5" value="${this.player.flightLimit}"></label>
       <button class="rim primary" id="reset"><i>${icon('reset')}</i>Return to Burnhamthorpe</button>
       <small>Landmark cards are saved in this browser. Resetting your position keeps your discoveries.</small>
       <small>Street and building data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a> · <a href="./city.json" download>Map data</a> · <a href="./credits.txt" target="_blank" rel="noopener">Credits</a>. This is a stylized game world. Use a navigation app for real trips.</small>`,
@@ -207,12 +250,31 @@ export class HUD {
         (el.oninput = () => {
           this.view.reduced = $<HTMLInputElement>('#lite').checked
           this.motion = $<HTMLInputElement>('#animate').checked
+          const checked = (selector: string) => $<HTMLInputElement>(selector).checked
+          this.input.invertY = checked('#invertY')
+          this.input.invertX = checked('#invertX')
+          this.input.capture = checked('#capture')
+          this.player.autoCenter = checked('#center')
+          this.player.followPitch = checked('#follow')
+          this.player.flightLimit = Number($<HTMLInputElement>('#flightLimit').value)
+          $('#limit').textContent = String(this.player.flightLimit)
+          this.mouseHint()
           this.input.sensitivity = Number($<HTMLInputElement>('#look').value)
           document.documentElement.dataset.motion = this.motion ? 'on' : 'off'
           this.view.resize()
           save(
             settingsKey,
-            JSON.stringify({ reduced: this.view.reduced, motion: this.motion, look: this.input.sensitivity }),
+            JSON.stringify({
+              reduced: this.view.reduced,
+              motion: this.motion,
+              look: this.input.sensitivity,
+              invertX: this.input.invertX,
+              invertY: this.input.invertY,
+              capture: this.input.capture,
+              autoCenter: this.player.autoCenter,
+              followPitch: this.player.followPitch,
+              flightLimit: this.player.flightLimit,
+            }),
           )
         }),
     )
@@ -231,7 +293,8 @@ export class HUD {
     const known = l && this.found.has(l.id)
     const card = l
       ? `<div class="fact"><h3>${l.name}</h3><p>${known ? l.fact : 'Visit the star at this landmark to unlock its card.'}</p>
-      <button id="track" class="primary rim"><i>${icon('compass')}</i>${this.tracking === selected ? 'Stop tracking' : 'Track landmark'}</button></div>`
+      <div class="destinations"><button id="flyHere" class="primary rim"><i>${icon('Fly')}</i>Fly here</button>
+      <button id="track" class="primary rim"><i>${icon('compass')}</i>${this.tracking === selected ? 'Stop tracking' : 'Track landmark'}</button></div></div>`
       : ''
     this.open(
       map ? 'map' : 'collection',
@@ -264,6 +327,16 @@ export class HUD {
       .querySelectorAll<HTMLButtonElement>('.place')
       .forEach((el, i) => (el.onclick = () => this.places(map, i)))
     if (l) {
+      $('#flyHere').onclick = () => {
+        this.mode(4)
+        this.player.stop()
+        Object.assign(this.player, l.view)
+        this.tracking = selected
+        this.lock = true
+        this.lastMap = 0
+        this.panel.close()
+        this.notice('Flying over ' + l.name)
+      }
       $('#track').onclick = () => {
         this.tracking = this.tracking === selected ? -1 : selected
         this.lock = this.tracking >= 0
@@ -311,15 +384,21 @@ export class HUD {
   update() {
     const p = this.player
     if (performance.now() - this.lastMap > 80 || !this.lastMap) {
-      this.discover()
+      if (p.altitude < 5) this.discover()
       this.atlas.draw(this.mini, this.tracking)
       $('#location span').textContent = p.atEdge ? 'City Centre boundary' : this.world.street(p.x, p.z)
       this.lastMap = performance.now()
     }
     const speed = Math.round(Math.abs(p.speed) * 3.6)
     this.speed.textContent = String(speed)
-    this.gear.textContent = p.braking ? 'B' : p.speed < 0 ? 'R' : 'D'
-    this.arc.setAttribute('stroke-dasharray', Math.max(2, (265 * speed) / 80) + ' 360')
+    this.gear.textContent = p.flying
+      ? Math.round(p.altitude) + ' m'
+      : p.braking
+        ? 'B'
+        : p.speed < 0
+          ? 'R'
+          : 'D'
+    this.arc.setAttribute('stroke-dasharray', Math.max(2, (265 * speed) / (p.flying ? 135 : 80)) + ' 360')
     const l = landmarks[this.tracking]
     this.marker.hidden = !l
     if (!l) return

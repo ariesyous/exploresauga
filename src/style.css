@@ -54,10 +54,7 @@ html {
 #game {
   display: block;
   outline: none;
-  cursor: grab;
-}
-#game:active {
-  cursor: grabbing;
+  cursor: crosshair;
 }
 #hud {
   pointer-events: none;
@@ -338,15 +335,23 @@ kbd {
   letter-spacing: 0.04em;
 }
 #hints .driveHint,
+#hints .flyHint,
 #stick,
 #pedals,
 #home,
 #speedo {
   display: none;
 }
+.flying #hints .flyHint,
 .driving #hints .driveHint {
   display: flex;
 }
+.flying #gear {
+  width: auto;
+  padding: 0 0.55em;
+  white-space: nowrap;
+}
+.flying #speedo,
 .driving #speedo {
   display: flex;
 }
@@ -608,6 +613,19 @@ small a {
   width: 17px;
   height: 17px;
 }
+.destinations {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 10px;
+}
+.destinations button {
+  padding-inline: 6px;
+  font-size: 14px;
+}
+#track {
+  background: #253945;
+  color: white;
+}
 .fact {
   border-top: var(--line);
   margin-top: 4px;
@@ -813,7 +831,7 @@ small a {
     width: 42px;
     height: 42px;
   }
-  .driving #pedals {
+  :is(.driving, .flying) #pedals {
     display: flex;
     gap: 10px;
     align-items: flex-end;
@@ -894,7 +912,8 @@ small a {
   #modes button {
     flex-direction: column;
     gap: 3px;
-    width: 21vw;
+    width: 17.7vw;
+    padding: 0 3px;
     height: 49px;
     font-size: 11px;
   }
@@ -990,7 +1009,7 @@ small a {
     top: calc(var(--top) + 43px);
   }
   #stick,
-  .driving #pedals,
+  :is(.driving, .flying) #pedals,
   .driving #stick {
     bottom: calc(var(--bottom) + 11px);
   }
@@ -998,7 +1017,7 @@ small a {
     bottom: calc(var(--bottom) + 114px);
   }
   #modes button {
-    width: clamp(55px, 10vw, 80px);
+    width: clamp(51px, 9vw, 76px);
     flex-direction: column;
     height: 44px;
   }

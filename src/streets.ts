@@ -1,5 +1,5 @@
 import { Batch, types, sin, cos, offset, yrot, type V } from './geometry.ts'
-import type { Road, World } from './world.ts'
+import type { Point, Road, World } from './world.ts'
 
 const pedestrian = ['footway', 'cycleway', 'path', 'steps', 'pedestrian', 'track']
 export const isPath = (r: Road) => pedestrian.includes(r.kind)
@@ -146,9 +146,35 @@ export function crossings(g: Batch) {
       signal(g, x - half + 3, z - 9, Math.PI, 3, false)
     }
   }
-  signal(g, 919, 141, 0.06, 8, true)
-  signal(g, 878, 120, Math.PI + 0.07, 8, true)
-  signal(g, 939, 114, east + 0.12, 2, false)
+  g.ground(899.5, 133, 35.1, 12.1, 0.026, 0x706f6b, types.road, 0.062)
+  signal(g, 918, 143, 0.092, 8, true)
+  signal(g, 879.6, 124, Math.PI + 0.11, 8, true)
+  signal(g, 882.6, 139.3, -east + 0.052, 2, false)
+  crossing(909.2, 123, 9.75, 0.111)
+  crossing(889, 143.2, 9.75, Math.PI + 0.115)
+  crossing(921.15, 132, 6.5, -east)
+  // Southbound left-turn pocket into Absolute Avenue.
+  const turn: Point[] = [
+    [897.32, 204],
+    [896.1, 168],
+    [893.76, 143.3],
+  ]
+  g.path(turn, 4.6, 0.032, 0x646669, types.road)
+  g.path(
+    turn.map(([x, z]) => [x + 2.19, z]),
+    0.13,
+    0.041,
+    yellow,
+  )
+  g.ground(893.73, 146.3, 4.27, 0.43, 0.048, paint, types.lines, 0.09)
+  g.ground(895, 159, 0.22, 5.6, 0.049, paint, types.lines, 0.09)
+  g.ground(895.2, 156.3, 1.3, 0.23, 0.049, paint, types.lines, 0.09)
+  g.tri([895.7, 0.05, 155.62], [895.7, 0.05, 156.93], [897, 0.05, 156.23], paint)
+  for (const [x, z] of [
+    [894, 132.7],
+    [901, 132.4],
+  ])
+    for (const side of [-1, 1]) g.ground(x, z + side * 2, 6.85, 0.15, 0.049, paint, types.lines, 0.054)
   for (const [x, z] of [
     [857, -46.25],
     [909, -45.1],

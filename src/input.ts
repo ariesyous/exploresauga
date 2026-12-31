@@ -1,6 +1,21 @@
 import { clamp, type Player } from './world.ts'
 
 export class Controls {
+  invertY = false
+  invertX = false
+  capture = false
+  look(player: Player, dx: number, dy: number, touch: boolean) {
+    const factor = this.sensitivity * (touch ? 0.006 : 0.0035)
+    player.freeLook = 1.8
+    player.yaw += dx * factor * (this.invertX ? -1 : 1)
+    // Babylon pitches down for positive rotations, like screen coordinates.
+    const limit = player.flying ? 1.565 : player.firstPerson ? 1.47 : player.driving ? 0.48 : 0.75
+    player.pitch = clamp(
+      player.pitch + dy * factor * (this.invertY ? -1 : 1),
+      -limit,
+      player.flying ? limit : player.firstPerson ? 1.37 : 1.14,
+    )
+  }
   keys = new Set<string>()
   horizontal = 0
   vertical = 0
@@ -27,6 +42,7 @@ export class Controls {
       )
         e.preventDefault()
       if (key === 'Space' && !e.defaultPrevented) return
+      if (key === 'Escape' && document.pointerLockElement) return
       this.keys.add(key)
       if (!e.repeat) shortcut(key)
     })
@@ -34,32 +50,39 @@ export class Controls {
       document.querySelector(selector)!.addEventListener('click', () => canvas.focus({ preventScroll: true }))
     }
     window.addEventListener('keyup', (e) => this.keys.delete(e.code))
-    window.addEventListener('blur', () => this.clear())
+    window.addEventListener('blur', () => {
+      this.clear()
+      if (document.pointerLockElement) document.exitPointerLock()
+    })
     document.addEventListener('visibilitychange', () => this.clear())
     let lastX = 0,
       lastY = 0
     canvas.addEventListener('pointerdown', (e) => {
-      if (this.lookId !== -1) return
+      if (this.lookId !== -1 || document.pointerLockElement) return
+      if (e.pointerType === 'mouse' && this.capture && canvas.requestPointerLock) {
+        // Dragging stays available if the browser denies the request.
+        canvas.requestPointerLock()?.catch(() => {})
+      }
       this.lookId = e.pointerId
       canvas.setPointerCapture(e.pointerId)
       lastX = e.clientX
       lastY = e.clientY
     })
     canvas.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== this.lookId) return
-      const factor = this.sensitivity * (e.pointerType === 'touch' ? 0.007 : 0.0045)
-      player.freeLook = 1.3
-      player.yaw -= (e.clientX - lastX) * factor
-      player.pitch = clamp(
-        player.pitch - (e.clientY - lastY) * factor,
-        player.firstPerson ? -1.32 : player.driving ? -0.24 : -0.42,
-        player.firstPerson ? 1.23 : 0.95,
-      )
+      if (e.pointerId !== this.lookId || document.pointerLockElement) return
+      this.look(player, e.clientX - lastX, e.clientY - lastY, e.pointerType === 'touch')
       lastX = e.clientX
       lastY = e.clientY
     })
     canvas.addEventListener('lostpointercapture', (e) => {
       if (e.pointerId === this.lookId) this.lookId = -1
+    })
+    document.addEventListener('pointerlockchange', () => {
+      this.lookId = -1
+    })
+    document.addEventListener('mousemove', (e) => {
+      if (document.pointerLockElement === canvas && !panel.open)
+        this.look(player, e.movementX, e.movementY, false)
     })
     canvas.addEventListener('contextmenu', (e) => e.preventDefault())
     for (const button of document.querySelectorAll<HTMLButtonElement>('#pedals button')) {
@@ -104,10 +127,12 @@ export class Controls {
     const has = (...keys: string[]) => Number(keys.some((k) => this.keys.has(k)))
     const throttle =
       Number([...this.pedals.values()].includes(1)) - Number([...this.pedals.values()].includes(-1))
-    const forward = throttle + has('KeyW', 'ArrowUp') - has('KeyS', 'ArrowDown') + this.vertical
+    const forward =
+      (player.flying ? 0 : throttle) + has('KeyW', 'ArrowUp') - has('KeyS', 'ArrowDown') + this.vertical
     const right = has('KeyD', 'ArrowRight') - has('KeyA', 'ArrowLeft') + this.horizontal
     if (has('KeyE', 'KeyQ') || this.lookId >= 0) player.freeLook = 1.3
     player.yaw += (has('KeyE') - has('KeyQ')) * dt * 2.1 * this.sensitivity
-    return { forward, right, brake: this.keys.has('Space') || (this.pedals.size > 1 && throttle === 0) }
+    const up = has('Space', 'PageUp') - has('ShiftLeft', 'ShiftRight', 'PageDown') + throttle
+    return { forward, right, up, brake: this.keys.has('Space') || (this.pedals.size > 1 && throttle === 0) }
   }
 }

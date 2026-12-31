@@ -1,4 +1,5 @@
 const paths = {
+  Fly: '<path d="M12 2 1.7 20l10.3-4.8L22.3 20 12 2Zm0 0v13.2"/>',
   Drive: '<path d="m3 10 2.5-6h13l2.5 6v8H3Zm0 0h18M6 14h2m8 0h2M5 18v2m14-2v2M3 9H1m20 0h2"/>',
   pin: '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 23S3 14.2 3 9.8a9 9 0 1 1 18 0C21 14.2 12 23 12 23ZM8.5 9.7a3.5 3.5 0 1 0 7 0 3.5 3.5 0 1 0-7 0"/>',
   Walk: '<circle cx="13.8" cy="3.6" r="2.4" fill="currentColor" stroke="none"/><path d="m7.7 21.5 2.9-5.4 1.9-8.5-4.1 1.7-1.9 3.4m5.7-4.8 2.2 3.8 3.4 1.3m-6.5.5 4.4 3.2 1 4.5" stroke-width="2.6"/>',

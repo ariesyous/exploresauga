@@ -33,16 +33,16 @@ async function boot() {
       view.resize()
       resized = false
     } else if (hud.panel.open && ready) return
-    const { right, forward, brake } = hud.input.axes(player, dt)
+    const { right, forward, brake, up } = hud.input.axes(player, dt)
     let traveled = 0
     // Keep collision checks close together even with slow frames.
     const steps = Math.max(1, Math.ceil(dt * 60))
-    for (let i = 0; i < steps; i++) traveled += player.step(dt / steps, right, forward, world, brake)
-    city.update(player.x, player.z, hud.motion ? dt : 0)
-    if (!player.driving) rider.update(player, dt, view.time, traveled > 0.0001)
+    for (let i = 0; i < steps; i++) traveled += player.step(dt / steps, right, forward, world, brake, up)
+    city.update(player.x, player.z, hud.motion ? dt : 0, player.altitude)
+    if (!player.driving && !player.flying) rider.update(player, dt, view.time, traveled > 0.0001)
     view.update(player, world, dt, hud.motion)
     car.update(player, view)
-    rider.root.setEnabled(!player.driving && !player.firstPerson && view.distance > 0.75)
+    rider.root.setEnabled(!player.driving && !player.flying && !player.firstPerson && view.distance > 0.75)
     hud.update()
     view.scene.render()
     if (!ready && view.scene.isReady()) {

@@ -8,6 +8,7 @@ const query = `[out:json][timeout:100][bbox:${bbox.join(',')}];(
   way[highway];way[building];way["building:part"];way[leisure];way[landuse];way[natural];
   way[amenity~"^(fountain|parking)$"];way[water];way[man_made=bridge];
   rel[type=multipolygon][building];rel[type=multipolygon][leisure];rel[type=multipolygon][natural];
+  way[railway=construction];node[entrance][ref];node[highway=bus_stop];
   node[natural=tree];node[amenity=bench];node[highway=street_lamp];
 );out body;>;out skel qt;`
 await mkdir('.cache', { recursive: true })
@@ -54,6 +55,13 @@ const map = {
   rotation,
   bounds: [-820, -900, 1180, 1100],
   buildings: [],
+  backdrop: [],
+  woods: [],
+  mallParts: [],
+  entrances: [],
+  tracks: [],
+  platforms: [],
+  stops: [],
   roads: [],
   surfaces: [],
   trees: [],
@@ -61,6 +69,8 @@ const map = {
   benches: [],
 }
 const inside = ([x, z]) => x >= -1020 && x <= 1380 && z >= -1100 && z <= 1300
+// A low-detail margin gives high flights a continuous view beyond the playable square.
+const background = ([x, z]) => x >= -1650 && x <= 2080 && z >= -1730 && z <= 1980
 const number = (v) => parseFloat(v) || 0
 const heights = {
   house: 7,
@@ -98,9 +108,44 @@ for (const { geometry: g, properties: t } of geo.features) {
   if (g.type === 'Point') {
     const p = project(g.coordinates)
     if (inside(p)) {
+      if (
+        t.entrance &&
+        t.ref &&
+        p[0] > 120 &&
+        p[0] < 692 &&
+        p[1] > 179 &&
+        p[1] < 575 &&
+        /^[1-9]$/.test(t.ref)
+      )
+        map.entrances.push({ number: Number(t.ref), p })
+      if (t.highway === 'bus_stop' && t.operator === 'MiWay') map.stops.push({ ref: t.ref, p })
       if (t.natural === 'tree') map.trees.push(p)
       if (t.highway === 'street_lamp') map.lamps.push(p)
       if (t.amenity === 'bench') map.benches.push(p)
+    }
+    continue
+  }
+  // Preserve the mall's separate retail wings, including those above ground level.
+  if (
+    t['building:part'] &&
+    (id === 697471293 || id === 697572513 || (id >= 1502742664 && id <= 1502742687))
+  ) {
+    const points = g.type === 'Polygon' ? g.coordinates[0] : g.coordinates
+    map.mallParts.push({
+      id,
+      p: points.slice(0, -1).map(project),
+      height: number(t.height) || number(t['building:levels']) * 5,
+      base: number(t.min_height),
+    })
+    continue
+  }
+  if (t.railway === 'construction') {
+    if (t['construction:public_transport'] === 'platform') {
+      const p = (g.type === 'Polygon' ? g.coordinates[0] : g.coordinates).slice(0, -1).map(project)
+      if (p.some(inside)) map.platforms.push({ id, p })
+    } else if (t.construction === 'light_rail' && g.type === 'LineString') {
+      const p = g.coordinates.map(project).filter(inside)
+      if (p.length > 1) map.tracks.push({ id, p })
     }
     continue
   }
@@ -113,19 +158,42 @@ for (const { geometry: g, properties: t } of geo.features) {
     continue
   if (g.type === 'LineString' && t.highway in widths && t.area !== 'yes') {
     const p = g.coordinates.map(project)
-    if (!p.some(inside)) continue
-    const width = Math.min(19, number(t.width) || (number(t.lanes) ? 3.25 * number(t.lanes) : widths[t.highway]))
+    if (!p.some(inside)) {
+      if (p.some(background) && widths[t.highway] >= 7) map.backdrop.push({ p, width: widths[t.highway] })
+      continue
+    }
+    const width = Math.min(
+      19,
+      number(t.width) || (number(t.lanes) ? 3.25 * number(t.lanes) : widths[t.highway]),
+    )
     map.roads.push({ p, width, name: t.name || '', kind: t.highway, oneway: t.oneway === 'yes' })
   }
   const polys = g.type === 'MultiPolygon' ? g.coordinates : g.type === 'Polygon' ? [g.coordinates] : []
   for (const [exterior, ...holes] of polys) {
     const p = exterior.slice(0, -1).map(project)
-    if (p.length < 3 || !p.some(inside)) continue
+    if (p.length < 3 || !p.some(background)) continue
+    if (t.natural === 'wood' || t.landuse === 'forest') map.woods.push({ id, p })
+    if (!p.some(inside)) {
+      if (t.building && t.building !== 'roof')
+        map.backdrop.push({
+          p,
+          height:
+            number(t.height) || Math.round(number(t['building:levels']) * 3.2) || heights[t.building] || 8,
+        })
+      continue
+    }
     const shape = { p, ...(holes.length ? { holes: holes.map((r) => r.slice(0, -1).map(project)) } : {}) }
-    if (t.building || t['building:part']) {
+    if (t.amenity === 'parking' && t.parking === 'surface') {
+      map.surfaces.push({ id, ...shape, kind: 'parking' })
+    } else if (t.building || t['building:part']) {
       const kind = t.building || 'part'
       if (['roof', 'bridge', 'canopy', 'no'].includes(kind) || number(t.min_height) > 4) continue
-      const height = number(t.height) || Math.round(number(t['building:levels']) * 3.2) || heights[kind] || 9
+      const height =
+        id === 373162246
+          ? 10
+          : t.parking === 'multi-storey'
+            ? 10
+            : number(t.height) || Math.round(number(t['building:levels']) * 3.2) || heights[kind] || 9
       // Tiny facade details are included in their parent building.
       if (
         kind === 'part' &&
@@ -154,7 +222,12 @@ for (const { geometry: g, properties: t } of geo.features) {
   }
 }
 if (
-  ![20666451, 373162246, 55970881, 55970894, 142306241].every((id) => map.buildings.some((b) => b.id === id)) ||
+  ![20666451, 373162246, 55970881, 55970894, 142306241].every((id) =>
+    map.buildings.some((b) => b.id === id),
+  ) ||
+  map.mallParts.length < 26 ||
+  map.entrances.length < 6 ||
+  map.tracks.length < 2 ||
   map.roads.length < 1000
 ) {
   throw new Error('Incomplete map or changed landmark IDs. Inspect before updating.')

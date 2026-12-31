@@ -19,7 +19,7 @@ float occ(vec2 o,float bias){
 float shade(float ndl){
   float fade=1.-smoothstep(.37,.5,max(abs(light.x-.5),abs(light.y-.5)));
   if(fade<=0.)return 0.;
-  float b=.00017+.00055*(1.-ndl);
+  float b=(.00019+.00064*(1.-ndl))*(1.+min(3.,eye.y*.028));
   return fade*.25*(occ(vec2(-.48,-.22),b)+occ(vec2(.21,-.48),b)+occ(vec2(-.21,.48),b)+occ(vec2(.48,.22),b));
 }
 float edge(vec2 p,float scale){
@@ -34,6 +34,8 @@ vec2 uvSphere(vec3 dir) {
 vec3 sky(vec3 dir) {
   vec2 uv=uvSphere(dir);
   uv.x+=.946;
+  // Sample across the panorama seam with continuous texture derivatives.
+  if(abs(dir.x)<-.1*dir.z) uv.x=atan(-dir.x,-dir.z)*.159155+.946;
   vec3 col=texture2D(atmosphere,uv).rgb;
   col=pow(col,vec3(1.32,1.01,.86))*vec3(.96,1.047,1.09);
   return mix(vec3(.893,.917,.949),col,smoothstep(-.025,.14,dir.y));
@@ -139,10 +141,38 @@ void main(){
     if(leaves.a<.38)discard;
     lit=c*(.54+leaves.r*leaves.r*1.33)*(.78+ndl*.41)*(.62+.38*tex.y)*(1.-.45*shadow);
   }else if(k==17.) {
-    vec2 st=vec2(tex.x,1.-(floor(vCol.r*255.+.5)+1.-tex.y)/16.);
+    float row=floor(vCol.r*255.+.5);
+    vec2 st=vec2(row>=25.?.5+(tex.x-.5)*.154:tex.x,1.-(row+1.-tex.y)/32.);
     lit=texture2D(signs,st).rgb*(.51+.56*lighting);
   }else if(k==18.)lit=c+braking*vec3(.39,.29,.17);
   else if(k==22.)lit*=.76+.45*grain(tex);
+  else if(k==23.){
+    // Continuous tinted curtain wall. Keep adjacent panes in the same reflection.
+    vec2 panel=tex/vec2(1.65,2.7);
+    vec3 gl=env(refl);
+    float cell=hash(floor(panel));
+    vec3 interior=c*(.37+.19*cell);
+    float ceiling=step(.96,fract(panel.y))*step(.76,cell);
+    interior+=ceiling*vec3(.21,.14,.08);
+    vec3 pane=mix(interior,gl*c*1.26,.44+.46*fresnel);
+    lit=mix(pane,vec3(.63,.69,.68)*lighting,edge(panel,.016)*.89);
+    lit*=.83+.17*smoothstep(.0,4.,pos.y);
+  }else if(k==24.){
+    vec2 panel=tex/vec2(1.7,1.1);
+    lit*=.87+.044*hash(floor(panel))+.2*grain(tex)-.32*edge(panel,.007);
+    lit*=.76+.24*smoothstep(.0,2.,pos.y);
+  }else if(k==25.){
+    vec2 roofTile=pos.xz/vec2(6.,9.);
+    lit*=.64+.12*hash(floor(roofTile))+.48*grain(pos.xz*.23)-.058*edge(roofTile,.004);
+  }
+  if(k==26.){
+    vec2 hub=tex-.5;
+    float r=length(hub);
+    if(r>.5)discard;
+    float spoke=step(.45,cos(8.*atan(hub.y,hub.x)));
+    float alloy=r<.31?max(max(spoke,step(.277,r)),1.-step(.09,r)):0.;
+    lit=mix(vec3(.067,.072,.084),vec3(.72,.75,.79),alloy)*lighting;
+  }
   if(pos.y<.15 && vehicle.z<100.) {
     vec2 axis=vec2(sin(vehicle.z),cos(vehicle.z));
     vec2 v=pos.xz-vehicle.xy;
@@ -150,6 +180,8 @@ void main(){
     float ao=length(max(abs(uv)-vec2(.71,1.95),vec2(0.)));
     lit*=.29+.71*smoothstep(.0,.65,ao);
   }
-  float fog=1.-exp(-.00042*d-.00000076*d*d);
-  gl_FragColor=vec4(mix(lit,vec3(.76,.832,.915),fog),1.);
+  float fog=1.-exp(-.00039*d-.0000007*d*d);
+  fog=mix(fog,1.,smoothstep(690.,1330.,d));
+
+  gl_FragColor=vec4(mix(lit,mix(vec3(.76,.832,.915),vec3(.893,.917,.949),smoothstep(800.,1310.,d)),fog),1.);
 }
