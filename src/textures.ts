@@ -1,3 +1,4 @@
+import { marketWindow } from './market-window.ts'
 import { lakeshoreSigns } from './lakeshore-shops.ts'
 import type { Scene } from '@babylonjs/core/scene.js'
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js'
@@ -239,11 +240,11 @@ export function localSigns(scene: Scene) {
     ['BUS ONLY', '#303136'],
     ['STOP', '#be292d'],
     ['4033', '#22282e'],
-    ['Absolute Medical Centre', '#184784'],
+    ['CHILDREN’S\nMEDICAL CENTRE', '#1c1d22', '#eee9dd'],
     ['Therapic Physiotherapy', '#245678'],
-    ['Town & Country Market', '#204934'],
+    ['TOWN & COUNTRY', '#000', '#ff4e38'],
     ['PHARMACY', '#175447'],
-    ['ABSOLUTE TOWERS DENTAL CENTRE', '#174679'],
+    ['ABSOLUTE TOWERS\nDENTAL CENTRE', '#635ca2', '#f3eaff'],
     ['4033  HURONTARIO', '#303640'],
     ['Morguard', '#b8b2a5', '#225da7'],
     ['55 City Centre Drive', '#f2f1ed', '#16181b'],
@@ -321,6 +322,15 @@ export function localSigns(scene: Scene) {
     ['STREETSVILLE', '#f4ebd4', '#1a1918', 'serif'],
   ]
   // Keep district ranges independent when a shop or route changes name.
+  const absolute = [
+    ['ABSOLUTE\nMEDI SPA', '#202126', '#eadfcd', 'serif', 'italic'],
+    ['', '#ffedcb'],
+    ['', '#ffedcb'],
+    ['4033', '#000', '#d82218'],
+    ['MARKET', '#000', '#ff4e38'],
+    ['FARMS', '#000', '#ff4e38'],
+  ]
+  absolute.forEach((panel, i) => (panels[207 - 71 + i] = panel))
   const meadowvale = [
     ['MEADOWVALE TOWN CENTRE', '#d4dde0', '#144482'],
     ['metro', '#48555c', '#e41b28', 'sans-serif', 'italic'],
@@ -358,6 +368,11 @@ export function localSigns(scene: Scene) {
       g.save()
       g.translate(512 * Math.floor(i / 64), (i % 64) * 64)
       g.scale(0.5, 0.5)
+      if (i === 208 - 71 || i === 209 - 71) {
+        marketWindow(g, i - (208 - 71))
+        g.restore()
+        continue
+      }
       g.fillStyle = back
       g.fillRect(0, 0, 1024, 128)
       g.fillStyle = ink ?? '#fff'

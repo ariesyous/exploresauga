@@ -47,7 +47,7 @@ test('4033 keeps a level roof above sloping retail entrances, with transparent g
   }
   assert.ok(roof.length > 0)
   assert.ok(roof.every((y) => Math.abs(y - 157.12) < 0.13))
-  for (const id of [77, 78, 79, 80, 82]) assert.ok(signs.has(id))
+  for (const id of [77, 78, 79, 80, 82, 207, 208, 209, 210, 211, 212]) assert.ok(signs.has(id))
   assert.ok(world.blocked(923, 66, 13))
   assert.ok(!world.blocked(923, 66, 17))
   for (const p of frontageViews) assert.ok(!world.blocked(p.x, p.z))

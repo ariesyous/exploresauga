@@ -17,6 +17,7 @@ export type Photo = Pose & {
 // bank. The street-photo cameras retain the original wider viewing angles.
 export const frontageViews = [
   { id: '4033', title: '4033 Hurontario', x: 911.3, z: 110.7, yaw: 2.581, pitch: -0.202 },
+  { id: '4033-front', title: 'Across Hurontario', x: 870.5, z: 68.4, yaw: 1.672, pitch: -0.233 },
   { id: 'retaining-wall', title: 'Retaining wall', x: 870.1, z: 94.5, yaw: -2.21, pitch: -0.05 },
 ]
 
