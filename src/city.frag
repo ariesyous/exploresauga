@@ -1,7 +1,7 @@
 precision highp float;
 varying float level;
 varying vec4 vCol;
-varying vec3 pos,light,smoothN;
+varying vec3 relativePos,light,smoothN;
 varying vec2 tex;
 uniform vec3 eye, vehicle, shadowRect;
 uniform float time,shadowPixel,braking,eyeHeight;
@@ -57,8 +57,8 @@ float grain(vec2 p) {
 // The interior and mullions have already filled the depth buffer. At shallow
 // angles the skyline reflection gradually overtakes the view through the pane.
 void main(){
-  vec3 ray=normalize(pos-eye);
-  vec3 n=normalize(cross(dFdy(pos),dFdx(pos)));
+  vec3 ray=normalize(relativePos);
+  vec3 n=normalize(cross(dFdy(relativePos),dFdx(relativePos)));
   float edge=pow(1.-abs(dot(n,ray)),3.);
   vec3 reflection=env(reflect(ray,n));
   vec3 tint=mix(vCol.rgb*vec3(.52,.76,.6),reflection,.41+.49*edge);
@@ -68,13 +68,20 @@ void main(){
 void main(){
   float k=floor(vCol.a+.5);
   vec3 c=vCol.rgb;
-  vec3 dir=normalize(pos-eye);
-  float d=length(pos-eye);
+  vec3 dir=normalize(relativePos);
+  float d=length(relativePos);
+  vec3 pos=relativePos+eye;
   if(k==6.){
     gl_FragColor=vec4(sky(dir),1.);
     return;
   }
-  vec3 n=normalize(cross(dFdy(pos),dFdx(pos)));
+  vec3 n=normalize(cross(dFdy(relativePos),dFdx(relativePos)));
+  if(k==37.){
+    vec3 tower=c*(.92+.17*abs(dot(n,sun)));
+    float mist=.48+.26*(1.-smoothstep(-.009,.004,dir.y));
+    gl_FragColor=vec4(mix(tower,vec3(.862,.894,.936),mist),1.);
+    return;
+  }
   if(k==36.){
     // Distant high-rises remain visible beyond the local streets and treeline.
     if(d<530.)discard;
@@ -105,9 +112,12 @@ void main(){
     if(k==1.)p.x+=mod(floor(p.y),2.)*.5;
     lit*=.671+.046*hash(floor(p))+grain(pos.xz)*.56-.265*edge(p,.009);
   } else if(k==2.){
-    vec2 brick=tex*vec2(2.8,7.);
+    vec2 brick=tex*vec2(4.25,12.15);
     brick.x+=mod(floor(brick.y),2.)*.5;
-    lit*=.91+.12*hash(floor(brick))-.115*edge(brick,.024);
+    float seam=edge(brick,.047);
+    float clay=hash(floor(brick));
+    lit*=.822+.24*clay+.093*hash(floor(tex*47.));
+    lit=mix(lit,vec3(.68,.63,.565)*lighting,.53*seam);
   } else if(k==3.||k==4.||k==14.||k==15.||k==19.||k==20.){
     bool tower=k==14.||k==15.||k==19.;
     vec2 f=tower?tex:tex/vec2(k==4.?1.58:1.72,3.13);
@@ -192,7 +202,7 @@ void main(){
     float u=badge?.5+(tex.x-.5)*.154:tex.x;
     vec2 st=vec2(.5*(floor(row/32.)+clamp(u,.001,.999)),1.-(mod(row,32.)+1.-tex.y)/32.);
     if(row>=64.)st=vec2((1.+clamp(tex.x,0.,1.)*402.)/2048.,1.-(row-64.+26.-tex.y)/32.);
-    vec3 label=row>=71. ? texture2D(localSigns,vec2((floor((row-71.)/32.)+clamp(tex.x,.003,.997))*.5,1.-(mod(row-71.,32.)+1.-tex.y)/32.)).rgb
+    vec3 label=row>=71. ? texture2D(localSigns,vec2((floor((row-71.)/32.)+clamp(tex.x,.003,.997))*.25,1.-(mod(row-71.,32.)+1.-tex.y)/32.)).rgb
                        : texture2D(signs,st).rgb;
     bool letters=row==14.||row==17.||row==18.||row==19.;
     if(letters&&label.r<.37)discard;

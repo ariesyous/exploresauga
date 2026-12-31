@@ -1,6 +1,6 @@
 import type { City } from './world.ts'
 
-export type Pose = { x: number; z: number; yaw: number; pitch: number }
+export type Pose = { x: number; z: number; yaw: number; pitch: number; onDeck?: boolean }
 export type Photo = Pose & {
   id: string
   title: string
@@ -8,7 +8,7 @@ export type Photo = Pose & {
   year: number
   author: string
   source: number
-  licence: 'CC BY-SA 3.0' | 'CC BY-SA 4.0' | 'CC BY 4.0' | 'CC0' | 'Public domain'
+  licence: 'CC BY-SA 2.0' | 'CC BY-SA 3.0' | 'CC BY-SA 4.0' | 'CC BY 4.0' | 'CC0' | 'Public domain'
   fov: number
   aspect: number
 }

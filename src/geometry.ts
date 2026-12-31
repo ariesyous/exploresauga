@@ -49,6 +49,7 @@ export const types = {
   perforated: 34,
   pavers: 35,
   silhouette: 36,
+  horizon: 37,
 }
 export function offset([x, y, z]: V, [a, b, c]: V): V {
   return [x + a, y + b, z + c]

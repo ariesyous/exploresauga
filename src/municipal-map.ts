@@ -1,3 +1,4 @@
+import { arrivalDeck } from './world.ts'
 import { regionPhotos, localTour } from './region-photos.ts'
 import { sites, type Site, withinCentre } from './district.ts'
 import { inRing, type Point } from './world.ts'
@@ -17,6 +18,24 @@ const center: Site = {
   build() {},
 }
 const stops = [center, ...sites]
+
+// Keep each tap target clear of earlier pins, even where seven harbour
+// destinations project onto a few pixels. Fan them out in successive rings.
+export function pin(x: number, z: number, placed: Point[]): Point {
+  const free = (a: number, b: number) =>
+    a >= 29 && b >= 29 && a <= 921 && b <= 921 && placed.every(([u, v]) => Math.hypot(a - u, b - v) >= 66)
+  if (free(x, z)) return [x, z]
+  for (let r = 30; r < 1350; r += 9) {
+    const count = Math.ceil((r * Math.PI) / 7)
+    for (let i = 0; i < count; i++) {
+      const angle = (2 * Math.PI * i) / count
+      const u = x + r * Math.cos(angle),
+        v = z + r * Math.sin(angle)
+      if (free(u, v)) return [u, v]
+    }
+  }
+  return [x, z]
+}
 
 // Keep the city grid parallel to the game streets. The north arrow corrects
 // for the rotation used in the importer and the street-photo compass links.
@@ -118,16 +137,7 @@ export class MunicipalMap {
     this.buttons = []
     for (const s of stops) {
       const [x, z] = this.point(s.x, s.z)
-      let point: Point = [x, z]
-      // Separate nearby destinations without changing their arrival positions.
-      for (
-        let i = 0;
-        i < 60 && this.buttons.some(([u, v]) => Math.hypot(point[0] - u, point[1] - v) < 65);
-        i++
-      ) {
-        const r = 38 + Math.floor(i / 12) * 14
-        point = [x + Math.cos(i * 0.52) * r, z + Math.sin(i * 0.52) * r]
-      }
+      const point = pin(x, z, this.buttons)
       this.buttons.push(point)
     }
     return (this.cache = canvas)
@@ -271,7 +281,7 @@ export class MunicipalMap {
     try {
       if (!withinCentre(s.x, s.z) && !(await this.stream.prepare(s.x, s.z))) return false
       if (button && (!h.panel.open || !button.isConnected)) return false
-      if (!fly && h.world.blocked(s.x, s.z)) return false
+      if (!fly && h.world.blocked(s.x, s.z, 0, 0.26, arrivalDeck(s))) return false
       h.panel.close()
       h.lock = false
       if (fly) {

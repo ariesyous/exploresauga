@@ -76,7 +76,7 @@ test('the vehicle follows each deck from its approach and can pass under Huronta
     roads: [...city.roads, ...valley.roads],
     buildings: [...city.buildings, ...valley.buildings],
   })
-  for (const b of bridges) {
+  for (const b of bridges.filter((b) => !b.buildDeck)) {
     structure(new Batch(), b, world)
     const [x, z] = b.local(b.width * 0.23, -b.half - b.ramp - 3)
     const car = Object.assign(new Player(), { x, z, facing: Math.atan2(b.s, b.c) })

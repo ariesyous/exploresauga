@@ -286,6 +286,11 @@ export class World {
   }
 }
 
+// A few public photo locations are on the decks above the water.
+// Ground under an overpass remains an independent arrival.
+export type DeckPose = { x: number; z: number; onDeck?: boolean }
+export const arrivalDeck = (p: DeckPose) => (p.onDeck ? deckAt(p.x, p.z) : undefined)
+
 export class Player {
   bridge?: Bridge
   get ground() {

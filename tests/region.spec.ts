@@ -20,12 +20,22 @@ test('visit the harbour, open a reference photo, fly to Pearson, and walk back i
     'true',
   )
   await page.locator('#allCity').click()
-  await expect(page.locator('.citywide .place')).toHaveCount(13)
+  await expect(page.locator('.citywide .place')).toHaveCount(19)
   await page.locator('[data-site=port]').click()
   const photo = page.locator('.regionPhoto img')
   await expect(photo).toHaveAttribute('src', './photos/port.jpg')
   await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
-  await page.locator('#returnToCity').click()
+  await page.locator('#localCompare').click()
+  await expect(page.locator('#viewTitle')).toContainText('Port Credit Lighthouse')
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('#viewTitle')).toHaveText('Credit Village Marina')
+  await expect(page.locator('#licence')).toHaveAttribute(
+    'href',
+    'https://creativecommons.org/licenses/by-sa/2.0/',
+  )
+  await page.locator('#walkHere').click()
+  await expect(page.locator('#location')).toContainText('Credit Village Marina')
+  await page.locator('#allCity').click()
   await page.locator('[data-site=pearson]').click()
   await page.locator('#localFly').click()
   await expect(page.locator('#location')).toContainText('Pearson')

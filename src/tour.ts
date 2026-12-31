@@ -1,4 +1,4 @@
-import { clamp, Player, type World } from './world.ts'
+import { arrivalDeck, clamp, Player, type World } from './world.ts'
 import { nearestPhoto, photos, streetView } from './photos.ts'
 import type { Controls } from './input.ts'
 import type { View } from './render.ts'
@@ -14,6 +14,7 @@ export class Tour {
   private world: World
   private view: View
   private input: Controls
+  prepare?: (p: Player) => Promise<boolean>
   private walk: (p: Player) => void
   constructor(world: World, view: View, input: Controls, walk: (p: Player) => void) {
     this.world = world
@@ -25,7 +26,19 @@ export class Tour {
     el('prev').onclick = () => this.go(-1)
     el('next').onclick = () => this.go(1)
     el('exitTour').onclick = () => this.exit()
-    el('walkHere').onclick = () => {
+    const walkHere = el<HTMLButtonElement>('walkHere')
+    walkHere.onclick = async () => {
+      // A photo-only visitor can jump between districts without a render
+      // frame. Hold the landing until its streets and ground are ready.
+      const shot = this.collection[this.index]
+      if (this.prepare && this.collection !== photos) {
+        walkHere.disabled = true
+        el('walkLabel').textContent = 'Loading…'
+        const ok = await this.prepare(this.observer)
+        walkHere.disabled = false
+        el('walkLabel').textContent = ok ? 'Walk here' : 'Retry walk'
+        if (!ok || !this.active || this.collection[this.index] !== shot) return
+      }
       this.exit()
       this.walk(this.observer)
     }
@@ -94,6 +107,7 @@ export class Tour {
   private go(step: number) {
     this.index = (this.index + step + this.collection.length) % this.collection.length
     const shot = this.collection[this.index]
+    if (!el<HTMLButtonElement>('walkHere').disabled) el('walkLabel').textContent = 'Walk here'
     el('viewTitle').textContent = shot.title
     el('sequence').textContent = this.index + 1 + ' / ' + this.collection.length
     el('photoYear').textContent = String(shot.year)
@@ -109,9 +123,11 @@ export class Tour {
           ? 'publicdomain/zero/1.0/'
           : shot.licence === 'CC BY 4.0'
             ? 'licenses/by/4.0/'
-            : shot.licence === 'CC BY-SA 3.0'
-              ? 'licenses/by-sa/3.0/'
-              : 'licenses/by-sa/4.0/')
+            : shot.licence === 'CC BY-SA 2.0'
+              ? 'licenses/by-sa/2.0/'
+              : shot.licence === 'CC BY-SA 3.0'
+                ? 'licenses/by-sa/3.0/'
+                : 'licenses/by-sa/4.0/')
     licence.textContent = shot.licence
     const img = el<HTMLImageElement>('streetImage')
     img.alt = shot.title + ' in ' + shot.year
@@ -121,7 +137,7 @@ export class Tour {
   }
   private frame() {
     const { x, z, yaw, pitch } = this.collection[this.index]
-    Object.assign(this.observer, { x, z, yaw, pitch })
+    Object.assign(this.observer, { x, z, yaw, pitch, bridge: arrivalDeck(this.collection[this.index]) })
     this.zoom = 1
     this.changeZoom(1)
     this.link()

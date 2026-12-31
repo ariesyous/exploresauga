@@ -1,3 +1,13 @@
+import {
+  portGo,
+  portGoBuildings,
+  portPark,
+  portParkBuildings,
+  portLibrary,
+  portLibraryBuildings,
+} from './port-go.ts'
+import { lakeshore, lakeshoreBuildings } from './lakeshore.ts'
+import { portMarina, portWaterfront, portBuildings, marinaBuildings } from './port-waterfront.ts'
 import { cooksville, cooksvilleBuildings } from './cooksville.ts'
 import { fivepoints, fivepointsBuildings } from './fivepoints.ts'
 import { facade, mechanical, chalk, charcoal, silver } from './architecture.ts'
@@ -15,6 +25,7 @@ export interface Neighbourhood {
   pitch: number
   fact: string
   skip?: number[]
+  onDeck?: boolean
   custom?: Set<number>
   build(g: Batch, world: World, glazing?: Batch): void
 }
@@ -81,117 +92,6 @@ function railing(g: Batch, a: V, b: V, c: number, h = 1) {
   for (const y of [0.08, h - 0.12, h]) g.rod(pos(0, y), pos(count, y), 0.035, c, 6)
   for (let i = 0; i <= count; i++) g.rod(pos(i, 0), pos(i, h), i % 5 ? 0.015 : 0.034, c, 5)
 }
-function lighthouse(g: Batch, world: World) {
-  const start = g.positions.length
-  const x = -190.4,
-    z = -6136.05,
-    yaw = -0.118
-  const { p, box } = facade(g, x, z, yaw)
-  // The lookout and the offices are set back from one another at the end of the bridge.
-  box(-9.15, 3.08, 0, 8.6, 6.16, 8, 0xd7c7af, types.plaster)
-  box(-9.15, 6.21, 0, 8.9, 0.28, 8.3, crimson)
-  box(-11.9, 6.3, 1.6, 1.15, 1.8, 1.15, stone)
-  box(-11.9, 7.21, 1.6, 1.27, 0.12, 1.27, crimson)
-  ridge(g, -199.49, -6137.12, yaw, 8.9, 8.2, 6.32, 1.42, stone, 0x8f4340, 2.5)
-  for (const s of sides) {
-    for (let j = 0; j < 4; j++) {
-      const [a, , b] = p(-12.3 + j * 2.08, 0, s * 4.02)
-      for (const y of [1.74, 4.72]) sash(g, a, b, s < 0 ? yaw : yaw + Math.PI, y, 1.02, 1.4)
-    }
-    box(-9.18, 3.23, s * 4.12, 8.77, 0.23, 0.29, crimson)
-    railing(g, p(-5.4, 3.16, 3.2 * s), p(2.26, 3.16, 3.2 * s), crimson, 1.14)
-    for (const t of sides) {
-      box(t > 0 ? 2.11 : -5.19, 2.15, s * 3.11, 0.55, 4.3, 0.55, stone, types.concrete)
-      box(t > 0 ? 2.11 : -5.19, 4.38, s * 3.11, 0.62, 0.16, 0.62, chalk)
-    }
-  }
-  box(-1.68, 2.98, 0, 8.1, 0.36, 6.76, stone)
-  facade(g, x, z, yaw - halfPi).sign(70, 0, 2.48, -2.48, 4.48, 0.72)
-  railing(g, p(2.13, 3.16, -3.2), p(2.13, 3.16, 3.2), crimson, 1.14)
-  box(-1.55, 3.15, 0, 8.24, 0.07, 6.86, crimson)
-  const corners = (y: number, r: number) => [p(-r, y, -r), p(r, y, -r), p(r, y, r), p(-r, y, r)]
-  const lower = corners(3.17, 1.78),
-    upper = corners(11.45, 1.12),
-    deck = corners(11.96, 1.47)
-  for (let i = 0; i < 4; i++) {
-    const j = (i + 1) % 4
-    g.quad(lower[i], lower[j], upper[j], upper[i], white, types.plaster, 3.5, 8.3)
-    g.quad(upper[i], upper[j], deck[j], deck[i], chalk)
-    const f = facade(g, x, z, yaw + i * halfPi)
-    railing(g, f.p(-1.31, 12.16, -1.31), f.p(1.31, 12.16, -1.31), crimson, 0.94)
-    for (const [y, d, w, h] of [
-      [4.42, -1.73, 1.24, 2.45],
-      [9.76, -1.32, 0.78, 0.99],
-    ]) {
-      f.box(0, y, d, w + 0.23, h + 0.18, 0.32, chalk)
-      if (y < 5) f.box(0, y, d - 0.184, w, h, 0.065, crimson)
-      else {
-        f.box(0, y, d - 0.184, w, h, 0.052, 0x416679, types.window)
-        f.box(0, y, d - 0.22, 0.043, h, 0.03, white)
-        f.box(0, y, d - 0.22, w, 0.043, 0.03, white)
-      }
-      const e = y + h / 2 + 0.11,
-        r = w * 0.63
-      g.tri(f.p(-r, e, d - 0.16), f.p(0, e + r * 0.72, d - 0.16), f.p(r, e, d - 0.16), chalk)
-      for (const s of sides) {
-        g.quad(
-          f.p(0, e + r * 0.72, d - 0.37),
-          f.p(s * r, e, d - 0.37),
-          f.p(s * r, e, d + 0.2),
-          f.p(0, e + r * 0.72, d + 0.2),
-          crimson,
-        )
-        g.rod(f.p(0, e + r * 0.72, d - 0.37), f.p(s * r, e, d - 0.37), 0.07, crimson, 5)
-      }
-    }
-  }
-  box(0, 12.05, 0, 2.97, 0.2, 2.97, white)
-  box(0, 12.18, 0, 3, 0.076, 3, crimson)
-  g.cylinder(x, 12.2, z, 1, 1.03, white, 8)
-  g.cylinder(x, 13.2, z, 0.97, 1.49, 0x7198aa, 8, 0.97, types.mirror)
-  g.cylinder(x, 14.69, z, 1.17, 0.22, crimson, 8)
-  g.cylinder(x, 14.9, z, 1.19, 0.72, crimson, 8, 0.015)
-  for (let i = 0; i < 8; i++) {
-    const a = (i * tau) / 8
-    g.cylinder(x + 0.97 * cos(a), 13.19, z + 0.97 * sin(a), 0.06, 1.54, white, 6)
-    g.rod([x + 1.19 * cos(a), 14.92, z + 1.19 * sin(a)], [x, 15.64, z], 0.04, 0x941827, 5)
-  }
-  outline(world, 116622331, 6.4)
-  world.block(x, z, 3.5, 3.5, 15.62)
-  g.foundation(start, x, z)
-  // The bridge sidewalk feeds the lookout deck on the harbour side.
-  g.ground(-194, -6136.2, 35, 14, 0.096, 0xcec4b2, types.paving, -0.09)
-  g.ground(-181.1, -6132.7, 10, 8.6, 0.105, 0xc5beaf, types.paving, -0.09)
-  const edge = facade(g, -180.6, -6139.16, -0.11)
-  for (let i = 0; i <= 4; i++) {
-    edge.box(i * 2.28 - 5, 0.57, 0, 0.34, 1.14, 0.35, stone, types.limestone)
-    edge.box(i * 2.28 - 5, 1.18, 0, 0.42, 0.12, 0.44, chalk)
-  }
-  railing(g, edge.p(-5, 0.09, 0), edge.p(4.12, 0.09, 0), crimson, 0.93)
-  g.path(
-    [
-      [-186.4, -6139.3],
-      [-177, -6138.5],
-      [-173.3, -6131],
-    ],
-    0.55,
-    0.143,
-    stone,
-    types.limestone,
-  )
-  bench(g, -181.5, -6138, -0.1)
-  for (let i = 0; i < 3; i++) {
-    const a = -187.4 + i * 1.55,
-      b = -6131.79 + i * 0.13
-    g.cylinder(a, 0, b, 0.138, 0.83, iron, 8)
-    g.cylinder(a, 0.68, b, 0.14, 0.065, silver, 8)
-  }
-  flag(g, -208, -6134, 9, 0.66)
-  bench(g, -211, -6133, 0.09)
-  planter(g, -208, -6140, 2.8, 1.3, 129)
-}
-
-// Cast-iron clock with two enameled faces, raised hour marks and hands.
 function clock(g: Batch, x: number, z: number) {
   const f = facade(g, x, z, 0.21)
   for (const [y, r, h, to] of [
@@ -1003,13 +903,80 @@ export const neighbourhoods: Neighbourhood[] = [
   {
     id: 'port',
     name: 'Port Credit Lighthouse',
-    x: -173.3,
-    z: -6127.2,
-    yaw: -2.04,
-    pitch: -0.29,
+    x: -183.6,
+    z: -6126.6,
+    yaw: -2.405,
+    pitch: -0.37,
     fact: 'This red and white replica stands beside the Credit River where Lakeshore Road crosses the harbour.',
     skip: [116622331],
-    build: lighthouse,
+    custom: portBuildings,
+    build: portWaterfront,
+  },
+  {
+    id: 'credit-village',
+    name: 'Credit Village Marina',
+    x: -106.18,
+    z: -6172,
+    yaw: 3.095,
+    pitch: -0.1,
+    onDeck: true,
+    fact: 'This pier runs south from the foot of Stavebank Road. The Waterfront Trail crosses the Credit River just north of the docks.',
+    build() {}, // The pier has its own walkable deck in port-bridges.ts.
+  },
+  {
+    id: 'port-marina',
+    name: 'Port Credit Harbour Marina',
+    x: 1.45,
+    z: -6591.2,
+    yaw: 2.35,
+    pitch: -0.04,
+    fact: 'The freighter Ridgetown, launched as William E. Corey, was sunk in 1974 to shelter Port Credit Harbour.',
+    custom: marinaBuildings,
+    build: portMarina,
+  },
+  {
+    id: 'starch',
+    name: 'St. Lawrence Starch',
+    x: 505.6,
+    z: -6104.16,
+    yaw: 2.04,
+    pitch: -0.216,
+    fact: 'The red-brick administration building on Lakeshore Road East survives from the St. Lawrence Starch works opposite Hurontario Street.',
+    custom: lakeshoreBuildings,
+    build: lakeshore,
+  },
+  {
+    id: 'port-library',
+    name: 'Port Credit Library',
+    x: -44,
+    z: -6088,
+    yaw: -0.66,
+    pitch: -0.09,
+    fact: 'Port Credit Library sits just north of Lakeshore Road at the southern end of Memorial Park. The bandshell is closer to the river.',
+    custom: portLibraryBuildings,
+    build: portLibrary,
+  },
+  {
+    id: 'port-arena',
+    name: 'Port Credit Memorial Arena',
+    x: -93,
+    z: -5870,
+    yaw: 0.67,
+    pitch: -0.2,
+    fact: 'The barrel roof spans the ice surface. Beyond the arena, Memorial Park runs down the east bank of the Credit River.',
+    custom: portParkBuildings,
+    build: portPark,
+  },
+  {
+    id: 'port-go',
+    name: 'Port Credit GO Station',
+    x: 253.8,
+    z: -5744.4,
+    yaw: 0.94,
+    pitch: -0.03,
+    fact: 'The Lakeshore West platforms sit above the station bus loop, east of the Credit River.',
+    custom: portGoBuildings,
+    build: portGo,
   },
   {
     id: 'streetsville',

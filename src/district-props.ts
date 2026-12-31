@@ -139,6 +139,7 @@ export function streetFurniture(g: Batch, world: World, x: number, z: number, ra
   }
   const radius2 = radius * radius
   roads: for (const r of world.city.roads) {
+    if (r.name === 'Lakeshore Road East' && r.p.every(([x]) => x >= 0 && x < 552)) continue
     const wood = r.kind === 'residential'
     if ((!wood && !arterial.has(r.kind)) || r.layer || r.p.length < 2) continue
     const [sx, sz] = r.p[0]

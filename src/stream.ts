@@ -1,3 +1,4 @@
+import { prepareRelief } from './regional-terrain.ts'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import { elevatedIDs } from './airport-access.ts'
 import { blockShadows } from './textures.ts'
@@ -129,8 +130,36 @@ export class Stream implements Region {
       }
   }
 
+  private prefetchGround(x: number, z: number) {
+    const update = prepareRelief(x, z, 1880)
+    if (!update) return
+    update
+      .then((areas) => {
+        for (const [key, tile] of this.terrain) {
+          const d = tileWidth / 2
+          if (
+            areas.some(
+              (a) =>
+                tile.x + d > a.x &&
+                tile.z + d > a.z &&
+                tile.x - d < a.x + a.side &&
+                tile.z - d < a.z + a.side,
+            )
+          ) {
+            this.view.unload(tile.mesh)
+            this.terrain.delete(key)
+          }
+        }
+        this.lastX = Infinity
+      })
+      .catch((e) => console.warn(e))
+    return update
+  }
+
   private async build(key: string) {
-    const raw = await read<Tile>(key)
+    const [ix, iz] = key.split('_').map(Number)
+    // Include footprints owned by an adjoining tile that cross its boundary.
+    const [raw] = await Promise.all([read<Tile>(key), prepareRelief(ix * 1000 + 500, iz * 1000 + 500, 860)])
     if (!this.wanted.has(key)) return
     const { world, land, blocks, streets, features, glazing, decks } = modelTile(
       key,
@@ -192,7 +221,7 @@ export class Stream implements Region {
     try {
       const next = districtKeys(x, z, 230).filter((k) => this.keys.has(k))
       for (const k of next) this.wanted.add(k)
-      await Promise.all(next.map((k) => this.request(k)))
+      await Promise.all([this.prefetchGround(x, z), ...next.map((k) => this.request(k))])
       this.ground(x, z)
       return true
     } catch (e) {
@@ -246,7 +275,7 @@ export class Stream implements Region {
       this.shadeX = Infinity
     }
   }
-  update(p: Player) {
+  update(p: Player, parked?: Player) {
     if (this.pending) return
     const { x, z, altitude } = p
     if (Math.hypot(x - this.lastX, z - this.lastZ, altitude - this.lastHeight) > 65) {
@@ -258,12 +287,17 @@ export class Stream implements Region {
       const activeKeys = active ? districtKeys(x, z, radius).filter((k) => this.keys.has(k)) : []
       this.wanted = new Set(activeKeys)
       const keep = new Set(active ? districtKeys(x, z, radius + 225) : [])
+      if (parked && p !== parked && !withinCentre(parked.x, parked.z))
+        for (const key of districtKeys(parked.x, parked.z, 230)) keep.add(key)
       for (const [key, item] of this.tiles)
         if (!keep.has(key)) {
           for (const mesh of item.meshes) this.view.unload(mesh)
           this.tiles.delete(key)
         }
-      if (active || this.terrain.size) this.ground(x, z)
+      if (active || this.terrain.size) {
+        if (active) this.prefetchGround(x, z)
+        this.ground(x, z)
+      }
     }
     this.refresh(x, z, altitude)
     if (this.requested.size) return

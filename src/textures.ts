@@ -1,3 +1,4 @@
+import { lakeshoreSigns } from './lakeshore-shops.ts'
 import type { Scene } from '@babylonjs/core/scene.js'
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js'
 import { Texture } from '@babylonjs/core/Materials/Textures/texture.js'
@@ -270,8 +271,32 @@ export function localSigns(scene: Scene) {
     ['PAY2DAY', '#f6c60e', '#191c24'],
     ['DocuServe etc.', '#f8faf6', '#215692'],
     ['WirelessDirect', '#1d2c48', '#ecf3f8'],
+    // Port Credit waterfront, 110-118
+    ['SNUG HARBOUR', '#26524f'],
+    ['PORT CREDIT HARBOUR MARINA', '#173947'],
+    ['J.C. Saddington Park', '#15534e'],
+    ['J.J. Plaus Park', '#15534e'],
+    ['RIDGETOWN', '#5f3329', '#dad8bd'],
+    ['CREDIT VILLAGE MARINA', '#16649a'],
+    ['FOGH BOAT SUPPLIES', '#284884'],
+    ['BRISTOL MARINE', '#f6f4e9', '#263973'],
+    ['PORT CREDIT', '#b92136'],
+    // Port Credit station and park, 119-127
+    ['GO   Port Credit', '#121c20'],
+    ['Port Credit', '#fafafa', '#15191c'],
+    ['2   HURONTARIO', '#1c2020', '#ffb231'],
+    ['PORT CREDIT MEMORIAL ARENA', '#c6c9c8', '#751526'],
+    ['Port Credit Library', '#1c5b6e'],
+    ['1', '#191f21'],
+    ['2', '#191f21'],
+    ['3', '#191f21'],
+    ['Port Credit GO', '#185633'],
+    // Lakeshore Road East, 128 onward
+    ['ST. LAWRENCE', '#222323', '#ead596'],
+    ['STARCH CO.', '#222323', '#ead596'],
+    ...lakeshoreSigns,
   ]
-  return texture(scene, 'Local signs', 1024, 4096, (g) => {
+  return texture(scene, 'Local signs', 2048, 4096, (g) => {
     g.textAlign = 'center'
     g.textBaseline = 'middle'
     for (const [i, [name, back, ink]] of panels.entries()) {
@@ -283,7 +308,7 @@ export function localSigns(scene: Scene) {
       g.fillStyle = ink ?? '#fff'
       g.font = 'bold 94px sans-serif'
       g.translate(512, 68)
-      g.scale(906 / g.measureText(name).width, 1)
+      g.scale(Math.min(2.4, 906 / g.measureText(name).width), 1)
       g.fillText(name, 0, 0)
       g.restore()
     }

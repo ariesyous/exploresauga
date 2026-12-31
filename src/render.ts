@@ -1,3 +1,4 @@
+import { lakeSkyline } from './lake-skyline.ts'
 import { Engine } from '@babylonjs/core/Engines/engine.js'
 import { Scene } from '@babylonjs/core/scene.js'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera.js'
@@ -38,6 +39,7 @@ export class View {
   shadow: RenderTargetTexture
   downtownShadow?: Texture
   sky: Mesh
+  private horizon?: Mesh
   casters: Mesh[] = []
   mobile: boolean
   reduced: boolean
@@ -251,6 +253,13 @@ export class View {
     cam.rotation.set(p.pitch, p.yaw, 0)
     this.mat.setVector3('vehicle', new Vector3(p.x, p.z, p.driving ? p.facing % (2 * Math.PI) : 999))
     this.sky.position.copyFrom(pos)
+    if (pos.z < -3720) {
+      const horizon = (this.horizon ??= this.mesh(lakeSkyline(), 'Toronto across the lake', false))
+      horizon.setEnabled(true)
+      const scale = 2110 / Math.hypot(23300 - pos.x, 15000 + pos.z)
+      horizon.scaling.setAll(scale)
+      pos.scaleToRef(1 - scale, horizon.position)
+    } else this.horizon?.setEnabled(false)
     const center = new Vector3(Math.round(p.x / 3) * 3, 0, Math.round(p.z / 3) * 3)
     center.y = p.bridge?.surface(center.x, center.z) ?? elevation(center.x, center.z)
     const spread = Math.min(185, p.altitude * 1.45)

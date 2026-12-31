@@ -1,9 +1,10 @@
+import { portPhotos } from './port-photos.ts'
 import { cooksvillePhotos } from './cooksville-photos.ts'
 import type { Photo } from './photos.ts'
 
 // Each group stays within one neighbourhood so nearby tiles can stream
 // while the viewer changes angles without moving the parked player.
-export const localTours: Photo[][] = [cooksvillePhotos]
+export const localTours: Photo[][] = [cooksvillePhotos, portPhotos]
 export const localPhotos = localTours.flat()
 export const localTour = (id?: string | null) => localTours.find((group) => group.some((p) => p.id === id))
 
@@ -15,13 +16,6 @@ export const regionPhotos: {
   source: number
   license: string
 }[] = [
-  {
-    id: 'port',
-    title: 'Port Credit Lighthouse from the river',
-    author: 'Canmenwalker',
-    source: 118621701,
-    license: 'CC BY 4.0',
-  },
   {
     id: 'streetsville',
     title: 'Streetsville Village Square and cenotaph',

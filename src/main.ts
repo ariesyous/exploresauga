@@ -1,3 +1,4 @@
+import { sites } from './district.ts'
 import { localTour } from './region-photos.ts'
 import { Stream, loadRegion } from './stream.ts'
 import { MunicipalMap } from './municipal-map.ts'
@@ -25,26 +26,30 @@ async function boot() {
   const view = new View(canvas)
   const [centre, index] = await Promise.all([map, region])
   const world = cityWorld(centre)
-  const city = new CityScene(view, world)
-  const car = new Car(view)
-  const rider = new Rider(view)
-  const player = new Player()
-  const hud = new HUD(player, world, view, canvas)
-  const stream = index ? new Stream(index, world, view) : undefined
-  if (stream) {
-    hud.region = new MunicipalMap(stream, hud)
-    hud.atlas.stream = stream
-    stream.onError = () => hud.notice('Could not load nearby streets. Retrying shortly.')
-    const all = document.getElementById('allCity')!
-    all.hidden = false
-    all.onclick = () => hud.region?.open()
-  }
   const params = new URLSearchParams(location.search)
   const spot = params.get('view')
   const downtownPhoto = photos.some((photo) => photo.id === spot)
   const group = localTour(spot)
   const localShot = group?.find((p) => p.id === spot)
   const visit = params.get('visit') ?? (downtownPhoto ? null : (localShot?.landmark ?? spot))
+  const site = index && sites.find((s) => s.id === visit)
+  const city = new CityScene(view, world, !!site)
+  if (site) city.ensureNear(site.x, site.z)
+  const car = new Car(view)
+  const rider = new Rider(view)
+  const player = new Player()
+  const hud = new HUD(player, world, view, canvas)
+  hud.prepareView = (x, z) => city.ensureNear(x, z)
+  const stream = index ? new Stream(index, world, view) : undefined
+  if (stream) {
+    hud.region = new MunicipalMap(stream, hud)
+    hud.atlas.stream = stream
+    hud.tour.prepare = (p) => stream.prepare(p.x, p.z)
+    stream.onError = () => hud.notice('Could not load nearby streets. Retrying shortly.')
+    const all = document.getElementById('allCity')!
+    all.hidden = false
+    all.onclick = () => hud.region?.open()
+  }
   if (visit && !(await hud.region?.visit(visit))) hud.visit(visit)
   let resized = true
   window.addEventListener('resize', () => {
@@ -71,7 +76,7 @@ async function boot() {
     const steps = Math.max(1, Math.ceil(dt * 60))
     if (!hud.tour.active)
       for (let i = 0; i < steps; i++) traveled += player.step(dt / steps, right, forward, world, brake, up)
-    stream?.update(cameraPlayer)
+    stream?.update(cameraPlayer, player)
     if (!hud.tour.active) hud.update()
     // With software WebGL a single draw can occupy the CPU for seconds.
     // Let input, menus and physics continue between stationary frames.

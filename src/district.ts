@@ -1,3 +1,4 @@
+import { portTracks, portRail } from './port-rail.ts'
 import { regionalBridges, structure } from './bridges.ts'
 import { creekSpan } from './cooksville-creek.ts'
 import { Batch, types, tint, yrot, offset, type V } from './geometry.ts'
@@ -19,6 +20,7 @@ export type Site = {
   pitch: number
   fact: string
   skip?: number[]
+  onDeck?: boolean
   custom?: Set<number>
   build: (g: Batch, world: World, glazing?: Batch) => void
 }
@@ -219,6 +221,8 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
       else structure(batch, bridge, world)
       return { bridge, batch }
     })
+  const portTracksTile = iz === -6 && (ix === -1 || ix === 0)
+  if (portTracksTile) portRail(features, world, ix)
   if (key === '1_-2') creekSpan(features, world)
   if (key === '4_-7') arsenal(features, world)
   if (index.runways?.length) airport(features, world, index.runways, ix, iz)
@@ -260,6 +264,11 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
         continue
     }
     if (key === '1_-2' && r.kind === 'rail' && r.name === 'Galt Subdivision' && r.layer === 1) continue
+    if (portTracksTile && r.kind === 'rail') {
+      if (r.layer === 1 || (ix === 0 && r.p.every(([x]) => x <= 495))) continue
+      road(streets, portTracks(r))
+      continue
+    }
     const span = decks.find(({ bridge }) => bridge.carries(r))
     road(span?.batch ?? streets, r)
   }

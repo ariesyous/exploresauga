@@ -13,7 +13,8 @@ varying vec2 tex;
 attribute float aboveGround;
 varying float level;
 uniform mat4 sunVP;
-varying vec3 pos;
+uniform vec3 eye;
+varying vec3 relativePos;
 varying vec3 light;
 varying vec3 smoothN;
 #endif
@@ -28,7 +29,9 @@ void main(){
   vCol=color;
   tex=uv;
   #ifndef DEPTH_PASS
-    pos=p.xyz;
+    // Compute normals from camera-relative coordinates. At the shoreline
+    // interpolated world positions lose precision across adjacent pixels.
+    relativePos=p.xyz-eye;
     level=aboveGround;
     light=(sunVP*p).xyz*.5+.5;
     if(color.a==12.||color.a==13.){

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { sites, modelTile, prepareTile, tileKey } from '../src/district.ts'
 import { districtKeys, Stream } from '../src/stream.ts'
 import { expandTerrain, installTerrain, elevation, drape } from '../src/terrain.ts'
-import { inRing, Player, World } from '../src/world.ts'
+import { arrivalDeck, inRing, Player, World } from '../src/world.ts'
 import { cityWorld } from '../src/city.ts'
 import city from '../public/city.json' with { type: 'json' }
 import index from '../public/districts/index.json' with { type: 'json' }
@@ -20,6 +20,7 @@ const core = [
   [1150, 1000],
 ].map(([x, z]) => [x, z, elevation(x, z)])
 expandTerrain(relief)
+installTerrain('port', JSON.parse(readFileSync('public/terrain/port.json', 'utf8')))
 installTerrain('cooksville', JSON.parse(readFileSync('public/terrain/cooksville.json', 'utf8')))
 
 test('the municipal boundary covers Mississauga, including all five runways and the waterfront', () => {
@@ -58,7 +59,7 @@ test('the regional elevations meet downtown without a step and resolve the rise 
     const { x, z } = sites.find((s) => s.id === id)
     return elevation(x, z) + 150
   }
-  assert.ok(Math.abs(m('port') - 74.1) < 0.5)
+  assert.ok(Math.abs(m('port') - 78.28) < 0.5)
   assert.ok(m('meadowvale') > 190 && m('meadowvale') < 208)
   assert.ok(m('pearson') > 163 && m('pearson') < 177)
   for (const x of [-1536, 0, 1792, 4000, -5000]) {
@@ -70,7 +71,7 @@ test('the regional elevations meet downtown without a step and resolve the rise 
 test('every neighbourhood opens on clear ground, with finite, grounded geometry and room to drive', () => {
   const centre = cityWorld(city),
     stream = new Stream(index, centre, null)
-  assert.equal(new Set(sites.map((s) => s.id)).size, 12)
+  assert.equal(new Set(sites.map((s) => s.id)).size, 18)
   for (const s of sites) {
     const { x, z, id } = s
     const key = tileKey(x, z)
@@ -91,10 +92,10 @@ test('every neighbourhood opens on clear ground, with finite, grounded geometry 
       }
       stream.tiles.set(k, { world: model.world })
     }
-    assert.equal(centre.blocked(x, z), false, id)
+    assert.equal(centre.blocked(x, z, 0, 0.26, arrivalDeck(s)), false, id)
     assert.equal(centre.street(x, z), s.name)
     const player = new Player()
-    Object.assign(player, { x, z, yaw: s.yaw, mode: 0 })
+    Object.assign(player, { x, z, yaw: s.yaw, mode: 0, bridge: arrivalDeck(s) })
     assert.ok(player.canPark(x, z, s.yaw, centre), id)
     for (let i = 0; i < 280; i++) player.step(1 / 60, 0, 1, centre)
     assert.ok(player.distance > 5, id)
@@ -172,6 +173,21 @@ test('each neighbourhood photo links to a nearby arrival, with a clear walking p
       for (const key of districtKeys(x, z, 180).filter((k) => index.tiles.includes(k))) {
         if (!stream.tiles.has(key)) stream.tiles.set(key, modelTile(key, read(key), index, centre))
       }
-      assert.equal(centre.blocked(x, z), false, id)
+      if (shot.onDeck) assert.ok(arrivalDeck(shot), id)
+      assert.equal(centre.blocked(x, z, 0, 0.26, arrivalDeck(shot)), false, id)
     }
+})
+
+import { MunicipalMap, pin } from '../src/municipal-map.ts'
+
+test('clustered harbour pins stay on the municipal map with distinct hit targets', () => {
+  const stream = new Stream(index, cityWorld(city), null)
+  const map = new MunicipalMap(stream, null)
+  const placed = []
+  for (const { x, z, name } of [{ x: 303, z: 202, name: 'City Centre' }, ...sites]) {
+    const [a, b] = pin(...map.point(x, z), placed)
+    assert.ok(a >= 29 && a <= 921 && b >= 29 && b <= 921, name)
+    for (const [u, v] of placed) assert.ok(Math.hypot(a - u, b - v) >= 66, name)
+    placed.push([a, b])
+  }
 })

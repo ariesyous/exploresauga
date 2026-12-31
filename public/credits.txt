@@ -24,6 +24,14 @@ Permissive 2.0. The original terms are included with the data.
 https://github.com/microsoft/GlobalMLBuildingFootprints
 https://ariesyous.github.io/exploresauga/districts/CDLA-Permissive-2.0.txt
 
+Distant Toronto skyline, OpenStreetMap contributors, ODbL 1.0
+The reduced skyline uses the BBBike Toronto extract of December 26, 2026.
+https://download.bbbike.org/osm/bbbike/Toronto/
+https://github.com/ariesyous/exploresauga/blob/main/src/lake-skyline.json
+https://github.com/ariesyous/exploresauga/blob/main/scripts/lake-skyline.py
+https://www.cntower.ca/plan-your-visit/at-the-tower/common-questions
+https://www.cntower.ca/explore-the-tower
+
 Terrain and building height references
 Contains information licensed under the Open Government Licence – Canada.
 Natural Resources Canada, High Resolution Digital Elevation Model (HRDEM)
@@ -35,6 +43,7 @@ https://github.com/ariesyous/exploresauga/blob/main/scripts/terrain.py
 https://github.com/ariesyous/exploresauga/blob/main/scripts/core-terrain.py
 https://github.com/ariesyous/exploresauga/blob/main/scripts/outer_terrain.py
 https://github.com/ariesyous/exploresauga/blob/main/scripts/district-terrain.py
+https://github.com/ariesyous/exploresauga/blob/main/scripts/port_terrain.py
 https://github.com/ariesyous/exploresauga/blob/main/scripts/district-heights.py
 
 Software and fonts distributed with this site

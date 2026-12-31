@@ -88,12 +88,39 @@ export class CityScene {
   wasReduced = false
   streamed = false
   view: View
-  constructor(view: View, world: World) {
+  private built = false
+  private world: World
+  constructor(view: View, world: World, defer = false) {
     this.view = view
+    this.world = world
+    if (!defer) this.ensureNear(0, 0)
+  }
+  // A player opening a waterfront or airport link may never visit the
+  // central square. Keep its detailed geometry off the GPU until the
+  // terrain or skyline can enter the scene. Build once per session.
+  ensureNear(x: number, z: number) {
+    if (this.built || Math.abs(x - 128) > 3220 || Math.abs(z - 128) > 3220) return
+    const { world, view } = this,
+      region = world.region
+    // Procedural tree and parking clearance checks must be independent of
+    // which adjoining street tiles happen to be resident on first arrival.
+    try {
+      world.region = undefined
+      this.build(view, world)
+      this.built = true
+      this.lastX = Infinity
+    } finally {
+      world.region = region
+    }
+  }
+  private build(view: View, world: World) {
     const { city } = world
     view.downtownShadow = blockShadows(view.scene, city.buildings)
-    view.mat.setTexture('groundShadow', view.downtownShadow)
-    view.mat.setVector3('shadowRect', { x: 180, y: 100, z: 2304 })
+    // Stream.refresh owns the shadow atlas if a regional view is active.
+    if (!view.mat.getActiveTextures().some((t) => t.name === 'city ground shadows')) {
+      view.mat.setTexture('groundShadow', view.downtownShadow)
+      view.mat.setVector3('shadowRect', { x: 180, y: 100, z: 2304 })
+    }
     for (let x = -1536; x < 1740; x += tileWidth)
       for (let z = -1536; z < 1740; z += tileWidth) {
         const tile = new Batch()
@@ -544,6 +571,8 @@ export class CityScene {
     })
   }
   update(x: number, z: number, dt: number, altitude: number, streamed = false) {
+    this.ensureNear(x, z)
+    if (!this.built) return
     const small = this.view.reduced
     if (
       this.wasReduced !== small ||

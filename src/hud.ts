@@ -7,6 +7,7 @@ import { Atlas, overviewOffsets } from './map.ts'
 import { icon, type Icon } from './icons.ts'
 import { Controls } from './input.ts'
 import {
+  arrivalDeck,
   atLandmark,
   landmarks,
   modes,
@@ -52,6 +53,7 @@ export class HUD {
   input: Controls
   atlas: Atlas
   region?: MunicipalMap
+  prepareView?: (x: number, z: number) => void
   tracking = -1
   timer = 0
   motion = !matchMedia('(prefers-reduced-motion:reduce)').matches
@@ -163,13 +165,15 @@ export class HUD {
       this.arrive(pose)
     }
   }
-  arrive(observer: Pose) {
+  arrive(observer: Pose | Player) {
     const { world, player } = this
-    if (world.blocked(observer.x, observer.z)) {
+    this.prepareView?.(observer.x, observer.z)
+    const deck = 'bridge' in observer ? observer.bridge : arrivalDeck(observer)
+    if (world.blocked(observer.x, observer.z, 0, 0.26, deck)) {
       this.notice('This viewpoint has no clear landing spot')
       return
     }
-    player.bridge = undefined
+    player.bridge = deck
     player.x = observer.x
     player.z = observer.z
     player.firstPerson = true
