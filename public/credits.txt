@@ -32,6 +32,7 @@ terrain model. Selected roof heights use the surface model as a reference.
 https://datacube.services.geo.ca/api/collections/hrdem-mosaic-1m
 https://open.canada.ca/en/open-government-licence-canada
 https://github.com/ariesyous/exploresauga/blob/main/scripts/terrain.py
+https://github.com/ariesyous/exploresauga/blob/main/scripts/core-terrain.py
 https://github.com/ariesyous/exploresauga/blob/main/scripts/outer_terrain.py
 https://github.com/ariesyous/exploresauga/blob/main/scripts/district-heights.py
 
@@ -75,6 +76,16 @@ photos/hurontario.jpg
 Mississauga ON Hurontario-LRT Construction 2024-10-07 (5).jpg
 Milan Suvajac · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
 https://commons.wikimedia.org/wiki/File:Mississauga_ON_Hurontario-LRT_Construction_2024-10-07_(5).jpg
+
+photos/4033.jpg
+Absolute Towers Mississauga.JPG
+Mykola Swarnyk · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0
+https://commons.wikimedia.org/wiki/File:Absolute_Towers_Mississauga.JPG
+
+photos/retaining-wall.jpg
+Mississauga ON Hurontario-LRT Construction 2024-10-07 (6).jpg
+Milan Suvajac · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0
+https://commons.wikimedia.org/wiki/File:Mississauga_ON_Hurontario-LRT_Construction_2024-10-07_(6).jpg
 
 photos/burnhamthorpe.jpg
 Mississauga ON Hurontario-LRT Construction 2024-10-07 (3).jpg

@@ -150,15 +150,25 @@ export function signage(scene: Scene) {
         g.fillStyle = i === 12 ? '#142e41' : '#ffffff'
         g.font = 'bold 92px sans-serif'
         g.translate(512, 68)
-        g.scale(872 / g.measureText(label).width, 1)
-        g.fillText(label, 0, 0)
+        if (i === 14) {
+          const end = g.measureText('ONE').width
+          g.font = '92px sans-serif'
+          const start = g.measureText('SQUARE').width
+          g.scale(872 / (start + end), 1)
+          g.fillText('SQUARE', -end / 2, 0)
+          g.font = 'bold 92px sans-serif'
+          g.fillText('ONE', start / 2, 0)
+        } else {
+          g.scale(872 / g.measureText(label).width, 1)
+          g.fillText(label, 0, 0)
+        }
         g.restore()
         continue
       }
       if (i >= 16) {
         const digit = i >= 25
         g.fillStyle =
-          ['#182731', '#26242a', '#18191c', '#49372e', '#264540', '#0754a1', '#de521d', '#19232d', '#33434c'][
+          ['#182731', '#26242a', '#18191c', '#000000', '#264540', '#0754a1', '#de521d', '#19232d', '#33434c'][
             i - 16
           ] || (i < 27 ? '#15649f' : '#224653')
         g.fillRect(0, 0, 1024, 128)
@@ -166,7 +176,12 @@ export function signage(scene: Scene) {
         g.font = i === 17 || i === 18 ? '86px serif' : i === 16 ? '105px sans-serif' : 'bold 99px sans-serif'
         g.translate(512, 69)
         g.scale((digit ? 88 : 894) / g.measureText(label).width, 1)
-        g.fillText(label, 0, 0)
+        if (i === 19) {
+          g.font = 'bold 99px sans-serif'
+          g.lineWidth = 5
+          g.strokeStyle = '#fafaf7'
+          g.strokeText(label, 0, 0)
+        } else g.fillText(label, 0, 0)
         g.restore()
         continue
       }
@@ -207,6 +222,44 @@ export function signage(scene: Scene) {
       g.font = 'bold 94px sans-serif'
       g.translate(202, 68)
       g.scale(364 / g.measureText(name).width, 1)
+      g.fillText(name, 0, 0)
+      g.restore()
+    }
+  })
+}
+
+// Local wayfinding and street-level shop signs, starting at ID 71.
+export function localSigns(scene: Scene) {
+  const panels = [
+    ['↑  TRANSIT TERMINAL', '#1f3543'],
+    ['PARKING', '#175580'],
+    ['ENTRANCE 3', '#21282c'],
+    ['ENTRANCE 7', '#21282c'],
+    ['BUS ONLY', '#303136'],
+    ['STOP', '#be292d'],
+    ['4033', '#22282e'],
+    ['Absolute Medical Centre', '#184784'],
+    ['Therapic Physiotherapy', '#245678'],
+    ['Town & Country Market', '#204934'],
+    ['PHARMACY', '#175447'],
+    ['ABSOLUTE TOWERS DENTAL CENTRE', '#174679'],
+    ['4033  HURONTARIO', '#303640'],
+    ['Morguard', '#b8b2a5', '#225da7'],
+    ['55 City Centre Drive', '#f2f1ed', '#16181b'],
+    ['Kariya Gate', '#134482'],
+  ]
+  return texture(scene, 'City Centre signs', 1024, 2048, (g) => {
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    for (const [i, [name, back, ink]] of panels.entries()) {
+      g.save()
+      g.translate(0, i * 128)
+      g.fillStyle = back
+      g.fillRect(0, 0, 1024, 128)
+      g.fillStyle = ink ?? '#fff'
+      g.font = 'bold 94px sans-serif'
+      g.translate(512, 68)
+      g.scale(906 / g.measureText(name).width, 1)
       g.fillText(name, 0, 0)
       g.restore()
     }

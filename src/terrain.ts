@@ -1,4 +1,5 @@
 import data from './relief.json' with { type: 'json' }
+import core from './core-relief.json' with { type: 'json' }
 import type { Bridge } from './bridges.ts'
 import { types, type Batch } from './geometry.ts'
 
@@ -19,10 +20,37 @@ function unpack(grid: Relief) {
   return values
 }
 const centre = unpack(data)
+const fineSize = core.rows.length
+const east = core.x + core.step * (fineSize - 1)
+const north = core.z + core.step * (fineSize - 1)
+const samples = unpack(core)
+const fine = samples.slice()
+function intersects(x0: number, z0: number, x1: number, z1: number) {
+  return x1 > core.x && z1 > core.z && x0 < east && z0 < north
+}
 let heights = centre,
   size = data.rows.length,
   west = data.x,
   south = data.z
+
+// At the outer border both triangulations must meet at the exact same height.
+// Resample the original triangles there, including intermediate points on edges.
+function feather() {
+  const band = 48
+  for (let j = 0; j < fineSize; j++) {
+    const z = core.z + j * core.step
+    for (let i = 0; i < fineSize; i++) {
+      const x = core.x + i * core.step
+      const d = Math.min(x - core.x, east - x, z - core.z, north - z)
+      if (d >= band) continue
+      const k = j * fineSize + i,
+        t = d / band
+      const h = interpolate(x, z, heights, size, west, south, step)
+      fine[k] = h + (samples[k] - h) * t * t * (3 - 2 * t)
+    }
+  }
+}
+feather()
 
 // Resample once so adjoining meshes share every 16 m edge. Keep the original
 // downtown grading and feather it into the regional model outside the core.
@@ -55,12 +83,28 @@ export function expandTerrain(raw: Relief) {
       heights[j * size + i] = h
     }
   }
+  feather()
 }
 
 // Metres relative to 150 m above sea level. Interpolate the two actual triangles
 // of the rendered ground, including where a wheel straddles their diagonal.
 type Grade = (x: number, z: number, h: number) => number
 export function elevation(x: number, z: number, profile?: Grade) {
+  if (x >= core.x && z >= core.z && x <= east && z <= north)
+    return interpolate(x, z, fine, fineSize, core.x, core.z, core.step, profile)
+  return interpolate(x, z, heights, size, west, south, step, profile)
+}
+
+function interpolate(
+  x: number,
+  z: number,
+  heights: Float32Array,
+  size: number,
+  west: number,
+  south: number,
+  step: number,
+  profile?: Grade,
+) {
   const u = Math.min(size - 1, Math.max(0, (x - west) / step))
   const v = Math.min(size - 1, Math.max(0, (z - south) / step))
   const i = Math.min(size - 2, Math.floor(u)),
@@ -84,10 +128,24 @@ export function elevation(x: number, z: number, profile?: Grade) {
   return tip * (a + b - 1) + left * (1 - a) + right * (1 - b)
 }
 
+// Small features below grid scale. This block wall sits just behind the west
+// sidewalk at Hurontario. The extra lift tapers out before the pine line.
+export const wallStart = 18,
+  wallEnd = 122
+export const wallX = (z: number) => 862.15 + 0.0496 * z
+export function bankRise(x: number, z: number) {
+  if (z < wallStart || z > wallEnd) return 0
+  const d = wallX(z) - x
+  if (d < 0 || d >= 7) return 0
+  const t = Math.min(1, (7 - d) / 6.5)
+  return 0.565 * t * t * (3 - 2 * t)
+}
+export const surfaceHeight = (x: number, z: number) => elevation(x, z) + bankRise(x, z)
+
 // Rotate a vehicle to the contact plane under its axles. Positive pitch in
 // Babylon looks down. Use two samples per axis so steering stays smooth.
 export function grade(x: number, z: number, heading: number, half = 1.39, bridge?: Bridge) {
-  const h = (a: number, b: number) => bridge?.surface(a, b) ?? elevation(a, b)
+  const h = (a: number, b: number) => bridge?.surface(a, b) ?? surfaceHeight(a, b)
   const u = Math.sin(heading) * half,
     v = Math.cos(heading) * half
   return {
@@ -99,7 +157,8 @@ export function grade(x: number, z: number, heading: number, half = 1.39, bridge
 // Tile the base on grid lines for frustum culling, with a shared boundary row.
 export const tileWidth = 26 * step
 export function baseMesh(g: Batch, x: number, z: number) {
-  const side = 27
+  const step = intersects(x, z, x + tileWidth, z + tileWidth) ? core.step : data.step
+  const side = tileWidth / step + 1
   for (let j = 0; j < side; j++)
     for (let i = 0; i < side; i++) {
       const n = g.positions.length / 3
@@ -126,7 +185,7 @@ export function drape(g: Batch, start = 0, surface = elevation) {
     for (let i = 0; i < 4; i++) colors.push(colors[4 * a + i])
     return k
   }
-  function split(poly: number[], d: number) {
+  function split(poly: number[], d: number, step: number) {
     for (; d < 3; d++) {
       let lo = Infinity,
         hi = -Infinity
@@ -153,8 +212,8 @@ export function drape(g: Batch, start = 0, surface = elevation) {
         last = i
         prev = q
       }
-      split(lower, d)
-      split(upper, d)
+      split(lower, d, step)
+      split(upper, d, step)
       return
     }
     for (let j = 2; j < poly.length; j++) indices.push(poly[0], poly[j - 1], poly[j])
@@ -164,13 +223,21 @@ export function drape(g: Batch, start = 0, surface = elevation) {
       b = indices[i + 1],
       c = indices[i + 2]
     if (Math.max(p[3 * a + 1], p[3 * b + 1], p[3 * c + 1]) > 0.22) continue
+    const step = intersects(
+      Math.min(p[3 * a], p[3 * b], p[3 * c]),
+      Math.min(p[3 * a + 2], p[3 * b + 2], p[3 * c + 2]),
+      Math.max(p[3 * a], p[3 * b], p[3 * c]),
+      Math.max(p[3 * a + 2], p[3 * b + 2], p[3 * c + 2]),
+    )
+      ? core.step
+      : data.step
     for (let d = 0; d < 3; d++) {
       const x = axis(a, d),
         y = axis(b, d),
         z = axis(c, d)
       if (Math.floor((Math.min(x, y, z) + 0.0001) / step) >= Math.floor((Math.max(x, y, z) - 0.0001) / step))
         continue
-      split([a, b, c], d)
+      split([a, b, c], d, step)
       // Move the last emitted triangle into the original slot.
       indices[i + 2] = indices.pop()!
       indices[i + 1] = indices.pop()!

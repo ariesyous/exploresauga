@@ -203,9 +203,12 @@ export function mallRoof(g: Batch, world: World) {
     const h = roofHeights[id] ?? wing.height
     // The west atrium has a raked curtain wall and an overhanging roof.
     if (id === 1502742683 || id === 1502742685) continue
-    const clear = [
-      1502742674, 1502742678, 1502742679, 1502742664, 1502742684, 1502742670, 1502742669,
-    ].includes(id)
+    // The two curved vestibules and south drum are separate open shells.
+    if (id === 1502742678 || id === 1502742679 || id === 1502742684) {
+      world.obstacle({ ...wing, height: id === 1502742679 ? 20.12 : 4.89 })
+      continue
+    }
+    const clear = [1502742674, 1502742664, 1502742670, 1502742669].includes(id)
     const c = clear
       ? jade
       : id === 1502742680
@@ -215,14 +218,23 @@ export function mallRoof(g: Batch, world: World) {
           : id === 697471293
             ? 0xddd8c9
             : 0xbbb8af
-    g.polygon(wing, h, c, clear ? types.curtain : types.panel, base)
+    // Entrance 7 projects beyond the north concourse. Set its opaque rear wall
+    // behind the lobby and preserve the true exterior line for collisions.
+    const shell =
+      id === 1502742682
+        ? {
+            ...wing,
+            p: [...wing.p.slice(0, 7), [355.6, 526.5], [341.8, 526.5], ...wing.p.slice(10)] as Point[],
+          }
+        : wing
+    g.polygon(shell, h, c, clear ? types.curtain : types.panel, base)
     g.polygon(
-      wing,
+      shell,
       h + 0.025,
       clear ? 0x88a4ab : id === 1502742686 ? 0x9f9b97 : id % 2 ? 0xb8b7b6 : 0xc8c4bb,
       types.roofing,
     )
-    if (h >= 10 && !clear) parapet(g, wing, h + 0.03)
+    if (h >= 10 && !clear) parapet(g, shell, h + 0.03)
     if (!clear && ![697572513, 1502742680, 1502742686, 1502742673, 1502742677].includes(id))
       mechanical(g, wing, h + 0.04, id)
     // The eastern parking court sits one storey below Square One Drive.
@@ -240,7 +252,7 @@ export function mallRoof(g: Batch, world: World) {
     [386, 293, 50, 39],
     [221, 419, 53, 21],
     [235, 465, 60, 38],
-    [244, 543, 48, 29],
+    [235, 543, 22, 19],
     [492, 376, 55, 39],
     [421, 416, 41, 32],
     [310, 414, 40, 42],
@@ -258,6 +270,10 @@ export function mallRoof(g: Batch, world: World) {
   // Follow the diagonal centre court, the east arcades and the western
   // concourse. The east and south galleries are one storey higher.
   westFan(g, world)
+  // The west concourse bends toward the Food District from the high
+  // north wing. Keep its raised glass above the lower membrane roof.
+  vault(g, world, [245, 550], [287, 508], 9, 6.8, 1.59)
+  vault(g, world, [248, 497], [270, 519], 9, 5.1, 1.31)
   vault(g, world, [280, 409], [279, 441], 9, 10, 2.9)
   vault(g, world, [285, 361], [337, 362], 9, 5.6, 1.48)
   vault(g, world, [345, 361], [427, 277], 9, 7.5, 1.36)

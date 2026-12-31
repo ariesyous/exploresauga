@@ -1,10 +1,25 @@
 import { Batch, cos, sin, types, yrot, offset, type V } from './geometry.ts'
 import { facade, chalk, silver } from './architecture.ts'
-import { inRing, random, type World, type Point, type Building } from './world.ts'
+import { inRing, landmarks, random, type World, type Point, type Building } from './world.ts'
 
 type Section = (x: number, z: number, id: string) => Batch
 const paints = [0xeceae6, 0x8a959d, 0x232831, 0x303e53, 0xbfc0c5, 0x962b2a, 0xe9edf2, 0x414243]
 const concrete = 0xbfb9a9
+
+// Tall parking standards on cast concrete plinths, with back-to-back fittings.
+// Their positions come from the street_lamp nodes inside each parking polygon.
+function lotLight(g: Batch, x: number, z: number, a: number) {
+  const start = g.positions.length
+  const { box } = facade(g, x, z, a)
+  g.cylinder(x, -0.045, z, 0.385, 1.05, concrete, 8, 0.34)
+  g.cylinder(x, 0.94, z, 0.162, 10.74, 0xb9b9b4, 7, 0.083)
+  box(0, 11.4, 0, 2.08, 0.12, 0.12, 0x7d8586)
+  for (const side of [-1, 1]) {
+    box(side * 1.02, 11.41, 0, 0.81, 0.182, 0.56, 0x535a5e)
+    box(side * 1.02, 11.304, 0, 0.73, 0.04, 0.47, 0xe6e7df, types.glow)
+  }
+  g.foundation(start, x, z)
+}
 
 // Low-detail parked vehicles share a neighbourhood draw call. The player car uses its own model.
 export function parked(g: Batch, x: number, z: number, h: number, a: number, rng: () => number) {
@@ -117,6 +132,37 @@ export function parking(world: World, section: Section) {
       g.kind === 'parking' &&
       g.p.some(([x, z]) => westLots(x, z) || (x > 80 && x < 1048 && z > -10 && z < 725)),
   )
+  const marked = lots.map((l) => {
+    const xs = l.p.map((p) => p[0]),
+      zs = l.p.map((p) => p[1])
+    return { l, left: Math.min(...xs), right: Math.max(...xs), low: Math.min(...zs), high: Math.max(...zs) }
+  })
+  const inside = (x: number, z: number) =>
+    marked.find(
+      ({ l, left, right, low, high }) =>
+        x >= left &&
+        x <= right &&
+        z >= low &&
+        z <= high &&
+        inRing(x, z, l.p) &&
+        !l.holes?.some((h) => inRing(x, z, h)),
+    )?.l
+  const poles: Point[] = []
+  for (const [x, z] of world.city.lamps) {
+    if (
+      x <= 75 ||
+      x >= 837 ||
+      z <= 60 ||
+      z >= 725 ||
+      !inside(x, z) ||
+      world.onRoad(x, z, 0.33) ||
+      world.blocked(x, z, 0, 0.55)
+    )
+      continue
+    lotLight(section(x, z, 'parking'), x, z, x > 730 ? -Math.PI / 4 : 0)
+    world.block(x, z, 0.65, 0.65, 11.65)
+    poles.push([x, z])
+  }
   for (const b of world.city.buildings)
     if (b.id === 28278757 || b.id === 28292210) {
       const g = section(...b.p[0], 'building')
@@ -147,26 +193,32 @@ export function parking(world: World, section: Section) {
     return false
   }
   function stall(x: number, z: number, yaw: number) {
-    if (
-      (!westLots(x, z) && (x < 90 || x > 1050 || z < 0 || z > 718)) ||
-      world.onRoad(x, z, 2.32) ||
-      world.blocked(x, z, 0, 1.18)
-    )
-      return
+    if ((!westLots(x, z) && (x < 90 || x > 1050 || z < 0 || z > 718)) || world.onRoad(x, z, 2.32)) return
+    // The outer edge of the 55 City Centre access aisle is a planted bank.
+    if (z > 0 && z < 170 && x > 839.3 + z * 0.112 && x < 883) return
     const sx = sin(yaw),
       sz = cos(yaw)
+    const l = inside(x, z)
+    if (!l || !inRing(x + sx * 1.94, z + sz * 1.94, l.p) || world.blocked(x, z, 0, 1.18)) return
     if (
-      !lots.some(
-        (l) =>
-          inRing(x, z, l.p) &&
-          inRing(x + sx * 1.94, z + sz * 1.94, l.p) &&
-          !l.holes?.some((h) => inRing(x, z, h)),
+      poles.some(
+        ([u, v]) =>
+          Math.abs((x - u) * sz - (z - v) * sx) < 1.49 && Math.abs((x - u) * sx + (z - v) * sz) < 2.74,
       )
     )
       return
+    // Leave the arrival and landing bays empty, independent of parking density.
+    if (landmarks.some(({ view }) => (x - view.x) ** 2 + (z - view.z) ** 2 < 25)) return
     if (nearby(x, z, sx, sz)) return
     const g = section(x, z, 'parking')
-    g.ground(x - 1.38 * sz, z + 1.38 * sx, 0.11, 5.05, 0.006, 0xd9d6c6, 0, yaw)
+    const paint = x > 85 && x < 708 && z > 105 && z < 730 ? 0xe3bc60 : 0xd9d6c6
+    g.ground(x - 1.38 * sz, z + 1.38 * sx, 0.11, 5.05, 0.006, paint, 0, yaw)
+    // Short returns and wheel stops along the main pedestrian routes.
+    if ((x > 200 && x < 380 && z > 110 && z < 194) || (x > 100 && x < 472 && z > 599 && z < 632)) {
+      g.ground(x + sx * 2.45, z + sz * 2.45, 2.76, 0.12, 0.007, paint, 0, yaw)
+      if (!world.onRoad(x + sx * 2.36, z + sz * 2.36, 0.15))
+        g.box(x + sx * 2.36, 0.046, z + sz * 2.36, 1.7, 0.144, 0.19, 0xbdb8ac, yaw)
+    }
     if (rng() > 0.47) return
     parked(g, x, z, 0.014, yaw + (rng() > 0.76 ? Math.PI : 0) + (rng() - 0.5) * 0.058, rng)
     world.obstacle({

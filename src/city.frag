@@ -5,7 +5,7 @@ varying vec3 pos,light,smoothN;
 varying vec2 tex;
 uniform vec3 eye, vehicle, shadowRect;
 uniform float time,shadowPixel,braking,eyeHeight;
-uniform sampler2D shadowMap, atmosphere, reflections, asphalt, grass, foliage, signs, groundShadow;
+uniform sampler2D shadowMap, atmosphere, reflections, asphalt, grass, foliage, signs, groundShadow, localSigns;
 const vec3 sun=vec3(-.495,.785,-.374);
 
 float hash(vec2 p){
@@ -53,6 +53,18 @@ vec3 env(vec3 r) {
 float grain(vec2 p) {
   return texture2D(asphalt,p*.154).r;
 }
+#ifdef GLAZING_PASS
+// The interior and mullions have already filled the depth buffer. At shallow
+// angles the skyline reflection gradually overtakes the view through the pane.
+void main(){
+  vec3 ray=normalize(pos-eye);
+  vec3 n=normalize(cross(dFdy(pos),dFdx(pos)));
+  float edge=pow(1.-abs(dot(n,ray)),3.);
+  vec3 reflection=env(reflect(ray,n));
+  vec3 tint=mix(vCol.rgb*vec3(.52,.76,.6),reflection,.41+.49*edge);
+  gl_FragColor=vec4(tint,.3+.49*edge);
+}
+#else
 void main(){
   float k=floor(vCol.a+.5);
   vec3 c=vCol.rgb;
@@ -171,9 +183,11 @@ void main(){
     float u=badge?.5+(tex.x-.5)*.154:tex.x;
     vec2 st=vec2(.5*(floor(row/32.)+clamp(u,.001,.999)),1.-(mod(row,32.)+1.-tex.y)/32.);
     if(row>=64.)st=vec2((1.+clamp(tex.x,0.,1.)*402.)/2048.,1.-(row-64.+26.-tex.y)/32.);
-    vec3 label=texture2D(signs,st).rgb;
-    if(row==14.&&label.r<.37)discard;
-    lit=row==14.?vec3(.97):label*(.51+.56*lighting);
+    vec3 label=row>=71. ? texture2D(localSigns,vec2(tex.x,1.-(row-71.+1.-tex.y)/16.)).rgb
+                       : texture2D(signs,st).rgb;
+    bool letters=row==14.||row==17.||row==18.||row==19.;
+    if(letters&&label.r<.37)discard;
+    lit=letters?vec3(.97):label*(.51+.56*lighting);
   }else if(k==18.)lit=c+braking*vec3(.39,.29,.17);
   else if(k==22.)lit*=.76+.45*grain(tex);
   else if(k==23.){
@@ -262,3 +276,5 @@ void main(){
 
   gl_FragColor=vec4(mix(lit,mix(vec3(.76,.832,.915),vec3(.893,.917,.949),smoothstep(800.,1310.,d)),fog),1.);
 }
+
+#endif

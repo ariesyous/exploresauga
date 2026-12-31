@@ -1,3 +1,6 @@
+import { office55 } from './office55.ts'
+import { embankment } from './embankment.ts'
+import { precinct } from './precinct.ts'
 import { campus, campusBuildings } from './campus.ts'
 import { bridges, deckAt, structure, type Bridge } from './bridges.ts'
 import { elevation, grade, baseMesh, tileWidth, drape } from './terrain.ts'
@@ -30,8 +33,8 @@ function building(g: Batch, b: Building) {
   if (campusBuildings.has(b.id) || terminalBuildings.has(b.id) || bespoke(g, b)) return
   if (
     [
-      57827130, 76584392, 76584398, 46973969, 45787364, 46973971, 28278757, 28292210, 373162246, 20666451,
-      76584389, 76584402, 92045505, 288862659, 288862660, 55970881, 55970894,
+      95385492, 142306317, 57827130, 76584392, 76584398, 46973969, 45787364, 46973971, 28278757, 28292210,
+      373162246, 20666451, 76584389, 76584402, 92045505, 288862659, 288862660, 55970881, 55970894,
     ].includes(b.id)
   )
     return
@@ -104,6 +107,20 @@ export class CityScene {
       if (!groups.has(key)) groups.set(key, new Batch())
       return groups.get(key)!
     }
+    // Robert Speck Parkway spans the gap in the two mapped creek banks.
+    group(1070, 350, 'surface').polygon(
+      {
+        p: [
+          [1069.5, 335.8],
+          [1074.7, 336],
+          [1074.5, 365.4],
+          [1066.7, 365.5],
+        ],
+      },
+      0.012,
+      0x58c8d5,
+      types.water,
+    )
     for (const s of city.surfaces) {
       const ground = group(...s.p[0], 'surface')
       if (s.kind === 'water') ground.polygon(s, 0.012, 0x58c8d5, types.water)
@@ -169,7 +186,12 @@ export class CityScene {
     terminal(group(295, 670, 'building'), world)
     campus(group(10, 655, 'building'), world)
     parking(world, group)
-    absolute(group(948, 65, 'building'), world)
+    precinct(world, group)
+    office55(group(730, 150, 'building'), world)
+    embankment(group(857, 72, 'building'), world)
+    const shops = new Batch()
+    absolute(group(948, 65, 'building'), world, shops)
+    this.chunk(drape(shops).mesh('Absolute shops glass', view.scene, view.glazing), false)
     rail(group(897, 100, 'building'), world)
     workZone(group(897, 100, 'building'), world)
     const junctions = new Batch()
@@ -184,6 +206,8 @@ export class CityScene {
     }
     function plant(x: number, z: number) {
       if (deckAt(x, z)) return
+      if (x > 275 && x < 335 && z > 210 && z < 220) return
+      if (x > 830 && x < 922 && z > -4 && z < (x < 870 ? 148 : 112)) return
       if ((x > 270 && x < 325 && z > 592 && z < 946) || (x >= 320 && x < 382 && z > 709 && z < 735)) return
       if (x > 328 && x < 360 && z > 536 && z < 584) return
       if (onSquare(x, z) || world.blocked(x, z) || world.onRoad(x, z, 1.45)) return
@@ -245,8 +269,6 @@ export class CityScene {
     }
     for (const x of [751, 768, 788, 801, 817, 836, 849]) plant(x, -64)
     for (let i = 0; i < 10; i++) {
-      plant(911.3 + i * 0.85, 7 + i * 11)
-      plant(863 + i * 1.05, 5 + i * 12)
       plant(927 + i * 12, 140 - i * 0.24)
       plant(934 + i * 10, 123 - i * 0.31)
     }
@@ -275,7 +297,11 @@ export class CityScene {
     ])
       plant(x, z)
     for (const [x, z] of city.trees) plant(x, z)
-    for (const [x, z] of city.lamps) if (!onSquare(x, z) && !world.onRoad(x, z)) prop('lamp', x, z)
+    const parkingLots = city.surfaces.filter((s) => s.kind === 'parking')
+    for (const [x, z] of city.lamps) {
+      if (x > 75 && x < 840 && z > 60 && z < 725 && parkingLots.some((s) => inRing(x, z, s.p))) continue
+      if (!onSquare(x, z) && !world.onRoad(x, z)) prop('lamp', x, z)
+    }
     for (const [x, z] of city.benches)
       if (!onSquare(x, z) && !(x > 280 && x < 310 && z > 600 && z < 721)) prop('bench', x, z)
     for (const [key, groupBatch] of groups)
@@ -320,7 +346,10 @@ export class CityScene {
       [kariya, 'Kariya Park'],
     ] as const) {
       const g = new Batch()
-      fn(g, world)
+      const glazing = new Batch()
+      fn(g, world, glazing)
+      if (glazing.indices.length)
+        this.chunk(drape(glazing).mesh(label + ' glass', view.scene, view.glazing), false)
       this.chunk(view.mesh(drape(g), label), false)
     }
     const twin = new Batch()
@@ -405,8 +434,8 @@ export class CityScene {
         [916.2, 101],
       ],
       [
-        [857, 62],
-        [863, 118],
+        [866.7, 62],
+        [869, 109],
       ],
       [
         [751, -54.9],

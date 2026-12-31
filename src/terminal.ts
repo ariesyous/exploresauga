@@ -343,6 +343,7 @@ function platformPole(g: Batch, x: number, z: number, letter: string, a = 0) {
 }
 
 function shelter(g: Batch, world: World, x: number, z: number, yaw: number, go = false) {
+  const first = g.positions.length
   const { p, box, sign } = facade(g, x, z, yaw)
   box(0, 1.178, 0.82, 4.48, 2.163, 0.045, 0x83a8ba, types.mirror)
   for (const s of [-1, 1]) {
@@ -359,11 +360,13 @@ function shelter(g: Batch, world: World, x: number, z: number, yaw: number, go =
   const wall = collider(world, p)
   wall(0, 0.494, 4.4, 0.82, 2.42)
   for (const side of [-1, 1]) wall(2.21 * side, 0.1, 0.051, 1.41, 2.3)
+  g.foundation(first, x, z)
 }
 
 // The former flat extrusion described the eaves, not the enclosed waiting
 // room. The 5.1 m eaves and 10.3 m barrel apex follow the NRCan surface model.
 function concourse(g: Batch, world: World) {
+  const first = g.positions.length
   const yaw = -0.0185
   const { p, box, sign } = facade(g, 295.08, 627.82, yaw)
   const wall = collider(world, p)
@@ -561,6 +564,7 @@ function concourse(g: Batch, world: World) {
   wall(-4.386, -8.7, 0.664, 0.661, 1.18)
   const [sx, , sz] = p(-4.386, 0, -8.607)
   facade(g, sx, sz, yaw + Math.PI).sign(33, 0, 1.037, 0, 0.527, 0.14)
+  g.foundation(first, 295.08, 627.82)
 }
 
 // Long open steel walkway, the hip-roofed boarding pavilion and the distinctive
@@ -570,7 +574,10 @@ function promenade(g: Batch, world: World) {
   const canopy = collider(world, p)
   canopy(0, 0, 13.58, 13.58, 5.06, 4.6)
   canopy(0, 0, 9.66, 9.66, 8.11, 5)
+  // The boarding island falls about 40 cm from the vault to the north end.
+  // Keep each truss assembly level while its columns extend to the paving.
   for (const s of [-1, 1]) {
+    const first = g.positions.length
     const v = s < 0 ? -18.2 : 18.66
     canopy(0, v, 4.86, 24.82, 4.22, 3.48)
     const raised = (u: number, y: number, t: number) => p(u, y, v + t)
@@ -601,7 +608,10 @@ function promenade(g: Batch, world: World) {
         g.rod(p(u, 3.43, b), p(0, 4.186, b), 0.058, steel, 5)
       }
     }
+    const [x, , z] = p(0, 0, v)
+    g.foundation(first, x, z)
   }
+  const pavilion = g.positions.length
   box(0, 4.842, 0, 13.6, 0.349, 13.58, silver)
   box(0, 5.237, 0, 9.17, 0.49, 9.17, glazing, types.smoked)
   for (let i = 0; i < 4; i++) {
@@ -616,8 +626,15 @@ function promenade(g: Batch, world: World) {
     for (const s of [-1, 1]) {
       g.rod(f.p(-4.326 * s, 3.377, -4.328), f.p(-1.964 * s, 4.411, -4.328), 0.072, silver, 5)
     }
-    f.sign(i % 2 ? 33 : i === 0 ? 38 : 40, 0, 4.011, -4.46, i % 2 ? 1.492 : 3.21, 0.483)
+    if (i % 2) f.sign(33, 0, 4.011, -4.46, 1.492, 0.483)
+    else {
+      // Suspend directions below the canopy beams so riders can read them
+      // on both approaches along the covered walkway.
+      f.sign(i === 0 ? 38 : 40, 0, 3.09, -5.45, 3.21, 0.483)
+      for (const s of [-1, 1]) f.box(1.38 * s, 4.02, -5.36, 0.045, 1.38, 0.045, steel)
+    }
   }
+  g.foundation(pavilion, 294.65, 679.7)
   for (const [x, z] of [
     [306.2, 610.8],
     [306.3, 615.1],
@@ -637,6 +654,7 @@ function promenade(g: Batch, world: World) {
 
   const cx = 294.18,
     cz = 714.2
+  const beacon = g.positions.length
   world.block(cx, cz, 4.829, 4.98, 12.47)
   g.box(cx, 2.5, cz, 4.83, 5, 4.978, brick, -0.013, types.brick)
   g.box(cx, 5.05, cz, 5.03, 0.221, 5.04, silver)
@@ -659,6 +677,7 @@ function promenade(g: Batch, world: World) {
   }
   g.cylinder(cx, 5.071, cz, 1.14, 4.83, glazing, 10, 1.142, types.mirror)
   for (const y of [5.39, 5.7, 9.48]) g.cylinder(cx, y, cz, 1.291, 0.169, steel, 12)
+  g.foundation(beacon, cx, cz)
 }
 
 // GO Transit uses a different station, across Rathburn. Its boarding bays
@@ -766,6 +785,7 @@ function goTerminal(g: Batch, world: World) {
   bus(g, world, 291.62, 815.87, -0.021, 37)
   const station = world.city.buildings.find((b) => b.id === 373345463)
   if (station) {
+    const first = g.positions.length
     world.obstacle({ ...station, height: 5.1 })
     g.polygon(station, 4.5, 0x6b7880, types.mirror, 0)
     g.polygon(station, 5.16, aluminium, types.panel, 4.46, 0xbdbdb7)
@@ -775,6 +795,7 @@ function goTerminal(g: Batch, world: World) {
     f.sign(38, 0, 3.833, -0.349, 4.61, 0.986)
     f.box(0, 1.506, -0.143, 3.195, 3.012, 0.316, glazing, types.smoked)
     f.box(0, 3.106, -0.789, 4.65, 0.114, 1.756, aluminium)
+    g.foundation(first, 319.8, 927.61)
   }
 }
 

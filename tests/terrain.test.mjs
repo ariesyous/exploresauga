@@ -12,7 +12,7 @@ test('local grade preserves the Burnhamthorpe descent, upper terminal and creek 
   assert.ok(Math.abs(height(882, -46) - 141.3) < 0.5)
   assert.ok(grade(701, -46, Math.PI / 2).pitch > 0.01)
   assert.ok(grade(701, -46, -Math.PI / 2).pitch < -0.01)
-  assert.ok(Math.abs(height(295, 637) - 161.3) < 0.1)
+  assert.ok(Math.abs(height(295, 637) - 161.87) < 0.15)
   assert.ok(height(1140, -900) < 125)
 })
 

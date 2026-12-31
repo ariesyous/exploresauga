@@ -3,45 +3,22 @@ import { planter, tree } from './props.ts'
 import { facade, silver, jade, chalk, charcoal } from './architecture.ts'
 import type { World, Point } from './world.ts'
 import { mallRoof } from './mall-roof.ts'
-import { cityside, north, foodDistrict, doors, doorway, wordmark } from './mall-plazas.ts'
+import { entranceThree } from './mall-atrium.ts'
+import { display, pane, warm, lettering, wordmark } from './mall-glass.ts'
+import { cityside, north, foodDistrict, doors, doorway } from './mall-plazas.ts'
 
 const stone = 0xbbb4a8
 const glass = types.curtain
 
-function south(g: Batch, world: World, door: Point) {
+function south(g: Batch, world: World, door: Point, glazing: Batch | undefined) {
   // The glass drum above Entrance 3 and its projecting vestibule sit on separate OSM rings.
   g.ground(302, 218, 47, 15, 0.025, 0xc7bdb1, types.paving)
-  const x = 301.7,
-    z = 241.8
-  g.cylinder(x, 0, z, 15.1, 19.1, 0xa1ccc0, 56, 15.1, glass)
-  for (const y of [5.22, 10.38, 15.55, 18.93]) g.cylinder(x, y, z, 15.17, 0.115, silver, 56)
-  world.obstacle({
-    p: Array.from({ length: 32 }, (_, i) => [x + 15.1 * sin((i * tau) / 32), z + 15.1 * cos((i * tau) / 32)]),
-    height: 20,
-  })
-  g.cylinder(x, 19.1, z, 15.21, 0.31, silver, 56)
-  for (let i = 0; i < 56; i++) {
-    const a = (i * tau) / 56
-    g.cylinder(x + 15.12 * sin(a), 0, z + 15.12 * cos(a), 0.07, 19.36, silver, 5)
+  entranceThree(g, world, glazing, door)
+  for (const x of [292.73, 311.89]) {
+    g.box(x, 0.27, 220.53, 2.58, 0.14, 0.64, 0x8e785c)
+    for (const a of [-1.07, 1.07]) g.box(x + a, 0.15, 220.53, 0.16, 0.29, 0.54, 0x46423c)
+    world.block(x, 220.53, 2.57, 0.65, 0.39)
   }
-  g.box(302.8, 2.48, 226.5, 14.37, 4.96, 6.92, 0x84afa7, 0, glass)
-  for (const y of [4.78, 10.12, 15.47]) {
-    for (let j = -6; j <= 6; j++) {
-      const a = Math.PI + (j * tau) / 56
-      const u = x + 15.21 * sin(a),
-        v = z + 15.21 * cos(a)
-      g.box(u, y, v, 1.64, 0.13, 0.06, 0x93b8b1, a)
-    }
-  }
-  doorway(g, [door[0], door[1] - 0.68], 0, 3)
-  const holt = facade(g, 267.9, 225.05, -0.803)
-  holt.box(0, 7.35, 0, 32.8, 14.7, 1.32, 0x484345, types.panel)
-  holt.sign(17, 6.7, 10.28, -0.89, 14.6, 1.44)
-  const harry = facade(g, 330.5, 218.4, -0.015)
-  harry.box(0, 5.23, 0.1, 32.5, 10.46, 1, jade, glass)
-  harry.box(0, 5.4, -0.47, 16.6, 10.8, 0.59, 0x211f20, types.panel)
-  harry.sign(18, 0, 8.24, -0.83, 11.1, 1.06)
-  for (const u of [-4, 4, 12]) harry.box(u, 2, -0.86, 7.7, 3.98, 0.4, 0x59717b, glass)
   for (const u of [294.8, 308.2]) {
     planter(g, u, 218.45, 1.43, 1.35, u * 10)
     world.block(u, 218.45, 1.43, 1.35, 0.85)
@@ -72,17 +49,14 @@ function south(g: Batch, world: World, door: Point) {
     g.cylinder(x, 5.45, 216.4, 0.105, 0.63, 0xfff8d8, 10, 0.105, types.glow)
   }
   for (let i = -1; i <= 1; i += 2) g.ground(303 + i * 3.1, 204, 0.16, 13, 0.056, chalk, types.lines)
-  // Shop windows with deep reveals flank the two-storey glass rotunda.
-  for (let i = -3; i <= 3; i++) {
-    const u = i * 4.04
-    holt.box(u, 3.23, -0.79, 2.14, 5.66, 0.34, 0x444845, glass)
-    holt.box(u, 6.25, -0.82, 2.38, 0.19, 0.52, 0x262629)
-    holt.box(u, 0.37, -0.82, 2.35, 0.29, 0.51, 0x706e6b)
-  }
   const front = facade(g, 231.2, 213.6, -0.014)
   front.box(0, 7.31, 0.18, 50.9, 14.62, 1.04, 0x464344, types.panel)
-  front.sign(17, -1, 10.28, -0.47, 17.7, 1.84)
-  for (let i = -5; i <= 5; i++) front.box(i * 4.4, 3.41, -0.42, 2.57, 5.67, 0.23, 0x4f5b58, glass)
+  lettering(g, front, 17, -1, 10.28, -0.47, 17.7, 1.84)
+  for (let i = -5; i <= 5; i++) {
+    if (i === 3) continue
+    display(g, glazing, front, i * 4.4, 0.53, -1.19, 2.57, 5.67, false)
+    front.box(i * 4.4, 6.24, -0.88, 2.81, 0.26, 0.89, 0x232326)
+  }
   front.box(12.1, 4.21, -2.1, 9, 0.54, 4.63, 0x2a2a29)
   doors(front, 12.1, -0.78, 4)
   const p4 = facade(g, 204.7, 281.2, Math.PI / 2 - 0.015)
@@ -104,13 +78,8 @@ function south(g: Batch, world: World, door: Point) {
       g.ball(308.23, 0.63, z + i * 0.94, 0.62, 0.43, 0.64, i % 2 ? 0x668138 : 0x6a8931, 6, 4)
     world.block(308.23, z, 1.1, 6.64, 0.78)
   }
-  for (const [x, z] of [
-    [305.38, 157],
-    [315.3, 194.8],
-  ]) {
-    tree(g, x, z, 5.3, z, false, false)
-    world.block(x, z, 0.38, 0.38, 4.1)
-  }
+  tree(g, 305.38, 157, 5.3, 157, false, false)
+  world.block(305.38, 157, 0.38, 0.38, 4.1)
 }
 
 // Former department-store anchor opposite the P2 deck. A raised centre
@@ -143,7 +112,8 @@ function southAnchor(g: Batch) {
 
 // Kariya Gate passes under the glazed link from Entrance 1 to P1. The shop
 // windows and stepped fascia follow the return wall around the corner.
-function link(g: Batch, world: World, door: Point) {
+function link(g: Batch, world: World, door: Point, glazing?: Batch) {
+  const gf = glazing?.positions.length ?? 0
   const first = g.positions.length
   const f = facade(g, door[0], door[1], -Math.PI / 4)
   const { box, p } = f
@@ -163,7 +133,15 @@ function link(g: Batch, world: World, door: Point) {
   wordmark(g, facade(g, 532.5, 286.7), 0, 19.91, -9.12, 8.55)
   doorway(g, [door[0] + 0.37, door[1] - 0.37], -Math.PI / 4, 1)
   box(0, 6.37, -17, 5.34, 1.09, 34, stone, types.panel)
-  box(0, 8.06, -17, 4.68, 2.61, 34, 0x729e9b, glass)
+  // The bridge has clear side panels, a continuous interior rail and frosted canopy.
+  for (const s of [-1, 1]) {
+    const u = s * 2.39
+    pane(glazing, [p(u, 6.91, 0), p(u, 6.91, -34), p(u, 9.36, -34), p(u, 9.36, 0)], 0x8ab8ba)
+    box(s * 2.11, 7.95, -17, 0.081, 0.079, 34, chalk)
+    for (let j = 0; j < 11; j++) box(s * 2.11, 7.42, -1.6 - 3 * j, 0.057, 1.06, 0.061, silver)
+    box(s * 1.38, 9.79, -17, 0.1, 0.08, 34, warm, types.glow)
+  }
+  glazing?.foundation(gf, 537.8, 280.4)
   for (let j = 0; j < 8; j++) {
     const v = (i: number, u: number): V =>
       p(2.36 * cos((i * Math.PI) / 8), 9.33 + 1.1 * sin((i * Math.PI) / 8), u)
@@ -272,15 +250,15 @@ function simons(g: Batch, world: World) {
   }
 }
 
-export function mall(g: Batch, world: World) {
+export function mall(g: Batch, world: World, glazing?: Batch) {
   const door = (n: number) => world.city.entrances.find((e) => e.number === n)!.p
   mallRoof(g, world)
-  south(g, world, door(3))
+  south(g, world, door(3), glazing)
   southAnchor(g)
-  cityside(g, world)
-  foodDistrict(g, world)
-  north(g, world, door(7))
-  link(g, world, door(1))
+  cityside(g, world, glazing)
+  foodDistrict(g, world, glazing)
+  north(g, world, door(7), glazing)
+  link(g, world, door(1), glazing)
   walmart(g, world)
   simons(g, world)
   const eight = door(8),

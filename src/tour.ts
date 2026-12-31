@@ -107,7 +107,9 @@ export class Tour {
           ? 'publicdomain/zero/1.0/'
           : shot.licence === 'CC BY 4.0'
             ? 'licenses/by/4.0/'
-            : 'licenses/by-sa/4.0/')
+            : shot.licence === 'CC BY-SA 3.0'
+              ? 'licenses/by-sa/3.0/'
+              : 'licenses/by-sa/4.0/')
     licence.textContent = shot.licence
     const img = el<HTMLImageElement>('streetImage')
     img.alt = shot.title + ' in ' + shot.year

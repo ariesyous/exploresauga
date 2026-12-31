@@ -1,3 +1,4 @@
+import { absoluteShops } from './absolute-shops.ts'
 import { Batch, types, cos, sin } from './geometry.ts'
 import { facade, jade, silver, chalk as trim, charcoal } from './architecture.ts'
 import { planter } from './props.ts'
@@ -135,29 +136,8 @@ function busStop(g: Batch, world: World, x: number, z: number, a: number) {
   world.block(u, v, Math.abs(cos(a)) > 0.5 ? 4.1 : 1.44, Math.abs(cos(a)) > 0.5 ? 1.44 : 4.1, 2.82)
 }
 
-function podium(g: Batch, world: World) {
-  const body = world.city.buildings.find((b) => b.id === 57827130)!
-  g.polygon(body, 10.52, 0x67929a, types.curtain, 0, 0x819083)
-  // A row of white townhouse frames follows the retail frontage along Hurontario.
-  const a = pi / 2 + 0.077
-  const { box, sign } = facade(g, 919.35, 63.8, a)
-  box(0, 0.055, -1.78, 84, 0.1, 4.32, 0xbbbab4, types.paving)
-  for (let i = 0; i < 14; i++) {
-    const t = (i - 6.5) * 5.82
-    for (const h of [3.59, 7.09, 10.51]) box(t, h, -0.32, 5.93, 0.25, 1.14, trim)
-    box(t, 5.24, -0.16, 5.89, 10.51, 0.54, 0x648f98, types.curtain)
-    box(t + 2.84, 5.26, -0.52, 0.34, 10.52, 0.87, trim)
-    box(t - 2.05, 1.46, -0.57, 1.06, 2.83, 0.31, 0x354653, types.window)
-    box(t + 0.15, 4.21, -0.86, 4.98, 0.99, 0.074, 0x8ca7b1, types.curtain)
-    box(t + 0.15, 4.72, -0.85, 5.1, 0.063, 0.094, silver)
-    if (i % 2) box(t, 8.87, -0.74, 0.21, 3.31, 0.43, trim)
-    box(t + 0.64, 0.42, -1.31, 3.01, 0.73, 1.14, 0x425c2f, types.plaster)
-  }
-  box(0, 10.85, 3.8, 81.8, 0.56, 8.44, trim)
-  for (const u of [-33, 33]) {
-    box(u, 1.17, -2.3, 5.82, 2.19, 0.66, 0x3d4548, types.panel)
-    sign(24, u, 1.37, -2.66, 5.23, 0.68)
-  }
+function podium(g: Batch, world: World, glazing?: Batch) {
+  absoluteShops(g, world, glazing)
   // Recessed shopfronts, a landscaped corner and low walls around the tower entries.
   for (const [x, z] of [
     [919.52, 14.6],
@@ -173,12 +153,6 @@ function podium(g: Batch, world: World) {
   corner.box(0, 2.58, 0, 7.13, 0.21, 1.07, silver)
   corner.sign(24, 0, 1.47, -0.48, 5.81, 0.84)
   world.block(928.8, 118.8, 6.7, 2.7, 2.7)
-  for (const side of [-1, 1]) {
-    const [x, z] = side === 1 ? [926.8, 104.47] : [920.3, 22.27]
-    const end = facade(g, x, z, side === 1 ? Math.PI + 0.08 : 0.08)
-    for (const h of [3.59, 7.09, 10.51]) end.box(0, h, 0, 8.82, 0.28, 0.83, trim)
-    for (const t of [-4, 0, 4]) end.box(t, 5.28, 0, 0.38, 10.56, 0.85, trim)
-  }
   // Paved arrival court and landscaped island inside the circular driveway.
   g.ground(960, 62, 65, 39, -0.025, 0xaaa599, types.paving)
   g.ground(951, 96, 55, 59, -0.024, 0xada9a2, types.paving)
@@ -236,8 +210,8 @@ function residence(g: Batch, b: Building) {
   g.polygon(ring(0.66), h + 5.32, trim, 0, h + 4.9)
 }
 
-export function absolute(g: Batch, world: World) {
-  podium(g, world)
+export function absolute(g: Batch, world: World, glazing?: Batch) {
+  podium(g, world, glazing)
   for (const b of world.city.buildings) {
     if ([76584392, 76584398, 46973969].includes(b.id)) {
       residence(g, b)

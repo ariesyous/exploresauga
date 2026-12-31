@@ -23,6 +23,7 @@ function edge(g: Batch, [x, z]: Point, [a, b]: Point) {
 }
 
 function doors(g: Batch, x: number, z: number, yaw: number, n: number) {
+  const first = g.positions.length
   const f = facade(g, x, z, yaw)
   for (let i = 0; i < n; i++) {
     const u = (i - (n - 1) * 0.5) * 1.09
@@ -31,6 +32,7 @@ function doors(g: Batch, x: number, z: number, yaw: number, n: number) {
     for (const h of [0.14, 1.09, 2.77]) f.box(u, h, -0.187, 1.08, h === 0.14 ? 0.18 : 0.07, 0.08, dark)
     f.box(u + (i % 2 ? -0.37 : 0.37), 1.11, -0.256, 0.036, 0.66, 0.07, silver)
   }
+  g.foundation(first, x, z)
 }
 
 // Split, reflective black glass screens with irregular silvery vertical slots.
@@ -135,7 +137,6 @@ function buildingA(g: Batch, world: World, b: Building) {
   const atrium = edge(g, [37.5, 455.2], [57.3, 451.1])
   for (let i = -5; i <= 5; i++) atrium.box(i * 1.91, 5.26, -0.04, 0.076, 10.55, 0.14, dark)
   atrium.box(0, 5.16, -0.08, 20.26, 0.14, 0.19, dark)
-  doors(g, 44.3, 453.75, 0.204, 4)
   for (const [a, b] of [
     [
       [61.7, 447.1],
@@ -158,13 +159,6 @@ function buildingA(g: Batch, world: World, b: Building) {
   screen(g, p[5], p[6], 4)
   screen(g, p[8], p[9], 13)
   for (const i of [1, 5, 9]) g.cylinder(p[i][0], 0, p[i][1], 0.44, 21.33, framing, 7)
-  const portico = facade(g, 43.82, 550.94, -2.306)
-  portico.box(0, 4.08, -1.43, 11.75, 0.48, 3.79, dark)
-  portico.box(0, 3.79, -1.49, 11.34, 0.16, 3.5, 0xba8f52)
-  portico.sign(53, 0, 4.95, -3.42, 7.12, 1.23)
-  portico.sign(54, 0, 4.07, -3.57, 11.2, 0.47)
-  doors(g, 43.92, 551.26, -2.306, 6)
-  doors(g, 16.6, 563.26, Math.PI - 0.016, 4)
   // Punched stone elevations and glazed stair towers facing Scholars' Green.
   const garden = edge(g, p[p.length - 2], p[p.length - 1])
   garden.box(0, 11.49, -0.15, garden.width, 13.6, 0.42, stone, types.panel)
@@ -187,7 +181,6 @@ function buildingA(g: Batch, world: World, b: Building) {
     }
   stairs(g, 30.74, 499, half - 0.041, 8.27, 24.46)
   stairs(g, 32.1, 461, half - 0.041, 5.19, 22.59)
-  doors(g, 30.75, 491.6, half - 0.041, 4)
   // The silver penthouse with the name facing Duke of York and the roundabout.
   const roof = facade(g, 45.6, 511.4, -0.035)
   roof.box(0, 24.67, 0, 23.43, 6.3, 44.28, 0xb9c3cc, types.mirror)
@@ -248,12 +241,9 @@ function buildingB(g: Batch, world: World, b: Building) {
     g.cylinder(x, 0, 611.83, 0.21, 6.1, silver, 8)
     world.block(x, 611.83, 0.43, 0.43, 6.1)
   }
-  doors(g, 38.91, 614.29, -0.006, 5)
-  doors(g, 45.73, 618.98, 0, 4)
   const lobby = facade(g, 50.21, 702.9, Math.PI - 0.018)
   lobby.box(0, 13.79, -0.27, 5.91, 19.11, 0.71, 0x869aa9, types.curtain)
   lobby.box(0, 5, -0.84, 6.19, 0.32, 2.12, pale)
-  doors(g, 50.21, 703, Math.PI - 0.018, 4)
   stairs(g, 53.71, 652, -half - 0.019, 6.21, 25.66)
   const roof = facade(g, 24.22, 655.71, -0.017)
   roof.box(-4, 25.38, 0, 14.3, 2.73, 71.73, framing, types.panel)
@@ -289,8 +279,6 @@ function studentCentre(g: Batch, b: Building) {
   const rathburn = facade(g, -19.77, 688.7, Math.PI + 0.017)
   rathburn.box(8, 2.43, -13.89, 12, 4.77, 0.65, charcoal, types.brick)
   rathburn.sign(63, 8, 2.35, -14.4, 8.82, 2.24)
-  doors(g, -37.2, 702.48, Math.PI + 0.017, 4)
-  doors(g, -40.49, 688.9, half + 0.017, 6)
 }
 
 function bridge(g: Batch, world: World) {
@@ -559,8 +547,19 @@ function grounds(g: Batch, world: World) {
   roundabout(g, world)
 }
 
-// Keep the three different roof heights and the elevated crossing independent
-// of one another. Roads, paths and planting follow the underlying terrain.
+// The grade rises over a metre between Building A's south and north doors.
+// Keep each threshold and its hardware at the entrance plaza's local height,
+// independently of the level roof above.
+function northPortico(g: Batch) {
+  const first = g.positions.length
+  const portico = facade(g, 43.82, 550.94, -2.306)
+  portico.box(0, 4.08, -1.43, 11.75, 0.48, 3.79, dark)
+  portico.box(0, 3.79, -1.49, 11.34, 0.16, 3.5, 0xba8f52)
+  portico.sign(53, 0, 4.95, -3.42, 7.12, 1.23)
+  portico.sign(54, 0, 4.07, -3.57, 11.2, 0.47)
+  g.foundation(first, 43.92, 551.26)
+}
+
 export function campus(g: Batch, world: World) {
   for (const b of world.city.buildings) {
     if (!campusBuildings.has(b.id)) continue
@@ -568,13 +567,23 @@ export function campus(g: Batch, world: World) {
     if (b.id === south) {
       buildingA(g, world, b)
       g.foundation(start, 45, 501)
+      northPortico(g)
+      doors(g, 44.3, 453.75, 0.204, 4)
+      doors(g, 43.92, 551.26, -2.306, 6)
+      doors(g, 16.6, 563.26, Math.PI - 0.016, 4)
+      doors(g, 30.75, 491.6, half - 0.041, 4)
     } else if (b.id === north) {
       buildingB(g, world, b)
       world.block(20, 655, 14.34, 71.96, 27.04)
       g.foundation(start, 29, 654)
+      doors(g, 38.91, 614.29, -0.006, 5)
+      doors(g, 45.73, 618.98, 0, 4)
+      doors(g, 50.21, 703, Math.PI - 0.018, 4)
     } else if (b.id === centre) {
       studentCentre(g, b)
       g.foundation(start, -20, 688)
+      doors(g, -37.2, 702.48, Math.PI + 0.017, 4)
+      doors(g, -40.49, 688.9, half + 0.017, 6)
     } else {
       cinema(g, world, b)
       g.foundation(start, -90, 847)

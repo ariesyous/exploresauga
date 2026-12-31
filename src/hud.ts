@@ -1,7 +1,7 @@
 import { withinCentre } from './district.ts'
 import type { MunicipalMap } from './municipal-map.ts'
 import { Tour } from './tour.ts'
-import { streetView, photos, type Pose } from './photos.ts'
+import { streetView, photos, frontageViews, type Pose } from './photos.ts'
 import { Atlas, overviewOffsets } from './map.ts'
 import { icon, type Icon } from './icons.ts'
 import { Controls } from './input.ts'
@@ -147,7 +147,10 @@ export class HUD {
   }
   visit(id: string) {
     const place = landmarks.find((l) => l.id === id)
-    const pose = place?.arrival ?? photos.find((p) => p.id === id || p.landmark === id)
+    const pose =
+      place?.arrival ??
+      frontageViews.find((v) => v.id === id) ??
+      photos.find((p) => p.id === id || p.landmark === id)
     if (pose) {
       this.lock = false
       this.arrive(pose)
@@ -364,6 +367,13 @@ export class HUD {
         (l
           ? `<div class="destinations"><button class="viewPlace" id="visitPlace"><i>${icon('Walk')}</i>Walk here</button>${hasPhoto ? `<button class="viewPlace" id="viewPlace"><i>${icon('photo')}</i>Street photos</button>` : ''}</div>`
           : '') +
+        (l?.id === 'towers'
+          ? '<div class="destinations">' +
+            frontageViews
+              .map((v) => `<button class="viewPlace" data-frontage="${v.id}">${v.title}</button>`)
+              .join('') +
+            '</div>'
+          : '') +
         (map
           ? `<small><a href="${streetView(this.world.city, this.player)}" target="_blank" rel="noopener noreferrer">Open your current spot in Google Street View ↗</a> · Coverage varies</small>`
           : '') +
@@ -388,6 +398,12 @@ export class HUD {
       .querySelectorAll<HTMLButtonElement>('.place')
       .forEach((el, i) => (el.onclick = () => this.places(map, i)))
     if (l) {
+      this.content.querySelectorAll<HTMLButtonElement>('[data-frontage]').forEach((button) => {
+        button.onclick = () => {
+          this.panel.close()
+          this.visit(button.dataset.frontage!)
+        }
+      })
       $('#visitPlace').onclick = () => {
         this.panel.close()
         this.visit(l.id)

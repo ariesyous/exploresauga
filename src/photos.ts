@@ -8,10 +8,17 @@ type Photo = Pose & {
   year: number
   author: string
   source: number
-  licence: 'CC BY-SA 4.0' | 'CC BY 4.0' | 'CC0' | 'Public domain'
+  licence: 'CC BY-SA 3.0' | 'CC BY-SA 4.0' | 'CC BY 4.0' | 'CC0' | 'Public domain'
   fov: number
   aspect: number
 }
+
+// The walking arrivals are close enough to see the shop interiors and the
+// bank. The street-photo cameras retain the original wider viewing angles.
+export const frontageViews = [
+  { id: '4033', title: '4033 Hurontario', x: 911.3, z: 110.7, yaw: 2.581, pitch: -0.202 },
+  { id: 'retaining-wall', title: 'Retaining wall', x: 870.1, z: 94.5, yaw: -2.21, pitch: -0.05 },
+]
 
 // Matched by eye to a nearby clear point in the walkable model. FOV is
 // vertical in radians. Source numbers are stable Wikimedia Commons page IDs.
@@ -60,6 +67,34 @@ export const photos: Photo[] = [
     licence: 'CC BY-SA 4.0',
   },
   {
+    id: '4033',
+    title: '4033 Hurontario · South corner',
+    x: 901,
+    z: 10,
+    yaw: 1.014,
+    pitch: -0.926,
+    fov: 1.31,
+    aspect: 2 / 3,
+    year: 2012,
+    author: 'Mykola Swarnyk',
+    source: 38343210,
+    licence: 'CC BY-SA 3.0',
+  },
+  {
+    id: 'retaining-wall',
+    title: 'Hurontario · 55 City Centre bank',
+    x: 897.9,
+    z: 109.1,
+    yaw: -1.604,
+    pitch: -0.082,
+    fov: 0.46,
+    aspect: 1.5,
+    year: 2024,
+    author: 'Milan Suvajac',
+    source: 156154900,
+    licence: 'CC BY-SA 4.0',
+  },
+  {
     id: 'burnhamthorpe',
     title: 'Hurontario at Burnhamthorpe',
     x: 891,
@@ -81,7 +116,7 @@ export const photos: Photo[] = [
     z: 183,
     yaw: -0.03,
     pitch: -0.143,
-    fov: 0.77,
+    fov: 0.53,
     aspect: 1.5,
     year: 2018,
     author: 'Sarbjit Bahga',
@@ -152,9 +187,9 @@ export const photos: Photo[] = [
     title: 'Square One · Entrance 4',
     x: 131.1,
     z: 322.2,
-    yaw: 0.47,
+    yaw: 0.36,
     pitch: -0.17,
-    fov: 0.78,
+    fov: 0.58,
     aspect: 1.5,
     year: 2025,
     author: 'Dillan Payne',
@@ -180,9 +215,9 @@ export const photos: Photo[] = [
     title: 'Square One · Entrance 7',
     x: 335,
     z: 563,
-    yaw: 2.68,
+    yaw: 2.72,
     pitch: -0.18,
-    fov: 1.04,
+    fov: 0.82,
     aspect: 1.3333,
     year: 2021,
     author: 'Canmenwalker',

@@ -14,6 +14,7 @@ const exchange = [
   [366, 37, 112, 77, 21, 'Exchange District'],
 ] as const
 const buildingHeights = new Map([
+  [57827130, 14], // 4033 Hurontario, roof at about 157 m above sea level
   [56435232, 22], // Sheridan A
   [373162248, 24], // Sheridan B
   [1101354906, 18], // Sheridan C

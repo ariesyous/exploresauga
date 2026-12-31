@@ -1,5 +1,5 @@
 import { advanceDeck, deckAt, type Bridge } from './bridges.ts'
-import { elevation } from './terrain.ts'
+import { elevation, surfaceHeight } from './terrain.ts'
 export type Point = [number, number]
 export type Shape = { p: Point[]; holes?: Point[][] }
 export type Building = Shape & { id: number; height: number; kind: string; name?: string }
@@ -289,7 +289,7 @@ export class World {
 export class Player {
   bridge?: Bridge
   get ground() {
-    return this.bridge?.surface(this.x, this.z) ?? elevation(this.x, this.z)
+    return this.bridge?.surface(this.x, this.z) ?? surfaceHeight(this.x, this.z)
   }
   x = start.x
   z = start.z

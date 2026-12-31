@@ -11,8 +11,8 @@ import '@babylonjs/core/Meshes/thinInstanceMesh.js'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import { Batch, sin, cos, types } from './geometry.ts'
 import { clamp, type Player, type World } from './world.ts'
-import { elevation } from './terrain.ts'
-import { leaves, signage } from './textures.ts'
+import { elevation, surfaceHeight } from './terrain.ts'
+import { leaves, signage, localSigns } from './textures.ts'
 import vertexSource from './city.vert?raw'
 import fragmentSource from './city.frag?raw'
 
@@ -32,6 +32,7 @@ export class View {
   scene: Scene
   camera: FreeCamera
   sun: FreeCamera
+  glazing: ShaderMaterial
   mat: ShaderMaterial
   depth: ShaderMaterial
   shadow: RenderTargetTexture
@@ -124,10 +125,25 @@ export class View {
           'grass',
           'foliage',
           'signs',
+          'localSigns',
           'groundShadow',
         ],
       },
     )
+    this.glazing = new ShaderMaterial(
+      'architectural glazing',
+      scene,
+      { vertexSource, fragmentSource },
+      {
+        attributes: ['position', 'color'],
+        defines: ['#define GLAZING_PASS'],
+        uniforms: ['world', 'viewProjection', 'eye'],
+        samplers: ['atmosphere', 'reflections'],
+        needAlphaBlending: true,
+      },
+    )
+    this.glazing.backFaceCulling = false
+    this.glazing.disableDepthWrite = true
     this.mat.backFaceCulling = false
     this.mat.setTexture('shadowMap', this.shadow)
     this.mat.setFloat('shadowPixel', 1 / this.shadow.getSize().width)
@@ -140,11 +156,13 @@ export class View {
       const tex = new Texture('./' + file + '.jpg', scene)
       tex.anisotropicFilteringLevel = this.lowPower ? 2 : 8
       this.mat.setTexture(key, tex)
+      if (key === 'atmosphere' || key === 'reflections') this.glazing.setTexture(key, tex)
     }
     const canopy = leaves(scene)
     this.depth.setTexture('foliage', canopy)
     this.mat.setTexture('foliage', canopy)
     this.mat.setTexture('signs', signage(scene))
+    this.mat.setTexture('localSigns', localSigns(scene))
     this.sky = this.atmosphere()
     // Let nearer opaque geometry cover the sky and ground before shading those large surfaces.
     scene.setRenderingOrder(0, (a, b) => {
@@ -217,7 +235,7 @@ export class View {
       for (let d = 0.35; d < dist + 0.2; d += 0.18) {
         const cx = p.x + dx * d,
           cz = p.z + dz * d
-        const clearance = ground + aim + dy * d - elevation(cx, cz)
+        const clearance = ground + aim + dy * d - surfaceHeight(cx, cz)
         if (clearance < 0.25 || w.blocked(cx, cz, clearance, 0.12, p.bridge)) {
           safe = Math.max(0.34, d - 0.3)
           break
@@ -228,7 +246,7 @@ export class View {
       pos.set(p.x + dx * reach, Math.max(p.driving ? 0.76 : 0.45, aim + dy * reach), p.z + dz * reach)
       if (p.firstPerson || (p.driving && reach <= 2.5)) pos.set(p.x, p.driving ? 1.29 : 1.66, p.z)
     }
-    pos.y = Math.max(ground + pos.y, elevation(pos.x, pos.z) + 0.25)
+    pos.y = Math.max(ground + pos.y, surfaceHeight(pos.x, pos.z) + 0.25)
     cam.rotation.set(p.pitch, p.yaw, 0)
     this.mat.setVector3('vehicle', new Vector3(p.x, p.z, p.driving ? p.facing % (2 * Math.PI) : 999))
     this.sky.position.copyFrom(pos)
@@ -242,6 +260,7 @@ export class View {
     sun.position.set(center.x - 82 * scale, center.y + 130 * scale, center.z - 62 * scale)
     sun.setTarget(center)
     this.mat.setMatrix('sunVP', sun.getViewMatrix().multiply(sun.getProjectionMatrix()))
+    this.glazing.setVector3('eye', pos)
     this.mat.setVector3('eye', pos)
     this.mat.setFloat('eyeHeight', pos.y - ground)
     this.mat.setFloat('time', this.time)

@@ -8,6 +8,84 @@ const paint = 0xe6e4dc,
   zinc = 0x899093,
   dark = 0x222428
 
+// OSM pedestrian links at Square One. First and last positions are narrowed
+// to the pavement edges. Angles are measured from the positive Z axis.
+type Crossing = [x: number, z: number, length: number, angle: number, style?: 'lines' | 'pavers' | 'terminal']
+const transverse = Math.PI / 2
+export const mallCrossings: Crossing[] = [
+  // Duke of York, City Centre Drive and Kariya Gate
+  [93.9, 96, 16.25, -0.018],
+  [79.7, 108.65, 18.6, transverse - 0.005],
+  [78.5, 256.7, 18.4, transverse - 0.046],
+  [91.2, 242.8, 13, -0.048],
+  [73.8, 444.25, 18.7, transverse],
+  [89.1, 434, 13, 0.018],
+  [182.8, 96.2, 16.25, -0.023, 'lines'],
+  [206.2, 96.9, 13, 0.037, 'lines'],
+  [194.1, 109.9, 9.75, transverse],
+  [300.6, 110.7, 6.5, transverse + 0.02],
+  [385.6, 113.7, 6.5, transverse + 0.046],
+  [531.9, 101.2, 16.25, 0.015],
+  [547.6, 88.9, 19, transverse + 0.047],
+  [547.85, 113.85, 18.45, transverse - 0.01],
+  [562.1, 101.2, 16.25, -0.02],
+  [604.3, 301.5, 6.5, 0.008, 'lines'],
+  [617.7, 301.6, 6.5, -0.015, 'lines'],
+  [716, 338.2, 16.25, transverse - 0.028],
+  [715.4, 372.7, 16.25, transverse + 0.005],
+  [727.9, 355.6, 20.5, -0.03],
+  // South and west driveways
+  [390.9, 179.9, 6.5, transverse - 0.01, 'lines'],
+  [383.4, 173.4, 6.5, -0.014, 'lines'],
+  [300.1, 193.7, 6.55, transverse - 0.009, 'pavers'],
+  [192.3, 211.6, 6.5, transverse, 'pavers'],
+  [182.6, 202.3, 6.5, -0.012, 'pavers'],
+  [192.6, 191.5, 6.5, transverse - 0.005, 'pavers'],
+  [203.3, 201.4, 6.5, 0.015, 'pavers'],
+  [193.3, 339.5, 6.5, transverse - 0.04, 'lines'],
+  [171.1, 439.4, 6.5, 2.34],
+  [183.3, 451.2, 6.5, 2.31],
+  [183.2, 439.5, 6.5, 0.82],
+  // Square One Drive, terminal forecourt and north access roads
+  [98.2, 585, 6.5, 0.022],
+  [98.3, 573.8, 3.25, -0.01],
+  [174.4, 584.1, 8, 0.012],
+  [187.3, 573.6, 6.5, transverse - 0.02],
+  [187.3, 595.2, 6.5, transverse - 0.067, 'pavers'],
+  [200.9, 585.6, 6.5, -0.054],
+  [299.3, 582.2, 7, 0.016, 'terminal'],
+  [394.2, 535.3, 5, transverse + 0.042, 'pavers'],
+  [399, 577.2, 6.5, transverse - 0.019, 'lines'],
+  [388.1, 587.2, 6.5, -0.006],
+  [398.7, 598.3, 6.5, transverse - 0.003],
+  [407.4, 588, 6.5, -0.01],
+  [483, 660.7, 6.5, -0.023],
+  [491.7, 587.1, 10.5, -0.417],
+  [499.9, 599.3, 12, transverse - 0.134],
+  [505.9, 576.7, 6.5, transverse],
+  [514.9, 586.3, 13.1, -0.164],
+  [584.4, 587.8, 13, -0.023],
+  [593.7, 576.1, 6.5, transverse - 0.006],
+  [602.8, 588.3, 13, 0.031],
+  [594.9, 599.4, 6.5, transverse - 0.01, 'lines'],
+  [583.9, 625.8, 5, -0.03, 'lines'],
+  [596.1, 673.8, 6.5, transverse - 0.01],
+  [603.1, 666.5, 6.5, 0],
+  [595.8, 656.4, 6.5, transverse - 0.02],
+  [587.7, 665.1, 6.5, 0.05],
+  [698, 593.55, 18.5, -0.015],
+  [726.55, 593.65, 18.5, 0.029],
+  [712.6, 578, 16.25, transverse - 0.018],
+  [712.4, 608.3, 16.25, transverse - 0.06],
+]
+
+const ramps = mallCrossings.flatMap(([x, z, length, a]) =>
+  [-1, 1].map((s) => [x + s * length * 0.5 * sin(a), z + s * length * 0.5 * cos(a)]),
+)
+function atRamp(x: number, z: number) {
+  return x > 59 && x < 745 && z > 70 && z < 690 && ramps.some(([a, b]) => (a - x) ** 2 + (b - z) ** 2 < 6.25)
+}
+
 export function roadShape(g: Batch, r: Road, world: World) {
   const w = r.width
   const walk = isPath(r)
@@ -48,7 +126,9 @@ export function roadShape(g: Batch, r: Road, world: World) {
         ]
         for (let s = 0; ; s = Math.min(s + 3, d)) {
           const m = (s + Math.min(s + 3, d)) / 2
-          if (s === d || world.onRoad(x + dx * m + dz * t, z + dz * m - dx * t, -0.05)) {
+          const u = x + dx * m + dz * t,
+            v = z + dz * m - dx * t
+          if (s === d || world.onRoad(u, v, -0.05) || atRamp(u, v)) {
             if (start >= 0) {
               const a = point(start, -0.09, 0.12),
                 b = point(start, 0.09, 0.12),
@@ -105,16 +185,18 @@ export function signal(g: Batch, x: number, z: number, yaw: number, label: numbe
       box(u, h + 0.164, -0.39, 0.346, 0.036, 0.247, 0x20201a)
     }
   }
-  const l = -2.12
-  box(l, 7.3, -0.3, 3.57, 0.77, 0.055, 0x315a49)
-  g.quad(
-    p(l - 1.79, 6.906, -0.337),
-    p(l + 1.79, 6.906, -0.337),
-    p(l + 1.79, 7.684, -0.337),
-    p(l - 1.79, 7.684, -0.337),
-    label << 16,
-    types.sign,
-  )
+  if (label >= 0) {
+    const l = -2.12
+    box(l, 7.3, -0.3, 3.57, 0.77, 0.055, 0x315a49)
+    g.quad(
+      p(l - 1.79, 6.906, -0.337),
+      p(l + 1.79, 6.906, -0.337),
+      p(l + 1.79, 7.684, -0.337),
+      p(l - 1.79, 7.684, -0.337),
+      label << 16,
+      types.sign,
+    )
+  }
   box(0.0, 2.77, -0.154, 0.435, 0.462, 0.219, 0xf1a822)
   box(0.0, 2.77, -0.272, 0.367, 0.389, 0.029, dark)
 }
