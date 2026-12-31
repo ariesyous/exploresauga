@@ -1,3 +1,12 @@
+import { parkwayBuildings, parkwayPlace } from './erin-condos.ts'
+import {
+  erinMills,
+  erinMillsBuildings,
+  erinTerminal,
+  creditValley,
+  creditValleyBuildings,
+  survivorsPark,
+} from './erin-mills.ts'
 import { pearsonTower, pearsonTowerBuildings } from './pearson-tower.ts'
 import { pearsonBuildings, pearsonOne, pearsonThree } from './pearson-terminals.ts'
 import { meadowvaleTown, meadowvaleTownBuildings } from './meadowvale-town.ts'
@@ -117,67 +126,6 @@ function railing(g: Batch, a: V, b: V, c: number, h = 1) {
 }
 // The roof scans place the crown of the sphere at (-6159, 2093), 34.7 m above grade.
 // Each course of the steel lattice is offset by half a panel from the previous one.
-function atrium(g: Batch, world: World) {
-  const x = -6159,
-    z = 2093,
-    y = 21,
-    r = 13.7,
-    segments = 30
-  const node = (i: number, j: number): V => {
-    const u = ((i + (j % 2) * 0.5) * tau) / segments,
-      v = -0.71 + j * 0.19
-    return [x + r * sin(u) * cos(v), y + r * sin(v), z + r * cos(u) * cos(v)]
-  }
-  for (let j = 0; j < 12; j++)
-    for (let i = 0; i < segments; i++) {
-      const a = node(i, j),
-        b = node(i + 1, j),
-        c = node(i + 1, j + 1),
-        d = node(i, j + 1)
-      const hue = [0x87afc2, 0xb1cbd2, 0x94b8c8, 0xa2c3ce][(i + 3 * j) % 4]
-      if (j % 2) {
-        g.tri(a, b, c, hue, types.mirror)
-        g.tri(a, c, d, 0x86aab7, types.mirror)
-        g.rod(a, c, 0.074, silver, 5, 0.074, false)
-      } else {
-        g.tri(a, b, d, hue, types.mirror)
-        g.tri(b, c, d, 0x8aaeb7, types.mirror)
-        g.rod(b, d, 0.074, silver, 5, 0.074, false)
-      }
-      g.rod(a, d, i % 5 ? 0.069 : 0.14, chalk, 5, 0.069, false)
-      g.rod(a, b, 0.056, silver, 5, 0.056, false)
-    }
-  g.cylinder(x, 10.5, z, 17, 2.3, slate, 30, 15)
-  g.cylinder(x, 12.73, z, 15.34, 0.73, silver, 30, 15.32)
-  g.cylinder(x, 13.46, z, 15.26, 0.24, chalk, 30, 15.1)
-  g.cylinder(x, 34.6, z, 0.75, 0.13, silver, 14)
-  world.block(x, z, 24, 24, 34.7)
-  for (const [yaw, length] of [
-    [0.75, 108],
-    [0.75 + Math.PI, 117],
-    [0.75 + halfPi, 110],
-    [halfPi - 0.034, 87],
-  ]) {
-    const { p, box } = facade(g, x, z, yaw)
-    const run = length - 14
-    box(0, 11.07, 14 + run / 2, 14.7, 2.7, run, 0xb1b9be, types.panel)
-    for (const sign of sides) {
-      g.quad(
-        p(7.35 * sign, 12.4, 14),
-        p(7.35 * sign, 12.4, length),
-        p(0, 15.54, length),
-        p(0, 15.54, 14),
-        glass,
-        types.mirror,
-      )
-      for (let i = 14; i < length + 0.1; i += 3.65)
-        g.rod(p(7.4 * sign, 12.48, i), p(0, 15.6, i), 0.108, silver, 5)
-      box(7.35 * sign, 12.41, 14 + run / 2, 0.31, 0.32, run, silver)
-    }
-    g.tri(p(7.35, 12.42, length), p(-7.35, 12.42, length), p(0, 15.54, length), glass, types.mirror)
-    box(0, 15.58, 14 + run / 2, 0.36, 0.26, run, chalk)
-  }
-}
 function doors(g: Batch, x: number, z: number, yaw: number, count: number) {
   const f = facade(g, x, z, yaw)
   for (let i = 0; i < count; i++) {
@@ -190,70 +138,6 @@ function doors(g: Batch, x: number, z: number, yaw: number, count: number) {
     }
   }
 }
-function erinMills(g: Batch, world: World) {
-  const start = g.positions.length
-  building(g, world, 10279736, 9.66, 0xccb8a1, types.brick)
-  const mall = { p: plans[10279736] }
-  // Continuous lintels follow the curved east face and the angles of the anchor stores.
-  for (let i = 0; i < mall.p.length; i++) {
-    const [a, b] = mall.p[i],
-      [c, d] = mall.p[(i + 1) % mall.p.length]
-    const w = Math.hypot(c - a, d - b)
-    if (w < 2) continue
-    const wall = facade(g, (a + c) / 2, (b + d) / 2, Math.atan2(b - d, c - a))
-    for (const y of [1.05, 5.4, 8.82, 9.33])
-      wall.box(0, y, 0, w + 0.12, y === 5.4 ? 0.37 : 0.16, 0.42, y === 5.4 ? 0x6d625f : stone)
-    for (let j = 5; j < w; j += 9.5) wall.box(j - w / 2, 5, 0, 0.65, 9.7, 0.55, 0xc5baae)
-  }
-  mechanical(g, mall, 9.99, 1187)
-  g.polygon({ p: plans[698124071] }, 12.1, 0x888985, types.panel, 9.7, 0xc3c2bf)
-  outline(world, 698124071, 12.1)
-  atrium(g, world)
-  // Sweeping, faceted glass food court over the entrance on the Erin Mills Parkway side.
-  const center = plans[10279736]
-  const i0 = center.findIndex(([x]) => x === -6050.6)
-  for (let i = i0; i < i0 + 15; i++) {
-    const [a, b] = center[i],
-      [c, d] = center[i + 1],
-      w = Math.hypot(c - a, d - b)
-    if (w < 2 || a < -6052) continue
-    const f = facade(g, (a + c) / 2, (b + d) / 2, Math.atan2(b - d, c - a) + Math.PI)
-    f.box(0, 9.7, 0.36, w + 0.14, 10.18, 2.13, 0x80a8b6, types.curtain)
-    f.box(0, 14.94, 3.55, w + 0.55, 0.59, 10.59, chalk)
-    f.box(0, 4.69, 0.26, w + 0.87, 0.63, 3.24, silver)
-    f.box(w / 2, 9.66, -0.78, 0.28, 10.18, 0.61, white)
-  }
-  const entry = facade(g, -6041.65, 2095.34, -halfPi - 0.03)
-  entry.box(0, 2.35, 0, 34, 4.7, 2.5, 0x56707a, types.curtain)
-  entry.box(0, 4.42, -1.9, 27, 0.54, 7.2, slate)
-  entry.box(0, 4.65, -5.53, 27, 0.26, 0.25, silver)
-  entry.box(0, 7.77, -1.92, 21.86, 3.67, 1.65, iron)
-  entry.sign(65, 0, 7.77, -2.92, 21.65, 3.57)
-  const west = facade(g, -6245.8, 2087.6, halfPi - 0.036)
-  west.box(0, 6.47, 0.81, 48, 13.05, 3.1, 0xa2aaab, types.panel)
-  west.box(0, 5.46, -0.85, 23, 10.85, 0.62, glass, types.curtain)
-  west.box(0, 4.2, -3.41, 28, 0.54, 6.21, white)
-  west.sign(65, 0, 8.19, -1.48, 18, 3.28)
-  doors(g, -6247.09, 2087.6, halfPi - 0.036, 5)
-  g.foundation(start, -6159, 2093)
-  // The drop-off is downhill of the central court. Keep the doors at local grade.
-  const first = g.positions.length
-  doors(g, -6040.22, 2095.3, -halfPi - 0.03, 6)
-  g.foundation(first, -6040.22, 2095.3)
-  g.ground(-6035, 2095.4, 42, 13, 0.085, 0xbeb7a7, types.paving, -halfPi - 0.03)
-  for (const s of sides) {
-    for (let i = 0; i < 3; i++) entry.box(s * (8.6 + i * 2.12), 2.23, -4.7, 0.31, 4.46, 0.31, chalk)
-    planter(g, -6034, 2095 + s * 11, 4, 2.5, s + 4)
-    bench(g, -6035, 2095 + s * 7, halfPi)
-  }
-  for (let i = -6; i <= 6; i++) entry.box(i * 1.55, 0.47, -7, 0.17, 0.92, 0.17, iron)
-  for (let i = -6; i <= 6; i++) {
-    entry.box(i * 1.55, 0.95, -7, 0.18, 0.075, 0.18, silver)
-    entry.box(i * 1.55, 0.81, -7, 0.18, 0.08, 0.18, 0xf4c029)
-  }
-  for (const sign of sides) tree(g, -6034.4, 2095.4 + sign * 17.65, 6.1, 77 + sign)
-}
-
 function malton(g: Batch, world: World) {
   const start = g.positions.length
   const x = 10863.94,
@@ -856,13 +740,48 @@ export const neighbourhoods: Neighbourhood[] = [
   {
     id: 'erin',
     name: 'Erin Mills Town Centre',
-    x: -6004,
-    z: 2097.2,
-    yaw: -1.621,
-    pitch: -0.166,
-    fact: 'A glass sphere replaced the shopping centre’s clock tower. Fly up to see the skylights converge beneath it.',
-    skip: [10279736, 698124071],
+    x: -6012.2,
+    z: 2094.8,
+    yaw: -1.594,
+    pitch: -0.156,
+    fact: 'The glass sphere stands where the clock tower once rose. Fly up to follow the four skylights into the central court.',
+    custom: erinMillsBuildings,
     build: erinMills,
+  },
+  {
+    id: 'erin-terminal',
+    name: 'Erin Mills Town Centre Bus Terminal',
+    x: -5921,
+    z: 2136,
+    yaw: 0.512,
+    pitch: -0.085,
+    fact: 'The MiWay platforms are east of the shopping centre between the ring road and Erin Mills Parkway.',
+    custom: parkwayBuildings,
+    build(g, world, glass) {
+      erinTerminal(g, world, glass)
+      parkwayPlace(g, world)
+    },
+  },
+  {
+    id: 'credit-valley',
+    name: 'Credit Valley Hospital',
+    x: -5688.5,
+    z: 1598.5,
+    yaw: 2.698,
+    pitch: -0.079,
+    fact: 'The hospital campus overlooks the Sawmill Creek valley. The emergency entrance is on the north side of the main complex.',
+    custom: creditValleyBuildings,
+    build: creditValley,
+  },
+  {
+    id: 'survivors',
+    name: 'Cancer Survivors Park',
+    x: -5758.16,
+    z: 1359.73,
+    yaw: 0.972,
+    pitch: -0.047,
+    fact: 'Sculptures and paths line the Richard and Annette Bloch Cancer Survivors Park on the Credit Valley Hospital grounds.',
+    build: survivorsPark,
   },
   {
     id: 'pearson',

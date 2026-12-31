@@ -26,6 +26,7 @@ expandTerrain(
 installTerrain('streetsville', JSON.parse(readFileSync('public/terrain/streetsville.json', 'utf8')))
 installTerrain('meadowvale', JSON.parse(readFileSync('public/terrain/meadowvale.json', 'utf8')))
 installTerrain('pearson', JSON.parse(readFileSync('public/terrain/pearson.json', 'utf8')))
+installTerrain('erin', JSON.parse(readFileSync('public/terrain/erin.json', 'utf8')))
 installTerrain('port', JSON.parse(readFileSync('public/terrain/port.json', 'utf8')))
 installTerrain('cooksville', JSON.parse(readFileSync('public/terrain/cooksville.json', 'utf8')))
 
@@ -77,7 +78,7 @@ test('the regional elevations meet downtown without a step and resolve the rise 
 test('every neighbourhood opens on clear ground, with finite, grounded geometry and room to drive', () => {
   const centre = cityWorld(city),
     stream = new Stream(index, centre, null)
-  assert.equal(new Set(sites.map((s) => s.id)).size, 28)
+  assert.equal(new Set(sites.map((s) => s.id)).size, 31)
   for (const s of sites) {
     const { x, z, id } = s
     const key = tileKey(x, z)

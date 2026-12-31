@@ -162,13 +162,32 @@ void main(){
     float blades=turf.g*.8+field.g*.42;
     lit=vec3(.58,.775,.288)*lighting*(.145+blades*1.09);
     lit*=1.+.14*(field.r-.38);
-  } else if(k==9. || k==21. || k==32.){
+  } else if(k==9. || k==21. || k==32. || k==40.){
     float v=grain(pos.xz*.56)*.76+grain(pos.zx*1.4)*.38;
     float lane=sin(tex.x*1.933);
     float worn=smoothstep(.15,.94,abs(lane));
     lit=vec3(.798,.822,.862)*lighting*(v*(1.04-.136*worn));
     lit+=vec3(.093,.113,.15)*fresnel;
     if(k==21.) lit=mix(lit,lighting*c,smoothstep(.155,.44,v)*.9);
+    if(k==40.){
+      // The outer shoulders and striped HOV buffer follow the actual
+      // width of each direction, independent of the number of lanes.
+      float count=floor(c.g*255.+.5);
+      float w=count*3.25;
+      float x=tex.x-2.;
+      float stripe=abs(fract(x/3.25+.5)-.5)*3.25;
+      bool side=abs(w-x)<.083;
+      bool yellow=abs(x)<.084;
+      bool hov=pos.x> -7480.;
+      bool dash=x>.45&&x<w-.45&&stripe<.085&&mod(tex.y,11.)<3.52;
+      if(hov&&count>=4.){
+        if(abs(x-3.25)<.6)dash=abs(abs(x-3.25)-.33)<.079;
+        float diamond=abs(x-1.46)*1.45+abs(mod(tex.y+30.,116.)-58.)*.34;
+        if(abs(diamond-1.)<.124)dash=true;
+      }
+      if(x<0.||x>w)lit*=.81;
+      if(yellow||side||dash)lit=mix(lit,lighting*(yellow?vec3(1.,.69,.08):vec3(.946)),.92*(1.-smoothstep(100.,245.,d)));
+    }
     if(k==32.){
       float width=floor(c.r*255.+.5)*.1;
       float lanes=max(1.,floor(c.g*255.+.5));
@@ -204,7 +223,7 @@ void main(){
     if(row>=64.)st=vec2((1.+clamp(tex.x,0.,1.)*402.)/2048.,1.-(row-64.+26.-tex.y)/32.);
     vec3 label=row>=71. ? texture2D(localSigns,vec2((floor((row-71.)/64.)+clamp(tex.x,.003,.997))*.25,1.-(mod(row-71.,64.)+1.-tex.y)/64.)).rgb
                        : texture2D(signs,st).rgb;
-    if((row==80. || (row>=210. && row<=212.)) && label.r<.33)discard;
+    if((row==80. || row==280. || row==287. || row==292. || (row>=210. && row<=212.)) && label.r<.33)discard;
     if(row==237. && label.r>.58)discard;
     bool letters=row==14.||row==17.||row==18.||row==19.;
     if(letters&&label.r<.37)discard;
@@ -332,8 +351,9 @@ void main(){
     float ao=length(max(abs(uv)-vec2(.71,1.95),vec2(0.)));
     lit*=.29+.71*smoothstep(.0,.65,ao);
   }
-  float fog=1.-exp(-.00039*d-.0000007*d*d);
-  fog=mix(fog,1.,smoothstep(690.,1330.,d));
+  float aerial=smoothstep(15.,100.,eyeHeight);
+  float fog=1.-exp(-(.00039*d+.0000007*d*d)*mix(1.,.43,aerial));
+  fog=mix(fog,1.,smoothstep(690.+170.*aerial,1330.+165.*aerial,d));
 
   gl_FragColor=vec4(mix(lit,mix(vec3(.76,.832,.915),vec3(.893,.917,.949),smoothstep(800.,1310.,d)),fog),1.);
 }

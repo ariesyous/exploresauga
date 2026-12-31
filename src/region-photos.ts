@@ -1,3 +1,4 @@
+import { erinPhotos } from './erin-photos.ts'
 import { sites } from './district.ts'
 import { pearsonTerminalPhotos } from './pearson-photos.ts'
 import { meadowvalePhotos } from './meadowvale-photos.ts'
@@ -15,6 +16,7 @@ export const localTours: Photo[][] = [
   [...streetsvillePhotos, ...streetsGoPhotos],
   meadowvalePhotos,
   pearsonTerminalPhotos,
+  erinPhotos,
 ]
 export const localPhotos = localTours.flat()
 export const localTour = (id?: string | null) => localTours.find((group) => group.some((p) => p.id === id))
@@ -35,13 +37,6 @@ export const regionPhotos: {
   source: number
   license: string
 }[] = [
-  {
-    id: 'erin',
-    title: 'Erin Mills Town Centre and glass sphere from above',
-    author: 'Canmenwalker',
-    source: 122346191,
-    license: 'CC BY 4.0',
-  },
   {
     id: 'malton',
     title: 'Avro CF-100 Canuck on display in Malton',

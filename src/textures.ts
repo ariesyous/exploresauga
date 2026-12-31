@@ -230,6 +230,42 @@ export function signage(scene: Scene) {
   })
 }
 
+// Draw the Ontario lane symbols as paths. A font-dependent arrow can
+// turn into a replacement glyph or a coloured emoji on mobile devices.
+function freewaySymbol(g:CanvasRenderingContext2D,id:number) {
+  if(id!==243 && id!==244 && id!==248 && id!==249)return false
+  const shape=(coords:number[])=>{
+    g.beginPath()
+    g.moveTo(coords[0],coords[1])
+    for(let k=2;k<coords.length;k+=2)g.lineTo(coords[k],coords[k+1])
+    g.closePath()
+    g.fill()
+  }
+  if(id===243){
+    // One through-and-exit arrow, followed by the exit-only lane.
+    shape([114,124,114,43,23,43,150,7,276,43,183,43,183,66,379,25,321,15,533,8,485,51,438,39,183,93,183,124])
+    shape([747,124,777,68,855,30,788,23,983,7,994,54,925,44,845,79,816,124])
+  }else if(id===244){
+    for(const c of [185,842]){
+      g.save()
+      g.translate(c,0)
+      shape([-15,9,15,9,15,69,58,35,78,55,0,124,-78,55,-58,35,-15,69])
+      g.restore()
+    }
+  }else if(id===248){
+    shape([512,4,935,36,512,68,89,36])
+    g.fillStyle='#182026'
+    shape([512,14,817,36,512,58,207,36])
+    g.fillStyle='#fff'
+    shape([441,74,583,74,583,101,817,101,512,125,207,101,441,101])
+  }else{
+    g.fillRect(186,18,134,92)
+    g.fillRect(704,18,134,92)
+    g.fillRect(302,56,418,16)
+  }
+  return true
+}
+
 // Local wayfinding and street-level shop signs, starting at ID 71.
 export function localSigns(scene: Scene) {
   const panels = [
@@ -331,6 +367,22 @@ export function localSigns(scene: Scene) {
     ['FARMS', '#000', '#ff4e38'],
   ]
   absolute.forEach((panel, i) => (panels[207 - 71 + i] = panel))
+  const freeway = [
+    ['Winston Churchill\nBoulevard', '#00756b'],
+    ['Erin Mills\nParkway', '#00756b'],
+    ['111', '#00756b'],
+    ['112', '#00756b'],
+    ['EXIT / SORTIE', '#fac312', '#202020'],
+    ['', '#00756b'],
+    ['', '#fac312', '#161616'],
+    ['407 ETR    WEST / OUEST   1 km\nExpress Toll Route   EAST / EST   2 km', '#173e81'],
+    ['Erin Mills Parkway\n1 km', '#00756b'],
+    ['Mavis Rd.\nCentre View Dr.\n4 km', '#00756b'],
+    ['', '#182026'],
+    ['H', '#185496'],
+    ['Do Not\nCross\nNe pas\ntraverser', '#fafaf4', '#161916'],
+  ]
+  freeway.forEach((panel, i) => (panels[238 - 71 + i] = panel))
   const pearson = [
     ['NAV CANADA', '#174f83'],
     ['Skyservice', '#e7e8e5', '#921427'],
@@ -363,6 +415,26 @@ export function localSigns(scene: Scene) {
     ['38', '#1a3560'],
   ]
   pearson.forEach((panel, i) => (panels[252 - 71 + i] = panel))
+  const erinMills = [
+    ['ERIN MILLS\nTOWN CENTRE', '#000'],
+    ...['A', 'B', 'C', 'D', 'E'].map((label) => [label, '#c4c8c8', '#171719']),
+    ['SHOPPERS\nDRUG MART', '#bd1528'],
+    ['CINEPLEX\nJUNXION', '#000'],
+    ['TURTLE JACK’S', '#171718', '#d42f25'],
+    ['Marshalls', '#162647'],
+    ['Walmart', '#17589e'],
+    ['Erin Mills Town Centre', '#c94d15'],
+    ['E M E R G E N C Y', '#000', '#fa3028'],
+    ['Credit Valley Hospital', '#1666a3'],
+    ['Main Entrance', '#44474b'],
+    ['AMBULATORY CARE CENTRE', '#f1f1ef', '#7f263f'],
+    ['Women’s & Children’s', '#235b99'],
+    ['Richard and Annette Bloch\nCANCER SURVIVORS PARK', '#fbf5e4', '#282a2d'],
+    ['P', '#21638b'],
+    ['48  ERIN MILLS', '#151613', '#ffb341'],
+  ]
+  erinMills.forEach((panel, i) => (panels[280 - 71 + i] = panel))
+  panels[326 - 71] = ['Peel Paramedic Services', '#ffffff', '#22457e']
   const meadowvale = [
     ['MEADOWVALE TOWN CENTRE', '#d4dde0', '#144482'],
     ['metro', '#48555c', '#e41b28', 'sans-serif', 'italic'],
@@ -408,6 +480,10 @@ export function localSigns(scene: Scene) {
       g.fillStyle = back
       g.fillRect(0, 0, 1024, 128)
       g.fillStyle = ink ?? '#fff'
+      if(freewaySymbol(g,i+71)){
+        g.restore()
+        continue
+      }
       const lines = name.split('\n')
       g.font = (style ? style + ' ' : '') + 'bold 94px ' + (family ?? 'sans-serif')
       g.translate(512, 64)

@@ -1,3 +1,5 @@
+import { erinFreeway } from './erin-freeway.ts'
+import { erinWater } from './erin-bridges.ts'
 import { pearsonSatellite, pearsonBuildings } from './pearson-terminals.ts'
 import { isPearson, pearsonRoad, pearsonStructures } from './pearson-bridges.ts'
 import { meadowvaleCrossings, meadowvaleWater } from './meadowvale-bridges.ts'
@@ -268,6 +270,10 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
   const airside = decks.find(({ bridge }) => bridge.name === 'Pearson airfield')?.batch
   // Keep a road surface profile intact where a bridge crosses a tile
   // boundary. Build piers and railings once in the tile owning its centre.
+  if (key === '-7_0') {
+    const crossover = regionalBridges.find((b) => b.name === 'Mississauga Transitway' && b.x < -7000)
+    if (crossover) decks.push({ bridge: crossover, batch: new Batch() })
+  }
   if (key === '-5_8' || key === '-8_5') {
     for (const bridge of regionalBridges) {
       const across =
@@ -294,7 +300,7 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
         if (remaining > 0) remaining -= trees(blocks, world, s, remaining, decks)
         break
       case 'water':
-        if (meadowvaleWater(land, s)) break
+        if (meadowvaleWater(land, s) || erinWater(land, s)) break
         land.polygon(s, -0.008, 0x3d99b9, types.water)
         break
       case 'parking':
@@ -312,7 +318,17 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
     }
   }
   for (const r of city.roads) {
+    // Upper-floor mall paths are for indoor routing. Ground-level
+    // walkways around the entrances remain in the street scene.
+    if (
+      key === '-7_2' &&
+      r.kind === 'footway' &&
+      r.layer === 1 &&
+      r.p.some(([x, z]) => Math.hypot(x + 6156, z - 2088) < 135)
+    )
+      continue
     if (pearsonRoad(r)) continue
+    if (iz === 0 && ix >= -8 && ix <= -6 && erinFreeway(features, streets, r)) continue
     // These rail alignments and the grade-separated station links have
     // individual spans. Leave the mapped paths in the overhead map.
     if (key === '0_-2') {
