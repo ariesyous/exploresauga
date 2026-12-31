@@ -120,3 +120,30 @@ test('a flight crosses the old map edge, loads adjacent tiles and respects the m
   assert.equal(centre.blocked(13500, -6000, 310), true)
   assert.equal(tileKey(-0.1, -1000.1), '-1_-2')
 })
+
+test('vehicles fit beneath airport links and the covered drive-through without passing through the roofs', () => {
+  const centre = cityWorld(city)
+  const locations = [
+    [9519.75, 5146.5, 19],
+    [9515, 5096.5, 19],
+    [9512.75, 5052.75, 16],
+    [9522.25, 5106.25, 19],
+    [9519, 5067.5, 19],
+    [9518.5, 5055, 16],
+    [9524.75, 5195.25, 19],
+    [10035.5, 5807.5, 7],
+    [10025.25, 5801, 7],
+    [824.75, -1673.25, 2.8],
+    [-7546.75, 6522.25],
+    [-2914.75, 3123.25],
+    [-778.25, 5648.75],
+  ]
+  const worlds = new Map()
+  for (const [x, z, roof] of locations) {
+    const key = tileKey(x, z)
+    if (!worlds.has(key)) worlds.set(key, modelTile(key, read(key), index, centre).world)
+    const w = worlds.get(key)
+    assert.equal(w.blocked(x, z, 0, 1), false, `street at ${x},${z}`)
+    if (roof != null) assert.ok(w.blocked(x, z, roof, 1), `roof at ${x},${z}`)
+  }
+})

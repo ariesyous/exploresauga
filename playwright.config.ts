@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
 const live = process.env.TEST_PAGES === 'true'
-const preview = 'http://127.0.0.1:4190/exploresauga/'
+const preview = 'http://127.0.0.1:4173/exploresauga/'
 
 export default defineConfig({
   testDir: './tests',
@@ -13,7 +13,7 @@ export default defineConfig({
     ? undefined
     : {
         command:
-          'npm run preview -- --base=/exploresauga/ --host 127.0.0.1 --port 4190 --strictPort --bypass-lock',
+          'npm run preview -- --base=/exploresauga/ --host 127.0.0.1 --port 4173 --strictPort --bypass-lock',
         url: preview,
       },
   use: {

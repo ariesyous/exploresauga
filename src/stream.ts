@@ -1,4 +1,5 @@
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
+import { elevatedIDs } from './airport-access.ts'
 import { blockShadows } from './textures.ts'
 import { streetFurniture } from './district-props.ts'
 import { districtParking } from './district-parking.ts'
@@ -201,7 +202,8 @@ export class Stream implements Region {
       const blocks = Math.abs(x) < 2050 && Math.abs(z) < 2050 ? [...this.world.city.buildings] : []
       for (const [key, item] of this.tiles) {
         if (!this.wanted.has(key)) continue
-        for (const b of item.map.buildings) if (!b.p.every(([a, b]) => downtown(a, b))) blocks.push(b)
+        for (const b of item.map.buildings)
+          if (!elevatedIDs.has(b.id) && !b.p.every(([a, b]) => downtown(a, b))) blocks.push(b)
       }
       this.atlas = blockShadows(this.view.scene, blocks, x, z, 1392, this.atlas)
       this.view.mat.setTexture('groundShadow', this.atlas)

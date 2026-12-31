@@ -3,6 +3,8 @@ import { inRing, random, World, type Building, type Road, type Point, type City 
 import { isPath } from './streets.ts'
 import { airfield } from './district-props.ts'
 import { arsenal } from './arsenal.ts'
+import { airportAccess } from './airport-access.ts'
+import { driveways } from './driveways.ts'
 import { airport } from './airport.ts'
 import { neighbourhoods } from './neighbourhoods.ts'
 
@@ -193,11 +195,14 @@ export function prepareTile(tile: Tile, central: World) {
 
 export function modelTile(key: string, tile: Tile, index: Index, central: World) {
   const city = { ...central.city, ...prepareTile(tile, central) }
-  const world = new World(city, undefined, true)
   const streets = new Batch(),
     land = new Batch(),
     blocks = new Batch(),
     features = new Batch()
+  const canopies = driveways(city, features)
+  const world = new World(city, undefined, true)
+  for (const canopy of canopies) world.obstacle(canopy)
+  airportAccess(world, features)
   const [ix, iz] = key.split('_').map(Number)
   for (const s of sites) if (tileKey(s.x, s.z) === key) s.build(features, world)
   if (key === '4_-7') arsenal(features, world)
