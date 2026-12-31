@@ -39,6 +39,7 @@ export function airfield(x: number, z: number) {
 // Preserve both the pedestrian arrivals and the views down their approaches.
 const approaches = neighbourhoods.map(({ x, z, yaw }) => ({ x, z, dx: sin(yaw), dz: cos(yaw) }))
 function protectedView(x: number, z: number) {
+  if (x > 705 && x < 786 && z > -2225 && z < -2060) return true
   if ((x >= -1030 && x <= 1390 && z >= -1110 && z <= 1310) || airfield(x, z)) return true
   return approaches.some((s) => {
     const u = x - s.x,

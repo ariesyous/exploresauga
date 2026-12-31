@@ -1,3 +1,4 @@
+import { cooksvilleBridges } from './cooksville-bridges.ts'
 import { Batch, types } from './geometry.ts'
 import { elevation } from './terrain.ts'
 import type { Road, World } from './world.ts'
@@ -5,6 +6,7 @@ import type { Road, World } from './world.ts'
 // OSM carriageway pairs bound each span. The bare-earth grid measures the
 // road or creek underneath. Deck levels are estimates from both approaches.
 export class Bridge {
+  buildDeck?(g: Batch, world: World): void
   name: string
   x: number
   z: number
@@ -65,13 +67,15 @@ export class Bridge {
   }
 }
 
-export const bridges = [
+export const downtownBridges = [
   new Bridge('Hurontario Street', 949, 736, 0.073, 40, 53, 94, 159.8), // Rathburn
   new Bridge('Hurontario Street', 971.5, 1049.5, 0.074, 33, 72, 76, 165.3), // 403
   new Bridge('Confederation Parkway', -277, 967, 0.113, 25, 144, 102, 168.8),
   new Bridge('Robert Speck Parkway', 1065.6, 350.2, Math.PI / 2 - 0.012, 31, 26, 36, 148.1),
 ]
 
+export const regionalBridges = cooksvilleBridges(Bridge)
+export const bridges = [...downtownBridges, ...regionalBridges]
 export const deckAt = (x: number, z: number) => bridges.find((b) => b.contains(x, z))
 
 // Enter from the approach. Traffic crossing perpendicular to the bridge keeps

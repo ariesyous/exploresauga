@@ -1,3 +1,4 @@
+import { localPhotos, localTour } from './region-photos.ts'
 import { withinCentre } from './district.ts'
 import type { MunicipalMap } from './municipal-map.ts'
 import { Tour } from './tour.ts'
@@ -136,6 +137,12 @@ export class HUD {
     if (key === 'Escape') this.settings()
   }
   showPhotos() {
+    if (this.region) {
+      const { x, z } = this.player
+      const distance = ({ x: u, z: v }: Pose) => Math.hypot(u - x, v - z)
+      const nearest = localPhotos.reduce((a, b) => (distance(b) < distance(a) ? b : a))
+      if (distance(nearest) < 220) return this.tour.start(this.player, nearest.id, localTour(nearest.id))
+    }
     if (!this.region?.showNearest()) this.tour.start(this.player)
   }
   mouseHint() {

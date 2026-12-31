@@ -2,9 +2,16 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Batch, types } from '../src/geometry.ts'
 import { bridges, structure } from '../src/bridges.ts'
-import { drape, elevation, grade } from '../src/terrain.ts'
+import { drape, elevation, grade, expandTerrain, installTerrain } from '../src/terrain.ts'
 import { Player, World } from '../src/world.ts'
 import city from '../public/city.json' with { type: 'json' }
+
+import valley from '../public/districts/1_-2.json' with { type: 'json' }
+import regional from '../public/districts/relief.json' with { type: 'json' }
+import patch from '../public/terrain/cooksville.json' with { type: 'json' }
+
+expandTerrain(regional)
+installTerrain('cooksville', patch)
 
 test('local grade preserves the Burnhamthorpe descent, upper terminal and creek valley', () => {
   const height = (x, z) => 150 + elevation(x, z)
@@ -61,7 +68,14 @@ test('pavement and paint keep their offset between vertices on a slope', () => {
 })
 
 test('the vehicle follows each deck from its approach and can pass under Hurontario on Rathburn', () => {
-  const world = new World(city)
+  // Include the streamed creek crossings and their actual banks and roads.
+  const world = new World({
+    ...city,
+    bounds: [-1020, -2496, 2000, 1300],
+    surfaces: [...city.surfaces, ...valley.surfaces],
+    roads: [...city.roads, ...valley.roads],
+    buildings: [...city.buildings, ...valley.buildings],
+  })
   for (const b of bridges) {
     structure(new Batch(), b, world)
     const [x, z] = b.local(b.width * 0.23, -b.half - b.ramp - 3)

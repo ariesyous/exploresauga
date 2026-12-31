@@ -4,7 +4,7 @@ import { blockShadows } from './textures.ts'
 import { streetFurniture } from './district-props.ts'
 import { districtParking } from './district-parking.ts'
 import { Batch } from './geometry.ts'
-import { drape, baseMesh, expandTerrain, tileWidth, type Relief } from './terrain.ts'
+import { drape, baseMesh, expandTerrain, installTerrain, tileWidth, type Relief } from './terrain.ts'
 import { inRing, type Region, type City, World, type Player } from './world.ts'
 import { downtown, withinCentre, tileKey, sites, modelTile, type Index, type Tile } from './district.ts'
 import type { View } from './render.ts'
@@ -16,8 +16,17 @@ async function read<T>(file: string) {
 }
 
 export async function loadRegion() {
-  const [index, terrain] = await Promise.all([read<Index>('index'), read<Relief>('relief')])
+  // Cooksville overlaps the southern edge of the always-present downtown
+  // road meshes. Grade it before creating those meshes, even at a cold start.
+  const [index, terrain, cooksville] = await Promise.all([
+    read<Index>('index'),
+    read<Relief>('relief'),
+    fetch('./terrain/cooksville.json')
+      .then((r) => (r.ok ? (r.json() as Promise<Relief>) : undefined))
+      .catch(() => undefined),
+  ])
   expandTerrain(terrain)
+  if (cooksville) installTerrain('cooksville', cooksville)
   return index
 }
 
@@ -123,7 +132,12 @@ export class Stream implements Region {
   private async build(key: string) {
     const raw = await read<Tile>(key)
     if (!this.wanted.has(key)) return
-    const { world, land, blocks, streets, features } = modelTile(key, raw, this.index, this.world)
+    const { world, land, blocks, streets, features, glazing, decks } = modelTile(
+      key,
+      raw,
+      this.index,
+      this.world,
+    )
     const meshes: Mesh[] = []
     function nonempty(g: Batch) {
       return g.indices.length > 0
@@ -137,6 +151,20 @@ export class Stream implements Region {
       ] as const) {
         if (!nonempty(g)) continue
         const mesh = this.view.mesh(drape(g), name, shadow)
+        mesh.freezeWorldMatrix()
+        meshes.push(mesh)
+      }
+      if (nonempty(glazing)) {
+        const mesh = drape(glazing).mesh('Station glazing', this.view.scene, this.view.glazing)
+        mesh.freezeWorldMatrix()
+        meshes.push(mesh)
+      }
+      for (const { bridge, batch } of decks) {
+        const mesh = this.view.mesh(
+          drape(batch, 0, (x, z) => bridge.surface(x, z)),
+          bridge.name + ' bridge',
+          false,
+        )
         mesh.freezeWorldMatrix()
         meshes.push(mesh)
       }

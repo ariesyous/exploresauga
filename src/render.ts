@@ -166,7 +166,8 @@ export class View {
     this.sky = this.atmosphere()
     // Let nearer opaque geometry cover the sky and ground before shading those large surfaces.
     scene.setRenderingOrder(0, (a, b) => {
-      const order = (name: string) => (name === 'sky' ? 2 : name === 'parks and water' ? 1 : 0)
+      const order = (name: string) =>
+        name === 'sky' ? 2 : name === 'parks and water' || name === 'terrain' ? 1 : 0
       return order(a.getMesh().name) - order(b.getMesh().name) || a._distanceToCamera - b._distanceToCamera
     })
     this.resize()

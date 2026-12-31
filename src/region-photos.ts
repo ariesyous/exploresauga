@@ -1,3 +1,12 @@
+import { cooksvillePhotos } from './cooksville-photos.ts'
+import type { Photo } from './photos.ts'
+
+// Each group stays within one neighbourhood so nearby tiles can stream
+// while the viewer changes angles without moving the parked player.
+export const localTours: Photo[][] = [cooksvillePhotos]
+export const localPhotos = localTours.flat()
+export const localTour = (id?: string | null) => localTours.find((group) => group.some((p) => p.id === id))
+
 // Each source is the file’s Wikimedia Commons page ID.
 export const regionPhotos: {
   id: string
@@ -76,4 +85,11 @@ export const regionPhotos: {
     source: 68677286,
     license: 'CC BY 2.0',
   },
+  ...localPhotos.map(({ id, title, author, source, year, licence }) => ({
+    id,
+    title: title + ' in ' + year,
+    author,
+    source,
+    license: licence,
+  })),
 ]

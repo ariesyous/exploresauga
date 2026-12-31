@@ -1,4 +1,4 @@
-import { regionPhotos } from './region-photos.ts'
+import { regionPhotos, localTour } from './region-photos.ts'
 import { sites, type Site, withinCentre } from './district.ts'
 import { inRing, type Point } from './world.ts'
 import type { Stream } from './stream.ts'
@@ -192,6 +192,7 @@ export class MunicipalMap {
       s = stops[selected]
     const title = custom ? 'Explore this spot' : s?.name
     const photo = regionPhotos.find((item) => item.id === s?.id)
+    const group = localTour(s?.id)
     const image = photo
       ? `<figure class="regionPhoto"><a href="./photos/${photo.id}.jpg" target="_blank" rel="noopener">
       <img src="./photos/${photo.id}.jpg" alt="${photo.title}" /></a>
@@ -201,7 +202,7 @@ export class MunicipalMap {
       ? `<div class="fact"><button class="otherSites" id="returnToCity">‹ All destinations</button><h3>${title}</h3>
       ${image}<p>${s?.fact ?? 'Fly over the selected spot, then choose a ground mode to land.'}</p>
       <div class="destinations">${s ? '<button class="primary rim" id="localWalk">Walk here</button>' : ''}
-      <button class="primary rim" id="localFly">Fly here</button></div></div>`
+      <button class="primary rim" id="localFly">Fly here</button></div>${group ? '<button class="viewPlace switchMap" id="localCompare">Compare street photos</button>' : ''}</div>`
       : ''
     const list = stops
       .map(
@@ -240,13 +241,14 @@ export class MunicipalMap {
     }
     const button = document.getElementById('localFly')
     if (button) {
-      const choose = async (fly: boolean) => {
+      const choose = async (fly: boolean, compare = false) => {
         if (this.travelling) return
         const dest = s ?? { ...center, x: custom![0], z: custom![1], yaw: 0 }
         h.content.querySelectorAll<HTMLButtonElement>('button').forEach((b) => (b.disabled = true))
-        const active = fly ? button : document.getElementById('localWalk')!
+        const active = fly ? button : document.getElementById(compare ? 'localCompare' : 'localWalk')!
         active.textContent = 'Loading…'
         const ok = await this.travel(dest, fly, button)
+        if (ok && compare) h.tour.start(h.player, dest.id, group)
         if (!ok && h.panel.open && button.isConnected) {
           this.open(selected, custom)
           h.content.querySelector('.fact p')!.textContent =
@@ -256,6 +258,8 @@ export class MunicipalMap {
       button.onclick = () => choose(true)
       const walk = document.getElementById('localWalk')
       if (walk) walk.onclick = () => choose(false)
+      const compare = document.getElementById('localCompare')
+      if (compare) compare.onclick = () => choose(false, true)
       if (matchMedia('(max-width:760px)').matches) button.scrollIntoView({ block: 'nearest' })
     }
   }

@@ -1,3 +1,5 @@
+import { cooksville, cooksvilleBuildings } from './cooksville.ts'
+import { fivepoints, fivepointsBuildings } from './fivepoints.ts'
 import { facade, mechanical, chalk, charcoal, silver } from './architecture.ts'
 import { type Batch, type V, types, tau, cos, sin, tint } from './geometry.ts'
 import { bench, flag, lamp, planter, tree } from './props.ts'
@@ -13,7 +15,8 @@ export interface Neighbourhood {
   pitch: number
   fact: string
   skip?: number[]
-  build(g: Batch, world: World): void
+  custom?: Set<number>
+  build(g: Batch, world: World, glazing?: Batch): void
 }
 const sides = [-1, 1],
   white = 0xf8f6ef,
@@ -1105,5 +1108,27 @@ export const neighbourhoods: Neighbourhood[] = [
     fact: 'This former wartime inspection building on Lakeshore Road East now hosts exhibitions, markets and community events.',
     skip: [179710313],
     build: smallArms,
+  },
+  {
+    id: 'cooksville',
+    name: 'Cooksville GO Station',
+    x: 574.5,
+    z: -1585.5,
+    yaw: -0.507,
+    pitch: -0.264,
+    fact: 'The Milton line runs above Hurontario Street. A footbridge connects Cooksville’s station building and six-storey parking garage to the rail platforms.',
+    custom: cooksvilleBuildings,
+    build: cooksville,
+  },
+  {
+    id: 'five-and-ten',
+    name: 'Five and Ten',
+    x: 729.4,
+    z: -2175.8,
+    yaw: 0.345,
+    pitch: -0.102,
+    fact: 'Dundas Street and Hurontario Street meet in Cooksville. Their old highway numbers, 5 and 10, gave this intersection its nickname.',
+    custom: fivepointsBuildings,
+    build: fivepoints,
   },
 ]

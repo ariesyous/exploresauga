@@ -8,6 +8,7 @@ const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElem
 // A separate camera leaves the player's car, altitude and discoveries untouched.
 export class Tour {
   private observer = new Player()
+  private collection = photos
   private index = 0
   private zoom = 1
   private world: World
@@ -62,13 +63,14 @@ export class Tour {
   get photoOnly() {
     return document.body.dataset.tour === 'photo'
   }
-  start(p: Player, selected?: string) {
+  start(p: Player, selected?: string, collection = photos) {
     this.input.clear()
     if (document.pointerLockElement) document.exitPointerLock()
     el('notice').hidden = true
     this.input.observer = this.observer
-    const index = selected ? photos.findIndex((q) => q.landmark === selected || q.id === selected) : -1
-    this.index = index < 0 ? nearestPhoto(p) : index
+    this.collection = collection
+    const index = selected ? collection.findIndex((q) => q.id === selected || q.landmark === selected) : -1
+    this.index = index < 0 ? nearestPhoto(p, collection) : index
     this.layout('compare')
     this.go(0)
     el('game').focus({ preventScroll: true })
@@ -90,10 +92,10 @@ export class Tour {
     el('game').focus({ preventScroll: true })
   }
   private go(step: number) {
-    this.index = (this.index + step + photos.length) % photos.length
-    const shot = photos[this.index]
+    this.index = (this.index + step + this.collection.length) % this.collection.length
+    const shot = this.collection[this.index]
     el('viewTitle').textContent = shot.title
-    el('sequence').textContent = this.index + 1 + ' / ' + photos.length
+    el('sequence').textContent = this.index + 1 + ' / ' + this.collection.length
     el('photoYear').textContent = String(shot.year)
     const source = el<HTMLAnchorElement>('source'),
       licence = el<HTMLAnchorElement>('licence')
@@ -118,7 +120,7 @@ export class Tour {
     this.frame()
   }
   private frame() {
-    const { x, z, yaw, pitch } = photos[this.index]
+    const { x, z, yaw, pitch } = this.collection[this.index]
     Object.assign(this.observer, { x, z, yaw, pitch })
     this.zoom = 1
     this.changeZoom(1)
@@ -129,7 +131,7 @@ export class Tour {
     el<HTMLAnchorElement>('panorama').href = streetView(this.world.city, this.observer)
   }
   private changeZoom(factor: number) {
-    const shot = photos[this.index]
+    const shot = this.collection[this.index]
     this.zoom = clamp(this.zoom * factor, 0.67, 3)
     this.view.lens = { fov: shot.fov / this.zoom, aspect: shot.aspect }
     this.view.resize()

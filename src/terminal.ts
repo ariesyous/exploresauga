@@ -157,9 +157,9 @@ function platforms(g: Batch) {
 
 // A low floor bus and a taller GO double-decker share the wheel, mirror,
 // bumper and light assemblies. The front windshield faces local -Z.
-function bus(g: Batch, world: World, x: number, z: number, yaw: number, route: number) {
+export function bus(g: Batch, world: World, x: number, z: number, yaw: number, route: number) {
   const { p, box, sign } = facade(g, x, z, yaw)
-  const go = route === 37
+  const go = route === 37 || route === 91
   const d = go ? 6.85 : 6.03,
     roof = go ? 4.05 : 3.12
   const wheel = (s: number, v: number) => {

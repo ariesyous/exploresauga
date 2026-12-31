@@ -247,13 +247,37 @@ export function localSigns(scene: Scene) {
     ['Morguard', '#b8b2a5', '#225da7'],
     ['55 City Centre Drive', '#f2f1ed', '#16181b'],
     ['Kariya Gate', '#134482'],
+    ['Cooksville', '#18201f'],
+    ['West Deck', '#171b1d'],
+    ['East Deck', '#171b1d'],
+    ['MILTON', '#131b1c', '#f47a26'],
+    ['21  MILTON', '#121719', '#f7ad42'],
+    ['28  CONFEDERATION', '#121719', '#f7ad42'],
+    ['Passenger Pick-up', '#333b3c'],
+    ['Buses only', '#aa282c'],
+    ['Platform 1', '#303639'],
+    ['Cooksville', '#225675'],
+    ['Dundas St E', '#134482'],
+    ['Dundas St W', '#134482'],
+    ['HAKIM', '#22242a', '#ef5532'],
+    ['Kusina', '#252b2e', '#ffdc83'],
+    ['SUBWAY', '#12784d', '#ffe272'],
+    ['Cooksville Library', '#085b95'],
+    ['MIDNITE  PHARMACY', '#eeeee5', '#ce2825'],
+    ['Banking Centre', '#932537'],
+    ['RBC Royal Bank', '#00519d', '#fff9db'],
+    ['Min-A-Mart', '#bd1738'],
+    ['PAY2DAY', '#f6c60e', '#191c24'],
+    ['DocuServe etc.', '#f8faf6', '#215692'],
+    ['WirelessDirect', '#1d2c48', '#ecf3f8'],
   ]
-  return texture(scene, 'City Centre signs', 1024, 2048, (g) => {
+  return texture(scene, 'Local signs', 1024, 4096, (g) => {
     g.textAlign = 'center'
     g.textBaseline = 'middle'
     for (const [i, [name, back, ink]] of panels.entries()) {
       g.save()
-      g.translate(0, i * 128)
+      g.translate(512 * Math.floor(i / 32), (i % 32) * 128)
+      g.scale(0.5, 1)
       g.fillStyle = back
       g.fillRect(0, 0, 1024, 128)
       g.fillStyle = ink ?? '#fff'

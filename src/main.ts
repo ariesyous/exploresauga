@@ -1,3 +1,4 @@
+import { localTour } from './region-photos.ts'
 import { Stream, loadRegion } from './stream.ts'
 import { MunicipalMap } from './municipal-map.ts'
 import { photos } from './photos.ts'
@@ -41,7 +42,9 @@ async function boot() {
   const params = new URLSearchParams(location.search)
   const spot = params.get('view')
   const downtownPhoto = photos.some((photo) => photo.id === spot)
-  const visit = params.get('visit') ?? (downtownPhoto ? null : spot)
+  const group = localTour(spot)
+  const localShot = group?.find((p) => p.id === spot)
+  const visit = params.get('visit') ?? (downtownPhoto ? null : (localShot?.landmark ?? spot))
   if (visit && !(await hud.region?.visit(visit))) hud.visit(visit)
   let resized = true
   window.addEventListener('resize', () => {
@@ -68,7 +71,7 @@ async function boot() {
     const steps = Math.max(1, Math.ceil(dt * 60))
     if (!hud.tour.active)
       for (let i = 0; i < steps; i++) traveled += player.step(dt / steps, right, forward, world, brake, up)
-    stream?.update(player)
+    stream?.update(cameraPlayer)
     if (!hud.tour.active) hud.update()
     // With software WebGL a single draw can occupy the CPU for seconds.
     // Let input, menus and physics continue between stationary frames.
@@ -123,6 +126,13 @@ async function boot() {
       document.querySelector<HTMLElement>('#hud')!.hidden = false
       canvas.focus({ preventScroll: true })
       if (spot && downtownPhoto) hud.tour.start(player, spot)
+      else if (
+        spot &&
+        localShot &&
+        stream &&
+        Math.hypot(player.x - localShot.x, player.z - localShot.z) < 100
+      )
+        hud.tour.start(player, spot, group)
       else if (spot) hud.region?.showNearest()
       else if (params.get('map') === 'city') hud.region?.open()
     }

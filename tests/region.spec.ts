@@ -20,7 +20,7 @@ test('visit the harbour, open a reference photo, fly to Pearson, and walk back i
     'true',
   )
   await page.locator('#allCity').click()
-  await expect(page.locator('.citywide .place')).toHaveCount(11)
+  await expect(page.locator('.citywide .place')).toHaveCount(13)
   await page.locator('[data-site=port]').click()
   const photo = page.locator('.regionPhoto img')
   await expect(photo).toHaveAttribute('src', './photos/port.jpg')
@@ -39,5 +39,25 @@ test('visit the harbour, open a reference photo, fly to Pearson, and walk back i
     'aria-pressed',
     'true',
   )
+  expect(failures).toEqual([])
+})
+
+test('compare Cooksville street photos and walk into the square', async ({ page }) => {
+  const failures: string[] = []
+  page.on('pageerror', (e) => failures.push(e.message))
+  await page.goto('./?view=cooksville', { waitUntil: 'commit' })
+  await expect(page.locator('#viewTitle')).toHaveText('Cooksville GO Station')
+  await expect(page.locator('#streetImage')).toBeVisible()
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.locator('#viewTitle')).toContainText('Four Corners')
+  await expect(page.locator('#streetImage')).toHaveAttribute('src', './photos/cooksville-sign.jpg')
+  await expect(page.locator('#streetImage')).toBeVisible()
+  await page.locator('#walkHere').click()
+  await expect(page.getByRole('button', { name: 'Walk', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await page.keyboard.press('v')
+  await expect(page.locator('#sequence')).toHaveText('3 / 3')
   expect(failures).toEqual([])
 })

@@ -234,15 +234,49 @@ export function square(g: Batch, world: World) {
   }
 }
 
+function twist(south: boolean, f: number) {
+  // South accelerates through the pinch and eases off at the top.
+  // The shorter north tower has a nearly constant twist.
+  return south ? -1.07 + 1.12 * f + 2.52 / (1 + Math.exp((0.52 - f) * 9)) : -0.11 + 2.98 * f
+}
+
+// From Dundas Street the two towers are only a few pixels apart. Use their
+// actual changing elliptical sections, without the cost of every balcony.
+export function distantTowers(g: Batch) {
+  for (const [x, z, h] of [
+    [948, 24, 175.6],
+    [954, 94, 157.9],
+  ]) {
+    const first = g.positions.length
+    const p = (level: number, j: number): V => {
+      const angle = twist(x === 948, level / 20)
+      const t = (j * tau) / 18
+      const [u, , v] = yrot(20.28 * cos(t), 0, 13.04 * sin(t), angle)
+      return [x + u, (level * h) / 20, z + v]
+    }
+    for (let i = 0; i < 20; i++)
+      for (let j = 0; j < 18; j++) {
+        g.quad(
+          p(i, j),
+          p(i, j + 1),
+          p(i + 1, j + 1),
+          p(i + 1, j),
+          i === 19 ? 0x909da5 : 0x425563,
+          types.silhouette,
+        )
+        if (i === 19) g.tri(p(20, j), p(20, j + 1), [x, h, z], 0x738896, types.silhouette)
+      }
+    g.foundation(first, x, z)
+  }
+}
+
 export function towers(g: Batch, x: number, z: number, h: number, levels: number) {
   const south = levels === 56
   const dy = (h - 6.5) / levels
   const sides = 56
   for (let i = 0; i <= levels; i++) {
     const f = i / levels
-    // South accelerates through the pinch and eases off at the top.
-    // The shorter north tower has a nearly constant twist.
-    const a = south ? -1.07 + 1.12 * f + 2.52 / (1 + Math.exp((0.52 - f) * 9)) : -0.11 + 2.98 * f
+    const a = twist(south, f)
     const p = (j: number, scale: number, y: number): V => {
       const theta = (tau * j) / sides
       const [u, , v] = yrot(

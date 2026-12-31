@@ -195,7 +195,7 @@ function offices(g: Batch, b: Building) {
 
 export function bespoke(g: Batch, b: Building) {
   if (b.kind === 'exchange') district(g, b)
-  else if (buildingHeights.has(b.id)) offices(g, b)
+  else if (b.id === 31786649 || b.id === 31786650 || b.id === 31786653) offices(g, b)
   else if (b.id === 1169934910 || b.id === 1169934911) mCity(g, b)
   else if (b.id === 47232157 || b.id === 76584386) ovation(g, b)
   else return false

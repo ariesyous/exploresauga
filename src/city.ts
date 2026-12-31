@@ -2,7 +2,7 @@ import { office55 } from './office55.ts'
 import { embankment } from './embankment.ts'
 import { precinct } from './precinct.ts'
 import { campus, campusBuildings } from './campus.ts'
-import { bridges, deckAt, structure, type Bridge } from './bridges.ts'
+import { downtownBridges as bridges, deckAt, structure, type Bridge } from './bridges.ts'
 import { elevation, grade, baseMesh, tileWidth, drape } from './terrain.ts'
 import { terminal, terminalBuildings } from './terminal.ts'
 import { blockShadows } from './textures.ts'
@@ -15,7 +15,7 @@ import { Batch, types, sin, cos, tau, tint } from './geometry.ts'
 import { coupe as car } from './car.ts'
 import { tree, bench, lamp, person, ink, white } from './props.ts'
 import { inRing, random, type Point, World, type City, type Building } from './world.ts'
-import { arts, kariya, mall, square, towers } from './landmarks.ts'
+import { arts, kariya, mall, square, towers, distantTowers } from './landmarks.ts'
 import type { View } from './render.ts'
 
 import { roadShape, isPath, crossings, streetlight } from './streets.ts'
@@ -98,7 +98,7 @@ export class CityScene {
       for (let z = -1536; z < 1740; z += tileWidth) {
         const tile = new Batch()
         baseMesh(tile, x, z)
-        view.mesh(drape(tile, tile.indices.length), 'parks and water', false).freezeWorldMatrix()
+        this.chunk(view.mesh(drape(tile, tile.indices.length), 'terrain', false), false)
       }
     const groups = new Map<string, Batch>()
     const group = (x: number, z: number, id: string) => {
@@ -359,6 +359,26 @@ export class CityScene {
     towers(twin, 954, 94, 157.9, 50)
     twin.foundation(second, 954, 94)
     this.chunk(view.mesh(drape(twin), 'Absolute World'), false)
+    const far = new Batch()
+    distantTowers(far)
+    for (const b of city.buildings) {
+      if (b.height < 61 || b.kind === 'part' || b.id === 76584389 || b.id === 76584402) continue
+      const first = far.positions.length,
+        n = b.p.length
+      const cx = b.p.reduce((s, p) => s + p[0] / n, 0),
+        cz = b.p.reduce((s, p) => s + p[1] / n, 0)
+      if (Math.abs(cx - 950) < 23 && cz > 2 && cz < 117) continue
+      far.polygon(
+        { p: b.p.map(([x, z]): Point => [cx + (x - cx) * 0.92, cz + (z - cz) * 0.92]) },
+        b.height - 0.52,
+        0x70808b,
+        types.silhouette,
+        0,
+      )
+      far.foundation(first, cx, cz)
+    }
+    for (let i = 3; i < far.colors.length; i += 4) far.colors[i] = types.silhouette
+    this.chunk(view.mesh(drape(far, far.indices.length), 'distant skyline', false), false)
     const traffic: Point[] = [
       [1077, -31],
       [968, -32.3],
@@ -533,6 +553,11 @@ export class CityScene {
       for (const g of this.groups) {
         if (streamed && g.mesh.name === 'backdrop') {
           g.mesh.setEnabled(false)
+          continue
+        }
+        if (g.mesh.name === 'terrain' || g.mesh.name === 'distant skyline') {
+          const horizon = g.mesh.name === 'terrain' ? 1345 : 2420
+          g.mesh.setEnabled(Math.hypot(g.x - x, g.z - z) < horizon + g.radius)
           continue
         }
         const range =

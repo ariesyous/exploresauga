@@ -20,14 +20,23 @@ function unpack(grid: Relief) {
   return values
 }
 const centre = unpack(data)
-const fineSize = core.rows.length
-const east = core.x + core.step * (fineSize - 1)
-const north = core.z + core.step * (fineSize - 1)
-const samples = unpack(core)
-const fine = samples.slice()
-function intersects(x0: number, z0: number, x1: number, z1: number) {
-  return x1 > core.x && z1 > core.z && x0 < east && z0 < north
+type Patch = {
+  west: number
+  south: number
+  east: number
+  north: number
+  size: number
+  values: Float32Array
+  original: Float32Array
 }
+const patches = new Map<string, Patch>()
+function intersects(x0: number, z0: number, x1: number, z1: number) {
+  for (const p of patches.values()) {
+    if (x1 > p.west && z1 > p.south && x0 < p.east && z0 < p.north) return true
+  }
+  return false
+}
+
 let heights = centre,
   size = data.rows.length,
   west = data.x,
@@ -35,13 +44,14 @@ let heights = centre,
 
 // At the outer border both triangulations must meet at the exact same height.
 // Resample the original triangles there, including intermediate points on edges.
-function feather() {
+function feather(p: Patch) {
+  const { west: left, south: bottom, east, north, size: fineSize, values: fine, original: samples } = p
   const band = 48
   for (let j = 0; j < fineSize; j++) {
-    const z = core.z + j * core.step
+    const z = bottom + j * core.step
     for (let i = 0; i < fineSize; i++) {
-      const x = core.x + i * core.step
-      const d = Math.min(x - core.x, east - x, z - core.z, north - z)
+      const x = left + i * core.step
+      const d = Math.min(x - left, east - x, z - bottom, north - z)
       if (d >= band) continue
       const k = j * fineSize + i,
         t = d / band
@@ -50,7 +60,30 @@ function feather() {
     }
   }
 }
-feather()
+
+// Keep each measured district independent, with its own border against
+// the citywide grid. Disallow intersecting interiors so load order is irrelevant.
+export function installTerrain(id: string, raw: Relief) {
+  if (patches.has(id)) return
+  const n = raw.rows.length,
+    side = (n - 1) * raw.step
+  if (raw.step !== core.step || n < 2 || raw.x % step || raw.z % step || side % step)
+    throw new Error('Unaligned terrain patch ' + id)
+  if (intersects(raw.x, raw.z, raw.x + side, raw.z + side)) throw new Error('Overlapping terrain patch ' + id)
+  const original = unpack(raw)
+  const patch = {
+    west: raw.x,
+    south: raw.z,
+    east: raw.x + side,
+    north: raw.z + side,
+    size: n,
+    values: original.slice(),
+    original,
+  }
+  feather(patch)
+  patches.set(id, patch)
+}
+installTerrain('centre', core)
 
 // Resample once so adjoining meshes share every 16 m edge. Keep the original
 // downtown grading and feather it into the regional model outside the core.
@@ -83,15 +116,17 @@ export function expandTerrain(raw: Relief) {
       heights[j * size + i] = h
     }
   }
-  feather()
+  for (const patch of patches.values()) feather(patch)
 }
 
 // Metres relative to 150 m above sea level. Interpolate the two actual triangles
 // of the rendered ground, including where a wheel straddles their diagonal.
 type Grade = (x: number, z: number, h: number) => number
 export function elevation(x: number, z: number, profile?: Grade) {
-  if (x >= core.x && z >= core.z && x <= east && z <= north)
-    return interpolate(x, z, fine, fineSize, core.x, core.z, core.step, profile)
+  for (const p of patches.values()) {
+    if (x >= p.west && z >= p.south && x <= p.east && z <= p.north)
+      return interpolate(x, z, p.values, p.size, p.west, p.south, core.step, profile)
+  }
   return interpolate(x, z, heights, size, west, south, step, profile)
 }
 
@@ -157,15 +192,29 @@ export function grade(x: number, z: number, heading: number, half = 1.39, bridge
 // Tile the base on grid lines for frustum culling, with a shared boundary row.
 export const tileWidth = 26 * step
 export function baseMesh(g: Batch, x: number, z: number) {
-  const step = intersects(x, z, x + tileWidth, z + tileWidth) ? core.step : data.step
-  const side = tileWidth / step + 1
-  for (let j = 0; j < side; j++)
-    for (let i = 0; i < side; i++) {
-      const n = g.positions.length / 3
-      g.positions.push(x + i * step, -0.14, z + j * step)
-      g.colors.push(165 / 255, 206 / 255, 114 / 255, types.lawn)
-      g.uv.push(0, 0)
-      if (i && j) g.indices.push(n - side - 1, n - side, n - 1, n - 1, n - side, n)
+  const xs = new Set([x, x + tileWidth]),
+    zs = new Set([z, z + tileWidth])
+  for (const p of patches.values()) {
+    if (x >= p.east || z >= p.north || x + tileWidth <= p.west || z + tileWidth <= p.south) continue
+    for (const a of [p.west, p.east]) if (a > x && a < x + tileWidth) xs.add(a)
+    for (const b of [p.south, p.north]) if (b > z && b < z + tileWidth) zs.add(b)
+  }
+  const u = [...xs].sort((a, b) => a - b),
+    v = [...zs].sort((a, b) => a - b)
+  for (let j = 1; j < v.length; j++)
+    for (let i = 1; i < u.length; i++) {
+      const a = u[i - 1],
+        b = v[j - 1]
+      const spacing = intersects(a, b, u[i], v[j]) ? core.step : step
+      const side = (u[i] - a) / spacing + 1
+      for (let row = b; row <= v[j]; row += spacing)
+        for (let col = a; col <= u[i]; col += spacing) {
+          const n = g.positions.length / 3
+          g.positions.push(col, -0.14, row)
+          g.colors.push(165 / 255, 206 / 255, 114 / 255, types.lawn)
+          g.uv.push(0, 0)
+          if (row > b && col > a) g.indices.push(n - side - 1, n - side, n - 1, n - 1, n - side, n)
+        }
     }
 }
 

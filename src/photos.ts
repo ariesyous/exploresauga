@@ -1,7 +1,7 @@
 import type { City } from './world.ts'
 
 export type Pose = { x: number; z: number; yaw: number; pitch: number }
-type Photo = Pose & {
+export type Photo = Pose & {
   id: string
   title: string
   landmark?: string
@@ -313,9 +313,9 @@ export const photos: Photo[] = [
   },
 ]
 
-export function nearestPhoto({ x, z }: Pose) {
+export function nearestPhoto({ x, z }: Pose, collection = photos) {
   const distance = (p: Photo) => Math.hypot(x - p.x, z - p.z)
-  return photos.reduce((i, p, j) => (distance(p) < distance(photos[i]) ? j : i), 0)
+  return collection.reduce((i, p, j) => (distance(p) < distance(collection[i]) ? j : i), 0)
 }
 
 // Invert the projection in scripts/map.mjs. This opens Maps only on request,

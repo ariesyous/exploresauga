@@ -75,6 +75,15 @@ void main(){
     return;
   }
   vec3 n=normalize(cross(dFdy(pos),dFdx(pos)));
+  if(k==36.){
+    // Distant high-rises remain visible beyond the local streets and treeline.
+    if(d<530.)discard;
+    vec3 tower=c*(.73+.41*abs(dot(n,sun)));
+    float haze=1.-exp(-.00037*d);
+    haze=mix(haze,1.,max(smoothstep(2170.,2420.,d),1.-smoothstep(0.,45.,level)));
+    gl_FragColor=vec4(mix(tower,vec3(.87,.903,.939),haze),1.);
+    return;
+  }
   if(k==12. || k==13.) n=normalize(smoothN);
   if(dot(n,dir)>0.)n=-n;
   float ndl=max(dot(n,sun),0.);
@@ -183,7 +192,7 @@ void main(){
     float u=badge?.5+(tex.x-.5)*.154:tex.x;
     vec2 st=vec2(.5*(floor(row/32.)+clamp(u,.001,.999)),1.-(mod(row,32.)+1.-tex.y)/32.);
     if(row>=64.)st=vec2((1.+clamp(tex.x,0.,1.)*402.)/2048.,1.-(row-64.+26.-tex.y)/32.);
-    vec3 label=row>=71. ? texture2D(localSigns,vec2(tex.x,1.-(row-71.+1.-tex.y)/16.)).rgb
+    vec3 label=row>=71. ? texture2D(localSigns,vec2((floor((row-71.)/32.)+clamp(tex.x,.003,.997))*.5,1.-(mod(row-71.,32.)+1.-tex.y)/32.)).rgb
                        : texture2D(signs,st).rgb;
     bool letters=row==14.||row==17.||row==18.||row==19.;
     if(letters&&label.r<.37)discard;
@@ -222,6 +231,24 @@ void main(){
     vec3 silver=c*(.2+reflected*.99)*(.95+.1*cell);
     vec3 dark=c*(.34+.72*reflected+.18*cell);
     lit=k==27.?mix(silver,vec3(.47,.53,.6),frame):mix(dark,c*.27,frame);
+  }
+  if(k==34.) {
+    // Cooksville garage, expanded aluminium. Two interleaved diamonds
+    // per repeat. Filter to a continuous tint below the pixel threshold.
+    vec2 grid=tex/vec2(.2032,.0889);
+    float footprint=max(fwidth(grid).x,fwidth(grid).y);
+    vec2 folded=abs(fract(grid)-.5);
+    float weave=folded.x+folded.y;
+    float gap=abs(weave-.5);
+    if(footprint<.18 && gap>.16)discard;
+    vec3 sheet=mix(lit,vec3(.86,.869,.873),.54)+env(refl)*.105;
+    lit=mix(sheet*(.81+.31*step(.5,weave)),sheet*.93,smoothstep(.05,.23,footprint));
+  }
+  if(k==35.){
+    vec2 tile=pos.xz/vec2(.28,.52);
+    float id=hash(floor(tile));
+    float grooves=edge(tile,.013);
+    lit*=.55+.39*id+.21*grain(pos.xz)-.188*grooves-.26*step(.87,id);
   }
   if(k==30.){
     vec2 panel=tex/vec2(3.4,3.);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { sites, modelTile, prepareTile, tileKey } from '../src/district.ts'
 import { districtKeys, Stream } from '../src/stream.ts'
-import { expandTerrain, elevation, drape } from '../src/terrain.ts'
+import { expandTerrain, installTerrain, elevation, drape } from '../src/terrain.ts'
 import { inRing, Player, World } from '../src/world.ts'
 import { cityWorld } from '../src/city.ts'
 import city from '../public/city.json' with { type: 'json' }
@@ -20,6 +20,7 @@ const core = [
   [1150, 1000],
 ].map(([x, z]) => [x, z, elevation(x, z)])
 expandTerrain(relief)
+installTerrain('cooksville', JSON.parse(readFileSync('public/terrain/cooksville.json', 'utf8')))
 
 test('the municipal boundary covers Mississauga, including all five runways and the waterfront', () => {
   const area =
@@ -69,7 +70,7 @@ test('the regional elevations meet downtown without a step and resolve the rise 
 test('every neighbourhood opens on clear ground, with finite, grounded geometry and room to drive', () => {
   const centre = cityWorld(city),
     stream = new Stream(index, centre, null)
-  assert.equal(new Set(sites.map((s) => s.id)).size, 10)
+  assert.equal(new Set(sites.map((s) => s.id)).size, 12)
   for (const s of sites) {
     const { x, z, id } = s
     const key = tileKey(x, z)
@@ -146,4 +147,31 @@ test('vehicles fit beneath airport links and the covered drive-through without p
     assert.equal(w.blocked(x, z, 0, 1), false, `street at ${x},${z}`)
     if (roof != null) assert.ok(w.blocked(x, z, roof, 1), `roof at ${x},${z}`)
   }
+})
+
+import { localTours, regionPhotos } from '../src/region-photos.ts'
+import { nearestPhoto } from '../src/photos.ts'
+
+test('each neighbourhood photo links to a nearby arrival, with a clear walking pose and a credited image', () => {
+  const centre = cityWorld(city),
+    stream = new Stream(index, centre, null)
+  const credits = readFileSync('public/region-photos.txt', 'utf8')
+  const ids = new Set()
+  for (const group of localTours)
+    for (const shot of group) {
+      const { x, z, id } = shot
+      assert.ok(!ids.has(id), id)
+      ids.add(id)
+      const site = sites.find((s) => s.id === (shot.landmark ?? id))
+      assert.ok(site && Math.hypot(site.x - x, site.z - z) < 100, id)
+      assert.equal(group[nearestPhoto(shot, group)], shot)
+      const image = 'photos/' + id + '.jpg'
+      assert.ok(credits.includes(image) && credits.includes(shot.author), id)
+      assert.ok(readFileSync('public/' + image).length > 5000, id)
+      assert.ok(regionPhotos.some((photo) => photo.id === id && photo.source === shot.source))
+      for (const key of districtKeys(x, z, 180).filter((k) => index.tiles.includes(k))) {
+        if (!stream.tiles.has(key)) stream.tiles.set(key, modelTile(key, read(key), index, centre))
+      }
+      assert.equal(centre.blocked(x, z), false, id)
+    }
 })

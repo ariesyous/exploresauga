@@ -1,3 +1,5 @@
+import { regionalBridges, structure } from './bridges.ts'
+import { creekSpan } from './cooksville-creek.ts'
 import { Batch, types, tint, yrot, offset, type V } from './geometry.ts'
 import { inRing, random, World, type Building, type Road, type Point, type City } from './world.ts'
 import { isPath } from './streets.ts'
@@ -17,7 +19,8 @@ export type Site = {
   pitch: number
   fact: string
   skip?: number[]
-  build: (g: Batch, world: World) => void
+  custom?: Set<number>
+  build: (g: Batch, world: World, glazing?: Batch) => void
 }
 export const sites: readonly Site[] = neighbourhoods
 export type Tile = Pick<City, 'buildings' | 'surfaces' | 'roads'>
@@ -198,13 +201,25 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
   const streets = new Batch(),
     land = new Batch(),
     blocks = new Batch(),
-    features = new Batch()
+    features = new Batch(),
+    glazing = new Batch()
   const canopies = driveways(city, features)
-  const world = new World(city, undefined, true)
+  const locations = sites.filter((s) => tileKey(s.x, s.z) === key)
+  const custom = new Set(locations.flatMap((s) => (s.custom ? [...s.custom] : [])))
+  const world = new World(city, custom, true)
   for (const canopy of canopies) world.obstacle(canopy)
   airportAccess(world, features)
   const [ix, iz] = key.split('_').map(Number)
-  for (const s of sites) if (tileKey(s.x, s.z) === key) s.build(features, world)
+  for (const s of locations) s.build(features, world, glazing)
+  const decks = regionalBridges
+    .filter((b) => tileKey(b.x, b.z) === key)
+    .map((bridge) => {
+      const batch = new Batch()
+      if (bridge.buildDeck) bridge.buildDeck(batch, world)
+      else structure(batch, bridge, world)
+      return { bridge, batch }
+    })
+  if (key === '1_-2') creekSpan(features, world)
   if (key === '4_-7') arsenal(features, world)
   if (index.runways?.length) airport(features, world, index.runways, ix, iz)
   let remaining = 1150
@@ -232,7 +247,22 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
         break
     }
   }
-  for (const r of city.roads) road(streets, r)
-  buildings(blocks, city.buildings)
-  return { world, land, streets, blocks, features }
+  for (const r of city.roads) {
+    // These rail alignments and the grade-separated station links have
+    // individual spans. Leave the mapped paths in the overhead map.
+    if (key === '0_-2') {
+      if (r.kind === 'rail' && r.name === 'Galt Subdivision') continue
+      if (
+        r.kind === 'footway' &&
+        r.layer &&
+        r.p.some(([x, z]) => x > 449 && x < 615 && z < -1472 && z > -1516)
+      )
+        continue
+    }
+    if (key === '1_-2' && r.kind === 'rail' && r.name === 'Galt Subdivision' && r.layer === 1) continue
+    const span = decks.find(({ bridge }) => bridge.carries(r))
+    road(span?.batch ?? streets, r)
+  }
+  buildings(blocks, custom.size ? city.buildings.filter((b) => !custom.has(b.id)) : city.buildings)
+  return { world, land, streets, blocks, features, glazing, decks }
 }

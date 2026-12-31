@@ -34,6 +34,7 @@ https://open.canada.ca/en/open-government-licence-canada
 https://github.com/ariesyous/exploresauga/blob/main/scripts/terrain.py
 https://github.com/ariesyous/exploresauga/blob/main/scripts/core-terrain.py
 https://github.com/ariesyous/exploresauga/blob/main/scripts/outer_terrain.py
+https://github.com/ariesyous/exploresauga/blob/main/scripts/district-terrain.py
 https://github.com/ariesyous/exploresauga/blob/main/scripts/district-heights.py
 
 Software and fonts distributed with this site
@@ -52,6 +53,9 @@ Grass Ground diffuse, grass.jpg
 https://polyhaven.com/a/grass_ground
 Potsdamer Platz, reflections.jpg (used for glass and paint reflections)
 https://polyhaven.com/a/potsdamer_platz
+
+Cladding reference for Cooksville GO Station
+https://amicoarchitectural.com/projects/cooksville-go-station-expanded-mesh-parking-garage-screen/
 
 Neighbourhood photographs from Wikimedia Commons
 Full credits, source files and licences are in region-photos.txt.
