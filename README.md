@@ -1,17 +1,41 @@
-# ExploreSauga
+<h1 align="center">
+  <a href="https://ariesyous.github.io/exploresauga/"><img src="public/exploresauga-social.jpg" width="960" alt="ExploreSauga — Mississauga in 3D, with the twisting Absolute World towers seen from the game"></a>
+</h1>
 
-[Play ExploreSauga](https://ariesyous.github.io/exploresauga/)
+<p align="center">
+  <strong><a href="https://ariesyous.github.io/exploresauga/">Play&nbsp;now</a></strong> &nbsp;·&nbsp;
+  <a href="https://ariesyous.github.io/exploresauga/?map=city">City&nbsp;map</a> &nbsp;·&nbsp;
+  <a href="https://ariesyous.github.io/exploresauga/?view=absolute">Street&nbsp;photos</a> &nbsp;·&nbsp;
+  <a href="#controls">Controls</a> &nbsp;·&nbsp;
+  <a href="#run-locally">Run&nbsp;locally</a>
+</p>
 
-Explore Mississauga in a free Babylon.js game. The playable map follows the municipal boundary from the Lake Ontario waterfront to the airport and the western edge at Ninth Line. Start on Burnhamthorpe Road West looking toward Absolute World. Drive through the city, walk, ride a bicycle or scooter, or fly at up to 135 km/h. Discover the twin towers, Celebration Square, the Civic Centre, Living Arts Centre, Square One, Kariya Park, City Centre Transit Terminal, Sheridan College and Cineplex Cinemas.
+**Explore Mississauga from the sidewalk to the skyline.** Start in a car on Burnhamthorpe Road West facing Absolute World. Drive across the city, explore on foot, ride a bike or scooter, or fly at up to **250 km/h**. Nearby streets load as you travel from Lake Ontario to Pearson Airport.
 
-Start on foot at [MiWay platform D](https://ariesyous.github.io/exploresauga/?visit=terminal), [Sheridan College](https://ariesyous.github.io/exploresauga/?visit=sheridan), [Cineplex](https://ariesyous.github.io/exploresauga/?visit=cineplex) or [Square One Entrance 7](https://ariesyous.github.io/exploresauga/?visit=entrance-7). Select a landmark on the map and choose **Walk here** or **Fly here** to change locations.
+ExploreSauga is a free, single-player [Babylon.js](https://www.babylonjs.com/) game for phones and computers with WebGL&nbsp;2. No account or installation required. Your browser saves settings and landmark cards locally when storage is available.
 
-On the City Centre map, select **Square One** for six more starting points. Start at [Simons](https://ariesyous.github.io/exploresauga/?visit=simons), [The Rec Room](https://ariesyous.github.io/exploresauga/?visit=rec-room), [Entrance 8](https://ariesyous.github.io/exploresauga/?visit=entrance-8) or [Entrance 9](https://ariesyous.github.io/exploresauga/?visit=entrance-9). To drive under the west wing, start at the [south entrance](https://ariesyous.github.io/exploresauga/?visit=p5-south) or [north entrance](https://ariesyous.github.io/exploresauga/?visit=p5-north) to P5, select **Drive** and accelerate.
+## Pick a starting point
 
-Open the [city map](https://ariesyous.github.io/exploresauga/?map=city) with **G** or the compass. Click a spot inside the outline to fly there, or pick a numbered destination to see a photograph and arrive on foot. Travel between places without opening the map by driving or flying past the old City Centre boundary. The game loads nearby streets as you move.
-
-| Area | Start on foot |
+| Where | What to try |
 | --- | --- |
+| **Absolute Avenue** | Look up at [Absolute World](https://ariesyous.github.io/exploresauga/?visit=towers), then cross from the [shops at 4033 Hurontario](https://ariesyous.github.io/exploresauga/?visit=4033) to the [retaining wall](https://ariesyous.github.io/exploresauga/?visit=retaining-wall). |
+| **Square One** | Start at [Entrance 7](https://ariesyous.github.io/exploresauga/?visit=entrance-7) or choose **Drive** at the [south entrance to P5](https://ariesyous.github.io/exploresauga/?visit=p5-south) to pass under the west wing. |
+| **City Centre** | Step onto [MiWay platform D](https://ariesyous.github.io/exploresauga/?visit=terminal), visit [Sheridan College](https://ariesyous.github.io/exploresauga/?visit=sheridan) or head to [Cineplex](https://ariesyous.github.io/exploresauga/?visit=cineplex). |
+| **Port Credit** | Start at the [lighthouse](https://ariesyous.github.io/exploresauga/?visit=port) and follow the waterfront toward [Credit Village pier](https://ariesyous.github.io/exploresauga/?visit=credit-village). |
+| **Pearson Airport** | Visit [Terminal 1 arrivals](https://ariesyous.github.io/exploresauga/?visit=pearson-arrivals) or switch to **Fly** near the [control tower](https://ariesyous.github.io/exploresauga/?visit=pearson). |
+
+**Find the 10 City Centre landmarks.** Follow the dotted line toward a star and get close to street level to collect its card. Driving past the south tower on Burnhamthorpe Road East counts toward Absolute World. Resetting your position keeps your cards.
+
+<details>
+<summary><strong>More entrances, neighbourhoods and trails</strong></summary>
+
+Select a landmark on the local map and choose **Walk here** or **Fly here**. On the [city map](https://ariesyous.github.io/exploresauga/?map=city), choose any spot inside the outline to fly there or select a numbered destination to see its photograph.
+
+| Area | Starting points |
+| --- | --- |
+| Square One | [Simons](https://ariesyous.github.io/exploresauga/?visit=simons), [The Rec Room](https://ariesyous.github.io/exploresauga/?visit=rec-room), [Entrance 8](https://ariesyous.github.io/exploresauga/?visit=entrance-8), [Entrance 9](https://ariesyous.github.io/exploresauga/?visit=entrance-9) and [P5 north](https://ariesyous.github.io/exploresauga/?visit=p5-north) |
+| Civic Centre | [Jubilee Garden](https://ariesyous.github.io/exploresauga/?visit=jubilee), [arcade](https://ariesyous.github.io/exploresauga/?visit=arcade) and [amphitheatre](https://ariesyous.github.io/exploresauga/?visit=amphitheatre) |
+| Mississauga Executive Centre | [Fountain](https://ariesyous.github.io/exploresauga/?visit=speck) and [covered driveway](https://ariesyous.github.io/exploresauga/?visit=mec-1) |
 | Cooksville | [GO Station](https://ariesyous.github.io/exploresauga/?visit=cooksville) and [Five and Ten](https://ariesyous.github.io/exploresauga/?visit=five-and-ten) |
 | Port Credit harbour | [Lighthouse](https://ariesyous.github.io/exploresauga/?visit=port), [Credit Village pier](https://ariesyous.github.io/exploresauga/?visit=credit-village) and [Port Credit Harbour Marina](https://ariesyous.github.io/exploresauga/?visit=port-marina) |
 | Port Credit village | [St. Lawrence Starch](https://ariesyous.github.io/exploresauga/?visit=starch), [library](https://ariesyous.github.io/exploresauga/?visit=port-library), [arena](https://ariesyous.github.io/exploresauga/?visit=port-arena) and [GO station](https://ariesyous.github.io/exploresauga/?visit=port-go) |
@@ -29,55 +53,65 @@ Open the [city map](https://ariesyous.github.io/exploresauga/?map=city) with **G
 | Small Arms | [Inspection Building](https://ariesyous.github.io/exploresauga/?visit=arms) and [gallery courtyard](https://ariesyous.github.io/exploresauga/?visit=arms-gallery) |
 | Northeast | [Paramount Fine Foods Centre](https://ariesyous.github.io/exploresauga/?visit=paramount) |
 
-The game runs in a WebGL 2 browser on a phone or computer. There's no account, paid API or multiplayer server. Landmark cards and settings are saved in this browser when local storage is available.
+</details>
 
 ## Controls
 
+Touch controls appear automatically on touchscreens. Use **Settings → Show touch controls** to turn them on or off. You can move and look at the same time. In the car, swipe the scene to look around while steering.
+
 | Action | Keyboard and mouse | Touch |
 | --- | --- | --- |
-| Accelerate | W or ↑ | Gas |
-| Steer | A and D or ← and → | Left slider |
-| Brake, then reverse | Hold S or ↓ | Hold Brake |
-| Handbrake | Space | Use the brake pedal |
-| Walk or ride | WASD or arrow keys | Left joystick |
-| Toggle first-person and third-person view | C | Camera button |
-| Look around | Drag, or turn with Q and E | Drag the scene |
-| Fly forward, backward or sideways | 5, then WASD or arrows | Fly, then left joystick |
-| Climb or descend | Space or Shift | Up or Down |
-| Level the flight camera | C | Camera button |
-| Walk, bike, scooter, drive, fly | 1, 2, 3, 4, 5 | Tap a travel mode |
-| Street photos | V, then ← or → | Tap Street photos, then the arrows |
-| Zoom or reset a street view | Scroll or + / −, R to reset | Tap +, − or the reset arrow |
-| Local map | M | Tap the minimap |
-| All Mississauga | G | Tap the compass |
-| Discovered cards | L | Tap the star counter |
-| Return to Burnhamthorpe Road West | R | Tap the reset arrow |
-| How to play | H | Tap the question mark |
+| Walk, bike, scooter, drive, fly | `1` to `5`, in order | Tap a mode along the bottom |
+| Move on foot, ride or fly | `WASD` or arrow keys | Left stick |
+| Look around | Drag or turn with `Q` / `E` | Right stick or swipe the scene |
+| Accelerate and steer | `W` and `A` / `D` or arrow keys | Gas and the left slider |
+| Brake, then reverse | Hold `S` or `↓` | Hold Brake |
+| Handbrake | `Space` | Hold both pedals |
+| Climb or descend in flight | `Space` / `Shift` | Up / Down |
+| Switch camera or level the flight view | `C` | Camera button |
+| Local map / city map | `M` / `G` | Minimap / compass |
+| Landmark cards / help | `L` / `H` | Star counter / question mark |
+| Street photos | `V`, then `←` / `→` | Street photos, then the arrows |
+| Zoom or reset a photo view | Scroll or `+` / `−`, then `R` to reset | Tap +, − or the reset arrow |
+| Return to Burnhamthorpe | `R` | Reset arrow outside the photo viewer |
 
-The car starts in drive. Steering becomes more sensitive as you slow down. Drag to look around and the camera will follow the car again once you move. Stop in an open spot to switch back to the car from another travel mode.
+### Flight and camera
 
-In the core, **Street photos** opens the nearest of 25 locations. Compare [Robert Speck at night in 2012](https://ariesyous.github.io/exploresauga/?view=speck) with the daytime crossing, then visit the [fountain](https://ariesyous.github.io/exploresauga/?visit=speck) or the [covered driveway](https://ariesyous.github.io/exploresauga/?visit=mec-1). The [Square One aerial comparison](https://ariesyous.github.io/exploresauga/?view=square-aerial) places you above the mall’s south side. It shows the Exchange District construction site as it looked in that photograph. **Walk here** takes you to Entrance 3 and restores the modern skyline. Cooksville, Port Credit, Streetsville, Meadowvale, Pearson, Erin Mills, Malton, Clarkson GO, Lakeview, the western waterfront and Erindale each have a local photo tour. From an aerial view, **Walk here** places you at a nearby ground entrance. Try the [Four Corners sign](https://ariesyous.github.io/exploresauga/?view=cooksville-sign), [view across the Credit River](https://ariesyous.github.io/exploresauga/?view=port), [Lakeshore West platforms](https://ariesyous.github.io/exploresauga/?view=port-platforms) or [Montreal House](https://ariesyous.github.io/exploresauga/?view=montreal-house). Elsewhere the button opens the nearest destination card. See the [neighbourhood photo credits](public/region-photos.txt) and [district field notes](docs/districts.md) for sources, coverage and limitations. Compare a dated photograph with the interactive city, drag to look around in 3D or switch to the full photo. Close the viewer to resume your ride, or choose **Walk here** to continue on foot. Landmark cards with a matching photograph have a **Street photos** button. Direct links work too, including [Absolute World](https://ariesyous.github.io/exploresauga/?view=absolute), [Hurontario at Absolute Avenue](https://ariesyous.github.io/exploresauga/?view=hurontario), [Square One](https://ariesyous.github.io/exploresauga/?view=entrance-3), [the fare hall](https://ariesyous.github.io/exploresauga/?view=concourse) and [Sheridan](https://ariesyous.github.io/exploresauga/?view=sheridan).
+**Fly** starts about 96 m above the ground. Set **Settings → Flight speed** from **15 to 250 km/h** in 5 km/h steps. New players start at the maximum. If you previously saved a lower limit, move the slider all the way right to reach 250. The speed limit includes climbing and diagonal movement.
 
-Walk through [Jubilee Garden](https://ariesyous.github.io/exploresauga/?visit=jubilee), the [Civic Centre arcade](https://ariesyous.github.io/exploresauga/?visit=arcade) and the [amphitheatre](https://ariesyous.github.io/exploresauga/?visit=amphitheatre). Check the [Living Arts Centre from above](https://ariesyous.github.io/exploresauga/?view=arts-aerial) or [from the reflecting pool](https://ariesyous.github.io/exploresauga/?view=arts-reflection).
+By default, looking around keeps your flight level. Enable **Fly where you look** to climb or dive as you move forward. Choose a ground mode above a clear spot to land. Descend below 5 m to collect landmark cards.
+
+Moving up looks up. In **Settings**, you can change sensitivity, invert either axis, disable camera recentering while driving or reduce the view distance on slower devices. On supported computers, enable **Click to lock mouse**, click the scene, then use `Esc` to release it.
+
+## Compare the city with photographs
+
+**Street photos** pairs a real photograph with a nearby 3D view. Drag to adjust the view, close it to resume your ride or choose **Walk here** to arrive on foot. From an aerial view, you land at a nearby entrance.
+
+- **Downtown** · Compare [Hurontario at Absolute Avenue](https://ariesyous.github.io/exploresauga/?view=hurontario), [Square One from above](https://ariesyous.github.io/exploresauga/?view=square-aerial), [Entrance 3](https://ariesyous.github.io/exploresauga/?view=entrance-3), [the fare hall](https://ariesyous.github.io/exploresauga/?view=concourse) and [Sheridan](https://ariesyous.github.io/exploresauga/?view=sheridan).
+- **Across the city** · Try [Four Corners](https://ariesyous.github.io/exploresauga/?view=cooksville-sign), [the Credit River](https://ariesyous.github.io/exploresauga/?view=port), [Lakeshore West platforms](https://ariesyous.github.io/exploresauga/?view=port-platforms) or [Montreal House](https://ariesyous.github.io/exploresauga/?view=montreal-house).
+- **Different perspectives** · See [Robert Speck at night in 2012](https://ariesyous.github.io/exploresauga/?view=speck) and the Living Arts Centre [from above](https://ariesyous.github.io/exploresauga/?view=arts-aerial) or [from the reflecting pool](https://ariesyous.github.io/exploresauga/?view=arts-reflection).
+
+Some photos predate the buildings you see today. In the Square One aerial comparison, the Exchange District appears under construction. Choose **Walk here** to return to the modern skyline at Entrance 3. See the [district field notes](docs/districts.md) for survey dates, sources and known gaps.
 
 The Google Street View link opens an external panorama near your virtual location if one is available. The game uses the model coordinates and direction. It does not request device location or contact Google during play.
 
-Flight starts at 96 m. Look around while flying level, or enable **Fly where you look** to climb and dive with W. The speed limit applies across all three axes. The dial shows speed in km/h and height above the ground in metres. Pick a ground mode over a clear spot to land. To jump to a viewpoint, open the map, select a landmark and choose **Fly here**. Approach within 5 m of the ground to discover a landmark.
+## Run locally
 
-Moving the mouse up looks up. In Settings you can invert each axis separately, adjust sensitivity, disable recentering in the car, set the top flight speed between 15 and 135 km/h and enable continuous mouse look on supported desktop browsers. Click the scene to lock the mouse and press Escape to release it.
-
-Follow the distance marker to get within range of each star. Driving past the south tower along Burnhamthorpe Road East also counts toward Absolute World. The dotted line shows the direction to the destination. Find a way around buildings and water. You can select any destination on the city map and change travel modes at any time. The gear menu offers lighter graphics, ambient motion controls and camera sensitivity.
-
-## Develop and test
-
-Use Node.js 24 and npm. The map is included.
+Use **Node.js 24** and npm. The repository includes the map and runtime assets. No API keys, paid services or separate map imports are needed.
 
 ```sh
+git clone https://github.com/ariesyous/exploresauga.git
+cd exploresauga
 npm ci
 npm run dev
 ```
 
-Check the map, collision and movement logic, then type-check and build the static site.
+Open the URL printed by Vite. The game fetches map data over HTTP, so serve the site through Vite or another web server.
+
+<details>
+<summary><strong>Test, build and deploy to GitHub Pages</strong></summary>
+
+Run the movement, geometry and map tests, then type-check and build the static site.
 
 ```sh
 npm test
@@ -85,28 +119,46 @@ npm run build
 npm run preview
 ```
 
-Playwright tests serve the production build at the GitHub Pages subpath. Install the browsers once for your environment.
+Stop the preview before running Playwright. The tests start their own server under the Pages subpath and check desktop and touch controls, map travel, photo comparisons and social previews.
 
 ```sh
 npx playwright install --with-deps chromium firefox webkit
 npm run test:browser
 ```
 
-To use an installed Chromium executable on Linux, run `CHROMIUM_PATH=/usr/bin/chromium npm run test:browser -- --project=chromium`. WebKit and touch emulation provide useful checks alongside real-device testing.
+On Linux, use `CHROMIUM_PATH=/usr/bin/chromium npm run test:browser -- --project=chromium` to run against an installed Chromium. Set `TEST_PAGES=true` to test the published game.
 
-## Publish
+Set **Settings → Pages → Source** to **GitHub Actions**. The [Pages workflow](.github/workflows/pages.yml) tests pull requests and publishes `dist/` after the build and Chromium tests pass on `main`. The [cross-browser workflow](.github/workflows/browsers.yml) checks Firefox and WebKit on pull requests or by manual request.
 
-In GitHub Pages settings, use **GitHub Actions** as the source. The Pages workflow tests pull requests and deploys the contents of `dist/` after a successful build and Chromium tests on `main`. You can also run it manually on `main`. The cross-browser workflow checks Firefox and WebKit on pull requests and on demand. Enable **Check the published GitHub Pages build** in a manual run to test the live site. The same option works locally with `TEST_PAGES=true npm run test:browser`.
+The [link preview](public/exploresauga-social.jpg) is a 1200 × 630 JPEG under 128 KB. If you host a fork, update the absolute Open Graph and Twitter URLs in [index.html](index.html), the expected site in [the preview tests](tests/social.spec.ts) and the source link in [Settings](src/hud.ts).
 
-All runtime assets use relative URLs and ship with the game. No secrets or map downloads are required for a regular build. Use a web server to serve the files, since the app fetches the map with HTTP.
+</details>
+
+## Licence and data
+
+ExploreSauga’s original game code is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). The in-game Settings panel links to the [source code](https://github.com/ariesyous/exploresauga) and the full licence.
+
+The following materials retain their own terms.
+
+| Material | Source and terms |
+| --- | --- |
+| Streets and buildings | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), with supplemental [Microsoft footprints](https://github.com/microsoft/GlobalMLBuildingFootprints) under [CDLA Permissive 2.0](public/districts/CDLA-Permissive-2.0.txt) |
+| Elevation and surface heights | Natural Resources Canada under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada) |
+| Photographs and textures | [City Centre credits and Poly Haven assets](public/credits.txt) · [Neighbourhood photo credits](public/region-photos.txt) |
+| Libraries and fonts | [Babylon.js](public/licenses/Babylon.md) · [Earcut](public/licenses/Earcut.txt) · [Inter and other font licences](public/licenses/) |
 
 ## Geography and assets
+
+One world unit represents one metre. OpenStreetMap supplies the street grid and footprints. The model uses elevation surveys and photographic references where available. Some façades, heights, grades and construction details are estimates. Use a navigation app for real trips.
+
+<details>
+<summary><strong>City Centre modelling and visual references</strong></summary>
 
 [Map data](public/city.json) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licensed under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The derived database includes the source timestamp, bounding box, coordinate origin, grid rotation and playable limits. It is distributed separately from the game code. [Third-party notices](public/credits.txt) cover the renderer, triangulation library, typeface, and locally hosted CC0 sky, road and reflection textures from Poly Haven.
 
 The importer projects longitude and latitude to local metres, rotates the city grid around Celebration Square and rounds to decimetres. One world unit represents one metre. The street layout and footprints are based on the extract. Heights and widths use recorded values with estimates where needed. The two Absolute World towers use individual rotating elliptical floor plates, balcony bands and roof crowns. Square One uses the main footprint plus 26 mapped building parts. The model includes the south and west atria, skylights, the Food District frontage, a pedestrian bridge to P1, two parking decks and entrances 1, 3, 4, 7, 8 and 9. The landmark marker is at the south approach to Entrance 3. The Hurontario streetscape uses the mapped light-rail construction alignment, platform footprints and MiWay stop positions. The rail construction layout is illustrative. The game does not track the current phase of construction or store occupancy.
 
-Visual references include Wikimedia Commons photographs of [Square One from above](https://commons.wikimedia.org/wiki/File:Aerial_view_of_Square_One_Shopping_Centre_2022.jpg), [Entrance 3](https://commons.wikimedia.org/wiki/File:Square_One_Shopping_Centre,_Mississauga._Main_entrance.jpg), [Entrance 7](https://commons.wikimedia.org/wiki/File:Square_One_Shopping_Centre_Entrance_7_2021.jpg), [the covered walkway](https://commons.wikimedia.org/wiki/File:Square_One_Shopping_Centre_looking_northwest,_Mississauga_2026.jpg) and [Absolute World from the southwest](https://commons.wikimedia.org/wiki/File:Absolute_Towers_Mississauga._South-west_view.jpg). The viewer serves 20 unmodified Wikimedia Commons previews on demand. [Photo credits](public/credits.txt) list each author, original file and licence. These are independent photographs taken in different years, and the 3D camera positions and framing are approximate.
+Visual references include Wikimedia Commons photographs of [Square One from above](https://commons.wikimedia.org/wiki/File:Aerial_view_of_Square_One_Shopping_Centre_2022.jpg), [Entrance 3](https://commons.wikimedia.org/wiki/File:Square_One_Shopping_Centre,_Mississauga._Main_entrance.jpg), [Entrance 7](https://commons.wikimedia.org/wiki/File:Square_One_Shopping_Centre_Entrance_7_2021.jpg), [the covered walkway](https://commons.wikimedia.org/wiki/File:Square_One_Shopping_Centre_looking_northwest,_Mississauga_2026.jpg) and [Absolute World from the southwest](https://commons.wikimedia.org/wiki/File:Absolute_Towers_Mississauga._South-west_view.jpg). The City Centre viewer serves unmodified Wikimedia Commons previews on demand. [Photo credits](public/credits.txt) list each author, original file and licence. These are independent photographs taken in different years, and the 3D camera positions and framing are approximate.
 
 The [4033 Hurontario shops](https://ariesyous.github.io/exploresauga/?visit=4033) follow OSM way 57827130. The roof is about 157.1 m above sea level. The glass balconies use the [2012 south corner view](https://commons.wikimedia.org/?curid=38343210) and the 2024 view from Burnhamthorpe. [Therapic](https://www.therapic.ca/physiotherapy-in-hurontario) lists Unit 1. A [view from across Hurontario](https://ariesyous.github.io/exploresauga/?visit=4033-front) shows the two offset rows of balcony dividers and the market windows. The [frontal reference](https://tours.vision360tours.ca/60-absolute-avenue-unit-5501-mississauga/) shows the building during LRT construction. The shopfront combines older tenants with more recent map labels. Sign colours, bay widths and displays are estimates. The [west sidewalk](https://ariesyous.github.io/exploresauga/?visit=retaining-wall) has a separate collision edge, block retaining wall, grass bank, pine line and 55 City Centre Drive sign. The [2024 reference](https://commons.wikimedia.org/?curid=156154900) establishes the wall type and surroundings. The 0.69 m cap height and wall endpoints are estimates. Both sides are accessible from the Absolute World card. The 55 City Centre Drive model uses the separate tower and podium footprints.
 
@@ -116,7 +168,10 @@ The four towers of the Mississauga Executive Centre and 1 and 33 City Centre Dri
 
 The [City Centre Transit Terminal](https://ariesyous.github.io/exploresauga/?view=terminal) has a walkable fare hall and covered platforms. The Square One GO stops are separate, north of Rathburn. The model uses an at-grade walk to the mall in place of the underground connection. Parked MiWay and GO buses are scenery. The signs and queues do not represent live operations. The [Sheridan campus](https://www.sheridancollege.ca/about/campus-locations/hmc) includes the [Student Centre](https://www.sheridancollege.ca/about/campus-locations/hmc/student-centre), the street crossing and the roundabout. [Cineplex](https://www.cinematreasures.org/theaters/43413) follows the curved Coliseum footprint and [entrance façade](https://www.cinematreasures.org/theaters/43413/photos/332305). These buildings and the mall have exterior models. Traffic is scenery and does not simulate road rules or moving vehicle collisions. This game is unsuitable for real-world navigation.
 
-### Citywide coverage
+</details>
+
+<details>
+<summary><strong>Citywide coverage and district imports</strong></summary>
 
 Outside the two-kilometre central square, the game streams 389 one-kilometre tiles covering the roughly 298 km² municipal boundary. The [district index](public/districts/index.json) carries the boundary, main roads, water, large parks and all five Pearson runways. The [tiles](public/districts/) contain 78,869 road, path and railway fragments, 18,300 surface polygons and 123,913 building footprints before the central and landmark models take precedence. Each tile has its own spatial index. Nearby parking bays follow mapped service roads. Details such as parked cars, tree placement, terrain grading at grade-separated crossings and runway markings are illustrative. The named sites have custom geometry. The rest uses recurring materials, estimated dimensions and generated roofs. Some areas have incomplete mapping.
 
@@ -124,7 +179,10 @@ The [Ontario extract](https://download.geofabrik.de/north-america/canada/ontario
 
 To regenerate the wider map, follow the download and extraction commands in [municipality.py](scripts/municipality.py). Run [district-heights.py](scripts/district-heights.py) and [outer_terrain.py](scripts/outer_terrain.py) after that importer. The tools use Python, NumPy, SciPy, rasterio, pyproj, Shapely 2.1 or newer, osmium and the Osmium CLI. The terrain and height importers sample the same HRDEM mosaic as downtown. The height pass compares surface and ground returns at 4 m spacing for untagged buildings, retaining the estimate if the sample is inconclusive.
 
-### Terrain
+</details>
+
+<details>
+<summary><strong>Terrain surveys, elevation grids and map updates</strong></summary>
 
 The [terrain grid](src/relief.json) is derived from Natural Resources Canada’s [one-metre HRDEM mosaic](https://datacube.services.geo.ca/api/collections/hrdem-mosaic-1m), tile 8_2, under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada). The [City Centre grid](src/core-relief.json) covers 1,664 m on each side with 4 m spacing, preserving the Cooksville Creek valley and the changes of grade around Square One, Sheridan and Absolute Avenue. Its outer 48 m blend into a 16 m grid around downtown. A separate [Cooksville and Mississauga Valley grid](public/terrain/cooksville.json) has the same spacing and extent. To regenerate it run `python3 scripts/district-terrain.py cooksville --output public/terrain/cooksville.json`. Port Credit adds a [2,080 m square](public/terrain/port.json) at 4 m spacing, loaded on approach. Rebuild it with `python3 scripts/port_terrain.py --output public/terrain/port.json`. The [Streetsville grid](public/terrain/streetsville.json) covers 2,912 m on each side, also at 4 m spacing. Rebuild it with `python3 scripts/streetsville_terrain.py --output public/terrain/streetsville.json`.
 
@@ -149,3 +207,5 @@ The [regional grid](public/districts/terrain16.bin) uses the 16 m overview of NR
 To rebuild, install NumPy, SciPy, rasterio and pyproj in a Python environment and run `python3 scripts/terrain.py` and `python3 scripts/core-terrain.py`. Each script requests the relevant range of the public terrain GeoTIFF. You can also supply a local crop in the source projection as the first argument. No elevation service, imagery key or Python installation is needed to play or deploy.
 
 To update the map, run the **Refresh the City Centre map** workflow and review the resulting `city-centre` artifact, or run `npm run map` locally with curl and Overpass access. For a previously downloaded Overpass JSON response, run `npm run map -- path/to/response.json`. The update is deliberately separate from deployment. Check the resulting map, run the tests and commit the reviewed snapshot. Changes to OSM object IDs or plaza geometry may require updates to the landmark models and approach points.
+
+</details>

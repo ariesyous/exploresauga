@@ -139,7 +139,8 @@ export function atLandmark(p: Point, index: number) {
   )
 }
 export const modes = ['Walk', 'Bike', 'Scooter', 'Drive', 'Fly'] as const
-export const speeds = [5 / 3.6, 18 / 3.6, 15 / 3.6, 80 / 3.6, 135 / 3.6]
+export const flightKmh = { min: 15, max: 250, step: 5 }
+export const speeds = [5 / 3.6, 18 / 3.6, 15 / 3.6, 80 / 3.6, flightKmh.max / 3.6]
 // Eastbound on Burnhamthorpe just west of Sussex Gate. The parked camera looks up at Absolute World.
 export const start = { x: 701, z: -45.9, facing: Math.PI / 2 + 0.001, yaw: 1.293, pitch: -0.093 }
 export const storageKey = 'exploresauga.v1'
@@ -311,7 +312,7 @@ export class Player {
     return this.mode === 4
   }
   altitude = 0
-  flightLimit = 135
+  flightLimit = flightKmh.max
   followPitch = false
   autoCenter = true
   vx = 0
@@ -409,12 +410,13 @@ export class Player {
     const along = forward * Math.cos(pitch)
     const c = Math.cos(this.yaw),
       s = Math.sin(this.yaw)
-    const gain = Math.min(speeds[4], this.flightLimit / 3.6) / Math.max(1, Math.hypot(right, along, y))
+    const limit = clamp(this.flightLimit, flightKmh.min, flightKmh.max) / 3.6
+    const gain = limit / Math.max(1, Math.hypot(right, along, y))
     const ease = 1 - Math.exp(-dt * (right || forward || up ? 7 : 14))
     this.vx += ((right * c + along * s) * gain - this.vx) * ease
     this.vz += ((along * c - right * s) * gain - this.vz) * ease
     this.vy += (y * gain - this.vy) * ease
-    const ratio = Math.max(1, Math.hypot(this.vx, this.vy, this.vz) / (this.flightLimit / 3.6))
+    const ratio = Math.max(1, Math.hypot(this.vx, this.vy, this.vz) / limit)
     this.vx /= ratio
     this.vy /= ratio
     this.vz /= ratio
@@ -440,7 +442,14 @@ export class Player {
     return traveled
   }
   step(dt: number, right: number, forward: number, world: World, brake = false, up = 0) {
-    if (this.flying) return this.fly(dt, right, forward, up, world)
+    if (this.flying) {
+      // At 250 km/h a 60 Hz frame travels over a metre. Keep collision
+      // samples within 60 cm so thin decks still stop a fast descent.
+      const steps = Math.max(1, Math.ceil((speeds[4] * dt) / 0.6))
+      let distance = 0
+      for (let i = 0; i < steps; i++) distance += this.fly(dt / steps, right, forward, up, world)
+      return distance
+    }
     if (this.driving) return this.drive(dt, right, forward, world, brake)
     const mag = Math.hypot(right, forward)
     const strength = Math.min(mag, 1)

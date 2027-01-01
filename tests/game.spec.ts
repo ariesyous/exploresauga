@@ -71,9 +71,23 @@ test('play directly, collect a landmark, reset, and keep the card after reload',
   await expect(page.locator('#gear')).not.toHaveText('96 m')
   await page.keyboard.up('Space')
   await page.keyboard.down('w')
-  await expect(page.locator('#speed')).toHaveText('135')
+  await expect(page.locator('#speed')).toHaveText('250')
+  await expect(page.locator('#speedArc')).toHaveAttribute('stroke-dasharray', '265 360')
   await page.keyboard.up('w')
   await page.locator('#settings').click()
+  await expect(page.getByRole('link', { name: 'Source code' })).toHaveAttribute(
+    'href',
+    'https://github.com/ariesyous/exploresauga',
+  )
+  await expect(page.getByRole('link', { name: 'GNU AGPL v3' })).toHaveAttribute(
+    'href',
+    './licenses/AGPL-3.0.txt',
+  )
+  await page.locator('#touch').check()
+  await expect(page.locator('#lookStick')).toBeVisible()
+  await page.locator('#touch').uncheck()
+  await expect(page.locator('#stick')).toBeHidden()
+  await expect(page.locator('#lookStick')).toBeHidden()
   await expect(page.locator('#invertY')).not.toBeChecked()
   await page.locator('#invertY').check()
   await page.locator('#follow').check()
@@ -82,7 +96,12 @@ test('play directly, collect a landmark, reset, and keep the card after reload',
   await expect(page.locator('#limit')).toHaveText('15')
   expect(
     await page.evaluate(() => JSON.parse(localStorage.getItem('exploresauga.preferences')!)),
-  ).toMatchObject({ flightLimit: 15, invertY: true, followPitch: true })
+  ).toMatchObject({ flightLimit: 15, touch: false, invertY: true, followPitch: true })
+  await page.locator('#flightLimit').press('End')
+  await expect(page.locator('#limit')).toHaveText('250')
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem('exploresauga.preferences')!).flightLimit),
+  ).toBe(250)
   await page.locator('#close').click()
   await page.keyboard.press('m')
   await page
@@ -146,7 +165,29 @@ test.describe('phone controls', () => {
     await page.getByRole('button', { name: 'Fly', exact: true }).tap()
     await expect(page.getByRole('button', { name: 'Ascend' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Descend' })).toBeVisible()
+    const look = page.locator('#lookStick')
+    await expect(look).toBeVisible()
+    const aim = await look.boundingBox()
+    if (!aim) throw new Error('Missing camera stick')
+    const heading = await page.locator('#marker i').getAttribute('style')
+    await page.mouse.move(aim.x + aim.width - 8, aim.y + aim.height / 2)
+    await page.mouse.down()
+    await expect(page.locator('#marker i')).not.toHaveAttribute('style', heading!)
+    await page.mouse.up()
+    await expect(look).not.toHaveClass(/down/)
+    await page.setViewportSize({ width: 568, height: 320 })
+    for (const s of ['#lookStick', '#stick', '#modes', '#gas', '#brake']) {
+      const selector = page.locator(s)
+      await expect(selector).toBeInViewport({ ratio: 1 })
+      await expect(
+        selector.evaluate((el) => {
+          const r = el.getBoundingClientRect()
+          return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+        }),
+      ).resolves.toBe(true)
+    }
     await page.getByRole('button', { name: 'Drive', exact: true }).tap()
+    await expect(look).toBeHidden()
     await page.setViewportSize({ width: 844, height: 390 })
     for (const s of ['#map', '#home', '#modes', '#stick', '#gas', '#brake'])
       await expect(page.locator(s)).toBeInViewport({ ratio: 1 })

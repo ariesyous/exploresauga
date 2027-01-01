@@ -17,6 +17,7 @@ import { Controls } from './input.ts'
 import {
   arrivalDeck,
   atLandmark,
+  flightKmh,
   landmarks,
   modes,
   loadProgress,
@@ -59,6 +60,7 @@ export class HUD {
   view: View
   tour: Tour
   input: Controls
+  private touch: boolean
   atlas: Atlas
   region?: MunicipalMap
   prepareView?: (x: number, z: number) => void
@@ -77,15 +79,18 @@ export class HUD {
     this.world = world
     this.player = player
     this.input = new Controls(canvas, player, (k) => this.key(k))
+    this.touch = view.mobile || navigator.maxTouchPoints > 0 || matchMedia('(any-pointer: coarse)').matches
     this.tour = new Tour(world, view, this.input, (observer) => this.arrive(observer))
     $('#total').textContent = String(landmarks.length)
     this.atlas = new Atlas(world.city, player, this.found)
     try {
       const prefs = JSON.parse(saved(settingsKey) || '{}')
+      if (typeof prefs.touch === 'boolean') this.touch = prefs.touch
       if (typeof prefs.reduced === 'boolean') view.reduced = prefs.reduced
       if (typeof prefs.motion === 'boolean') this.motion = prefs.motion
       if (typeof prefs.look === 'number') this.input.sensitivity = clamp(prefs.look, 0.5, 2)
-      if (typeof prefs.flightLimit === 'number') player.flightLimit = clamp(prefs.flightLimit, 15, 135)
+      if (typeof prefs.flightLimit === 'number')
+        player.flightLimit = clamp(prefs.flightLimit, flightKmh.min, flightKmh.max)
       player.autoCenter = prefs.autoCenter !== false
       player.followPitch = prefs.followPitch === true
       this.input.invertX = prefs.invertX === true
@@ -94,6 +99,7 @@ export class HUD {
     } catch {
       /* Use platform defaults if unavailable. */
     }
+    document.documentElement.classList.toggle('touch', this.touch)
     document.documentElement.dataset.motion = this.motion ? 'on' : 'off'
     view.resize()
     this.next()
@@ -224,6 +230,7 @@ export class HUD {
     document.body.classList.toggle('driving', i === 3)
     const fly = this.player.flying
     document.body.classList.toggle('flying', fly)
+    $('#stick').setAttribute('aria-label', i === 3 ? 'Steer' : 'Move')
     $('#action').textContent = fly ? 'Fly' : i === 3 ? 'Drive' : 'Move'
     $('#gas').textContent = fly ? 'Up' : 'Gas'
     $('#gas').setAttribute('aria-label', fly ? 'Ascend' : 'Accelerate')
@@ -267,12 +274,12 @@ export class HUD {
     this.timer = window.setTimeout(() => (el.hidden = true), click ? 6400 : 2300)
   }
   help() {
-    const mobile = this.view.mobile
+    const mobile = this.touch
     const rows = [
       ['Accelerate', mobile ? 'Gas pedal' : 'W or ↑'],
       ['Brake, then reverse', mobile ? 'Hold Brake' : 'Hold S or ↓'],
-      ...(mobile ? [] : [['Handbrake', 'Space']]),
-      ['Steer', mobile ? 'Left joystick' : 'A / D or ← / →'],
+      ['Handbrake', mobile ? 'Hold both pedals' : 'Space'],
+      ['Steer', mobile ? 'Left slider' : 'A / D or ← / →'],
       ['Fly', mobile ? 'Fly + joystick' : '5 then WASD'],
       ['Rise / descend', mobile ? 'Up / Down' : 'Space / Shift'],
       ['Level flight camera', mobile ? 'Camera button' : 'C'],
@@ -280,7 +287,7 @@ export class HUD {
       ['Switch camera', mobile ? 'Camera button' : 'C'],
       [
         'Look around',
-        mobile ? 'Drag the scene' : this.input.capture ? 'Click · Esc to release' : 'Drag or Q / E',
+        mobile ? 'Right stick or swipe' : this.input.capture ? 'Click · Esc to release' : 'Drag or Q / E',
       ],
       ['Switch ride', mobile ? 'Tap a travel mode' : '1 · 2 · 3 · 4 · 5'],
       ['Street photos', mobile ? 'Tap Street photos' : 'V · ← / → to browse'],
@@ -306,6 +313,7 @@ export class HUD {
       'settings',
       'Settings',
       `
+      <label class="control">Show touch controls<input id="touch" type="checkbox" ${this.touch ? 'checked' : ''}></label>
       <label class="control">Shorter view distance<input id="lite" type="checkbox" ${this.view.reduced ? 'checked' : ''}></label>
       <label class="control">Ambient motion<input id="animate" type="checkbox" ${this.motion ? 'checked' : ''}></label>
       <label class="control">Look sensitivity<input id="look" type="range" min=".5" max="2" step=".1" value="${this.input.sensitivity}"></label>
@@ -314,9 +322,10 @@ export class HUD {
       <label class="control" ${this.view.mobile || !document.body.requestPointerLock ? 'hidden' : ''}>Click to lock mouse · Esc to release<input id="capture" type="checkbox" ${this.input.capture ? 'checked' : ''}></label>
       <label class="control">Recenter while driving<input id="center" type="checkbox" ${this.player.autoCenter ? 'checked' : ''}></label>
       <label class="control">Fly where you look<input id="follow" type="checkbox" ${this.player.followPitch ? 'checked' : ''}></label>
-      <label class="control"><span>Flight speed · <output id="limit">${this.player.flightLimit}</output> km/h</span><input id="flightLimit" type="range" min="15" max="135" step="5" value="${this.player.flightLimit}"></label>
+      <label class="control"><span>Flight speed · <output id="limit">${this.player.flightLimit}</output>&nbsp;km/h</span><input id="flightLimit" type="range" min="${flightKmh.min}" max="${flightKmh.max}" step="${flightKmh.step}" value="${this.player.flightLimit}"></label>
       <button class="rim primary" id="reset"><i>${icon('reset')}</i>Return to Burnhamthorpe</button>
       <small>Landmark cards are saved in this browser. Resetting your position keeps your discoveries.</small>
+      <small>ExploreSauga · <a href="https://github.com/ariesyous/exploresauga" target="_blank" rel="noopener">Source code</a> · <a href="./licenses/AGPL-3.0.txt" target="_blank" rel="noopener">GNU AGPL v3</a></small>
       <small>Street and building data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a> · <a href="./city.json" download>City Centre data</a> · <a href="./districts/index.json" download>Citywide data</a> · <a href="./credits.txt" target="_blank" rel="noopener">Credits</a>. This is a stylized game world. Use a navigation app for real trips.</small>`,
     )
     $('#reset').onclick = () => this.reset()
@@ -327,6 +336,8 @@ export class HUD {
           this.motion = $<HTMLInputElement>('#animate').checked
           const checked = (selector: string) => $<HTMLInputElement>(selector).checked
           this.input.invertY = checked('#invertY')
+          this.touch = checked('#touch')
+          document.documentElement.classList.toggle('touch', this.touch)
           this.input.invertX = checked('#invertX')
           this.input.capture = checked('#capture')
           this.player.autoCenter = checked('#center')
@@ -340,6 +351,7 @@ export class HUD {
           save(
             settingsKey,
             JSON.stringify({
+              touch: this.touch,
               reduced: this.view.reduced,
               motion: this.motion,
               look: this.input.sensitivity,
@@ -526,7 +538,10 @@ export class HUD {
         : p.speed < 0
           ? 'R'
           : 'D'
-    this.arc.setAttribute('stroke-dasharray', Math.max(2, (265 * speed) / (p.flying ? 135 : 80)) + ' 360')
+    this.arc.setAttribute(
+      'stroke-dasharray',
+      Math.max(2, (265 * speed) / (p.flying ? flightKmh.max : 80)) + ' 360',
+    )
     const l = nearby ?? landmarks[this.tracking]
     this.marker.hidden = !l
     if (!l) return

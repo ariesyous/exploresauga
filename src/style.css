@@ -62,7 +62,7 @@ html {
 }
 #hud button,
 #hud a,
-#stick {
+.pad {
   pointer-events: auto;
   touch-action: none;
 }
@@ -104,7 +104,7 @@ i svg {
 #location,
 #notice,
 #marker,
-#stick,
+.pad,
 #pedals button {
   background: var(--glass);
   border: var(--line);
@@ -122,7 +122,7 @@ nav,
 #speedo,
 #credit,
 #home,
-#stick,
+.pad,
 #pedals,
 #notice {
   position: absolute;
@@ -336,7 +336,7 @@ kbd {
 }
 #hints .driveHint,
 #hints .flyHint,
-#stick,
+.pad,
 #pedals,
 #home,
 #speedo {
@@ -769,118 +769,159 @@ small a {
     bottom: max(3px, env(safe-area-inset-bottom));
   }
 }
-@media (pointer: coarse) {
-  :root {
-    --size: 103px;
-    --edge: 14px;
-  }
-  #hints,
-  #modes kbd {
-    display: none;
-  }
-  #rides {
-    bottom: calc(var(--bottom) + 7px);
-  }
-  #home {
-    display: flex;
-    top: calc(var(--top) + 51px);
-    right: var(--right);
-  }
-  #stick {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    left: var(--left);
-    bottom: calc(var(--bottom) + 73px);
-    border-radius: 50%;
-    width: 115px;
-    height: 115px;
-    border-color: #ffffff88;
-    background: #0a192170;
-  }
-  #nub {
-    width: 40%;
-    height: 40%;
-    background: #f5ffffd9;
-    box-shadow: var(--shadow);
-    border-radius: 50%;
-  }
-  .driving #stick {
-    width: 132px;
-    height: 65px;
-    border-radius: 34px;
-    bottom: calc(var(--bottom) + 81px);
-  }
-  .driving #stick::before,
-  .driving #stick::after {
-    content: '';
-    position: absolute;
-    width: 10px;
-    height: 10px;
-    border: 2px solid white;
-    border-right: 0;
-    border-top: 0;
-    left: 14px;
-    transform: rotate(45deg);
-  }
-  .driving #stick::after {
-    left: auto;
-    right: 14px;
-    transform: rotate(225deg);
-  }
-  .driving #nub {
-    width: 42px;
-    height: 42px;
-  }
-  :is(.driving, .flying) #pedals {
-    display: flex;
-    gap: 10px;
-    align-items: flex-end;
-    right: var(--right);
-    bottom: calc(var(--bottom) + 76px);
-  }
-  #pedals button {
-    width: 62px;
-    height: 72px;
-    border-radius: 18px;
-    font-weight: 680;
-    font-size: 13px;
-    border-color: #ffffff88;
-  }
-  #pedals #gas {
-    height: 94px;
-    color: #042e29;
-    background: #5bf6d9e6;
-    font-size: 16px;
-  }
-  #pedals .down {
-    transform: scale(0.93);
-    filter: brightness(1.24);
-    border-color: white;
-  }
-  #minimap {
-    align-items: flex-start;
-    bottom: auto;
-    top: calc(var(--top) + 84px);
-    gap: 4px;
-  }
-  #speedo {
-    width: 88px;
-    bottom: calc(var(--bottom) + 179px);
-  }
-  #marker {
-    font-size: 11px;
-    padding: 4px 7px;
-    gap: 3px;
-  }
-  #expand {
-    width: 25px;
-    height: 25px;
-  }
-  #notice {
-    top: 32%;
-    font-size: 12px;
-  }
+/* Touchscreens and the optional on-screen controls in Settings use the same layout. */
+:root:where(.touch) {
+  --size: 103px;
+  --edge: 14px;
+  --thumb: clamp(94px, min(29vw, 30vh), 122px);
+  --pad-bottom: calc(var(--bottom) + 76px);
+  --pedal: clamp(50px, 15vw, 66px);
+}
+.touch #hints,
+.touch #modes kbd,
+.driving #lookStick,
+.driving [data-icon='move'],
+body:not(.driving) [data-icon='wheel'] {
+  display: none;
+}
+.touch #rides {
+  bottom: calc(var(--bottom) + 7px);
+}
+.touch #home {
+  display: flex;
+  top: calc(var(--top) + 51px);
+  right: var(--right);
+}
+.touch .pad {
+  display: grid;
+  place-items: center;
+  width: var(--thumb);
+  height: var(--thumb);
+  bottom: var(--pad-bottom);
+  border-radius: 50%;
+  border-color: #ffffff87;
+  background: radial-gradient(circle, #10263642 45%, #071927a8 72%);
+  box-shadow:
+    var(--shadow),
+    inset 0 0 0 5px #ffffff0d;
+}
+.touch #stick {
+  left: var(--left);
+}
+.touch #lookStick {
+  right: var(--right);
+}
+.nub {
+  display: grid;
+  place-items: center;
+  width: 42%;
+  aspect-ratio: 1;
+  background: #f5ffffe8;
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.nub i {
+  width: 58%;
+  height: 58%;
+}
+.pad.down {
+  border-color: var(--mint);
+}
+.pad.down .nub {
+  background: var(--mint);
+}
+.touch .driving #stick {
+  width: calc(var(--pedal) * 2 + 10px);
+  height: 64px;
+  border-radius: 34px;
+  background: #0b1e2b9c;
+}
+.driving #stick::before,
+.driving #stick::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 2px solid white;
+  border-right: 0;
+  border-top: 0;
+  left: 14px;
+  transform: rotate(45deg);
+}
+.driving #stick::after {
+  left: auto;
+  right: 14px;
+  transform: rotate(225deg);
+}
+.driving #nub {
+  width: 44px;
+}
+.touch :is(.driving, .flying) #pedals {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  right: var(--right);
+  bottom: var(--pad-bottom);
+}
+.touch #pedals button {
+  width: var(--pedal);
+  height: 72px;
+  border-radius: 18px;
+  font-weight: 680;
+  font-size: 13px;
+  border-color: #ffffff88;
+  font-variant-numeric: tabular-nums;
+}
+.touch #pedals #gas {
+  height: 94px;
+  color: #042e29;
+  background: #5bf6d9e6;
+  font-size: 16px;
+}
+.touch .flying #pedals {
+  right: calc(var(--right) + var(--thumb) + 10px);
+  flex-direction: column-reverse;
+  gap: 6px;
+}
+.touch .flying #pedals button,
+.touch .flying #pedals #gas {
+  width: 52px;
+  height: calc((var(--thumb) - 6px) / 2);
+  border-radius: 15px;
+  font-size: 13px;
+}
+.touch #pedals .down {
+  transform: scale(0.93);
+  filter: brightness(1.24);
+  border-color: white;
+}
+.touch #minimap {
+  align-items: flex-start;
+  bottom: auto;
+  top: calc(var(--top) + 84px);
+  gap: 4px;
+}
+.touch #speedo {
+  width: 88px;
+  bottom: calc(var(--pad-bottom) + 105px);
+}
+.touch .flying #speedo {
+  bottom: calc(var(--pad-bottom) + var(--thumb) + 12px);
+}
+.touch #marker {
+  font-size: 11px;
+  padding: 4px 7px;
+  gap: 3px;
+}
+.touch #expand {
+  width: 25px;
+  height: 25px;
+}
+.touch #notice {
+  top: 32%;
+  font-size: 12px;
 }
 @media (max-width: 520px) {
   :root {
@@ -920,9 +961,6 @@ small a {
   }
   #modes i {
     width: 20px;
-  }
-  #home {
-    top: calc(var(--top) + 44px);
   }
   #speedo {
     width: 79px;
@@ -1001,32 +1039,91 @@ small a {
     bottom: 4px;
   }
 }
-@media (pointer: coarse) and (max-height: 540px) and (orientation: landscape) {
-  #minimap {
-    top: calc(var(--top) + 65px);
-    bottom: auto;
+@media (max-width: 520px) {
+  .touch #minimap {
+    top: auto;
+    bottom: calc(var(--pad-bottom) + var(--thumb) + 10px);
   }
-  #home {
-    top: calc(var(--top) + 43px);
+  .touch .driving #minimap {
+    bottom: calc(var(--pad-bottom) + 74px);
   }
-  #stick,
-  :is(.driving, .flying) #pedals,
-  .driving #stick {
-    bottom: calc(var(--bottom) + 11px);
+  .touch #home {
+    top: calc(var(--top) + 44px);
   }
-  #speedo {
-    bottom: calc(var(--bottom) + 114px);
+  .touch #marker {
+    font-size: 10px;
   }
-  #modes button {
-    width: clamp(51px, 9vw, 76px);
-    flex-direction: column;
-    height: 44px;
-  }
-  #rides {
-    bottom: var(--bottom);
+  .touch #speedo {
+    width: 79px;
   }
 }
-
+@media (max-height: 540px) and (orientation: landscape) {
+  :root.touch {
+    --pad-bottom: calc(var(--bottom) + 11px);
+    --pedal: clamp(48px, 10.4vw, 64px);
+  }
+  .touch #minimap {
+    top: calc(var(--top) + 70px);
+    bottom: auto;
+  }
+  .touch #home {
+    top: calc(var(--top) + 43px);
+  }
+  .touch #speedo {
+    width: 76px;
+  }
+  .touch #modes {
+    width: min(100%, 420px);
+  }
+  .touch #modes button {
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    height: 44px;
+  }
+  .touch #rides {
+    left: calc(var(--left) + var(--thumb) + 10px);
+    right: calc(var(--right) + var(--thumb) + 10px);
+    transform: none;
+    bottom: var(--bottom);
+  }
+  .touch .flying #rides {
+    right: calc(var(--right) + var(--thumb) + 72px);
+  }
+  .touch .driving #rides {
+    left: calc(var(--left) + 2 * var(--pedal) + 19px);
+    right: calc(var(--right) + 2 * var(--pedal) + 19px);
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) and (max-width: 650px) {
+  .touch #modes button {
+    font-size: 10px;
+    gap: 3px;
+  }
+  .touch #marker {
+    padding: 2px 6px;
+  }
+  .touch #credit {
+    font-size: 7px;
+  }
+  .touch #home {
+    top: calc(var(--top) + 42px);
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) and (max-width: 550px) {
+  .touch .locate {
+    margin-top: 12px;
+  }
+  .touch #modes button {
+    font-size: 0;
+    gap: 0;
+  }
+  .touch #modes i {
+    width: 20px;
+    height: 20px;
+  }
+}
 /* The interactive model and the unmodified photograph share a viewport. */
 .locate {
   display: flex;
@@ -1499,5 +1596,20 @@ body[data-tour] #game:active {
   #marker b {
     text-overflow: ellipsis;
     overflow: hidden;
+  }
+}
+
+@media (max-width: 760px) {
+  .touch #location {
+    max-width: calc(100vw - var(--left) - var(--right) - 186px);
+  }
+}
+@media (max-width: 375px) {
+  .touch #location {
+    padding-inline: 5px;
+    gap: 4px;
+  }
+  .touch #photos {
+    padding-inline: 6px;
   }
 }

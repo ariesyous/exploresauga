@@ -11,6 +11,33 @@
       name="description"
       content="Fly, drive, walk, cycle or ride a scooter across Mississauga. Explore Absolute World, Square One, Port Credit and Pearson airport in 3D."
     />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ExploreSauga" />
+    <meta property="og:url" content="https://ariesyous.github.io/exploresauga/" />
+    <meta property="og:title" content="ExploreSauga · Mississauga in 3D" />
+    <meta
+      property="og:description"
+      content="Fly above Absolute World, drive past Square One or walk the Port Credit waterfront in a free 3D browser game."
+    />
+    <meta property="og:image" content="https://ariesyous.github.io/exploresauga/exploresauga-social.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="ExploreSauga and an in-game view of the twisting Absolute World towers above Mississauga."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="ExploreSauga · Mississauga in 3D" />
+    <meta
+      name="twitter:description"
+      content="Fly above Absolute World, drive past Square One or walk the Port Credit waterfront in a free 3D browser game."
+    />
+    <meta name="twitter:image" content="https://ariesyous.github.io/exploresauga/exploresauga-social.jpg" />
+    <meta
+      name="twitter:image:alt"
+      content="ExploreSauga and an in-game view of the twisting Absolute World towers above Mississauga."
+    />
     <link rel="icon" href="./pin.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/style.css" />
     <title>ExploreSauga · Mississauga in 3D</title>
@@ -170,7 +197,12 @@
         </svg>
         <strong id="speed">0</strong><span>KM/H</span><i id="gear">D</i>
       </div>
-      <div id="stick" aria-label="Steer or move"><div id="nub"></div></div>
+      <div id="stick" class="pad" role="group" aria-label="Move">
+        <div id="nub" class="nub"><i data-icon="move"></i><i data-icon="wheel"></i></div>
+      </div>
+      <div id="lookStick" class="pad" role="group" aria-label="Look around">
+        <div class="nub"><i data-icon="eye"></i></div>
+      </div>
       <div id="pedals">
         <button id="brake" aria-label="Brake or reverse">Brake</button>
         <button id="gas" aria-label="Accelerate">Gas</button>

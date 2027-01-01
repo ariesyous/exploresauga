@@ -131,8 +131,8 @@ test('a flight crosses the old map edge, loads adjacent tiles and respects the m
     stream.tiles.set(k, { world })
   }
   for (let i = 0; i < 1200; i++) player.step(1 / 60, 0, 1, centre)
-  assert.ok(player.x > 2070)
-  assert.ok(Math.abs(player.speed * 3.6 - 135) < 0.001)
+  assert.ok(player.x > 2700)
+  assert.ok(Math.abs(player.speed * 3.6 - 250) < 0.001)
   assert.equal(centre.blocked(13500, -6000, 310), true)
   assert.equal(tileKey(-0.1, -1000.1), '-1_-2')
 })

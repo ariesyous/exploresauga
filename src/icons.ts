@@ -1,4 +1,7 @@
 const paths = {
+  move: '<path d="M12 2v20m-4-16 4-4 4 4m-8 12 4 4 4-4M2 12h20M6 8l-4 4 4 4m12-8 4 4-4 4"/>',
+  wheel:
+    '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2.3"/><path d="M2 11c5-2 15-2 20 0M3 13c5 1 7 4 8 9m2 0c1-5 3-8 8-9"/>',
   photo:
     '<rect x="2" y="3" width="20" height="18" rx="3"/><circle cx="8" cy="9" r="2"/><path d="m3 18 5-5 3 3 5-6 6 7"/>',
   Fly: '<path d="M12 2 1.7 20l10.3-4.8L22.3 20 12 2Zm0 0v13.2"/>',

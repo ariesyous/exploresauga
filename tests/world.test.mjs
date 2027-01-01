@@ -12,7 +12,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { atLandmark, landmarks, Player, speeds, start, World, loadProgress } from '../src/world.ts'
 import { square, kariya, arts, mall } from '../src/landmarks.ts'
-import { Controls } from '../src/input.ts'
+import { Controls, stickAxes } from '../src/input.ts'
 import { rail, absolute, workZone } from '../src/hurontario.ts'
 import { parking } from '../src/parking.ts'
 import { Batch } from '../src/geometry.ts'
@@ -183,6 +183,13 @@ test('Square One wings, doors, Hurontario transit alignments and the Absolute pa
   }
 })
 
+test('touch sticks ignore resting jitter and preserve the direction of a long drag', () => {
+  assert.deepEqual(stickAxes(1, -2, 32), { x: 0, y: 0 })
+  assert.deepEqual(stickAxes(0, -32, 32), { x: 0, y: -1 })
+  assert.deepEqual(stickAxes(60, 80, 32), { x: 0.6, y: 0.8 })
+  assert.ok(Math.abs(stickAxes(56, 0, 100).x - 0.5) < 1e-6)
+})
+
 test('moving the mouse up and right looks up and right, and each axis inverts independently', () => {
   for (const invertX of [true, false])
     for (const invertY of [true, false]) {
@@ -195,7 +202,7 @@ test('moving the mouse up and right looks up and right, and each axis inverts in
     }
 })
 
-test('flight holds altitude on horizontal input, caps 3D speed at 135 km/h, stops smoothly and resets', () => {
+test('flight holds altitude on horizontal input, caps 3D speed at 250 km/h, stops smoothly and resets', () => {
   const floor = new World({ ...city, roads: [], surfaces: [], buildings: [] })
   for (const fps of [30, 60, 120]) {
     const p = new Player()
@@ -203,12 +210,15 @@ test('flight holds altitude on horizontal input, caps 3D speed at 135 km/h, stop
     p.pitch = -0.8
     for (let i = 0; i < 2 * fps; i++) p.step(1 / fps, 1, 1, floor)
     assert.equal(p.altitude, 96)
-    assert.equal(Math.round(p.speed * 3.6), 135)
+    assert.equal(Math.round(p.speed * 3.6), 250)
     for (let i = 0; i < 3 * fps; i++) {
       p.step(1 / fps, 1, 1, floor, false, 1)
-      assert.ok(p.speed <= 37.50001)
+      assert.ok(p.speed * 3.6 <= 250.00001)
     }
-    assert.ok(p.altitude > 154)
+    assert.ok(p.altitude > 200)
+    p.flightLimit = 135
+    p.step(1 / fps, 1, 1, floor, false, 1)
+    assert.equal(Math.round(p.speed * 3.6), 135)
     for (let i = 0; i < fps; i++) p.step(1 / fps, 0, 0, floor)
     assert.ok(p.speed < 0.001)
     p.reset()
@@ -232,7 +242,9 @@ test('flight can pass over, but cannot descend through or land inside a building
   const run = (f, up, n) => {
     for (let i = 0; i < n; i++) p.step(1 / 60, 0, f, floor, false, up)
   }
-  run(1, 0, 74)
+  // Reach the same rooftop regardless of the selected cruising speed.
+  for (let i = 0; i < 180 && p.x < start.x + 42; i++) run(1, 0, 1)
+  assert.ok(p.x >= start.x + 42 && p.x < start.x + 44)
   run(0, -1, 180)
   assert.ok(p.altitude >= 37 && p.altitude < 38)
   assert.ok(!p.switchTo(3, floor) && !p.switchTo(0, floor))

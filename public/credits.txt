@@ -1,5 +1,11 @@
 ExploreSauga
 
+Original game code · GNU Affero General Public License v3.0 only
+https://github.com/ariesyous/exploresauga
+licenses/AGPL-3.0.txt
+
+Map data, imagery, fonts and third-party software retain the terms below.
+
 The City Centre dataset in city.json is adapted from OpenStreetMap.
 © OpenStreetMap contributors. Available under the Open Database License 1.0.
 https://www.openstreetmap.org/copyright
