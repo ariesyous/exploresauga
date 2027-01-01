@@ -3,16 +3,19 @@ import { Engine } from '@babylonjs/core/Engines/engine.js'
 import { Scene } from '@babylonjs/core/scene.js'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera.js'
 import { Camera } from '@babylonjs/core/Cameras/camera.js'
-import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
+import { Vector2, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { Color4 } from '@babylonjs/core/Maths/math.color.js'
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial.js'
 import { RenderTargetTexture } from '@babylonjs/core/Materials/Textures/renderTargetTexture.js'
 import { Texture } from '@babylonjs/core/Materials/Textures/texture.js'
 import '@babylonjs/core/Meshes/thinInstanceMesh.js'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
-import { Batch, sin, cos, types } from './geometry.ts'
+import { Batch, coarseFirst, sin, cos, types, type Solid } from './geometry.ts'
+import { solidMesh } from './mesh.ts'
+import { light, type Mood } from './mood.ts'
 import { clamp, type Player, type World } from './world.ts'
 import { elevation, surfaceHeight } from './terrain.ts'
+import type { Part } from './tile-build.ts'
 import { leaves, signage, localSigns } from './textures.ts'
 import vertexSource from './city.vert?raw'
 import fragmentSource from './city.frag?raw'
@@ -47,6 +50,8 @@ export class View {
   software: boolean
   distance = 7
   time = 0
+  mood: Mood = 'day'
+  private tone = new Vector2()
   constructor(canvas: HTMLCanvasElement) {
     this.mobile = matchMedia('(pointer: coarse)').matches
     this.engine = new Engine(canvas, true, {
@@ -114,6 +119,8 @@ export class View {
           'sunVP',
           'eye',
           'eyeHeight',
+          'clarity',
+          'mood',
           'time',
           'shadowPixel',
           'shadowRect',
@@ -141,7 +148,7 @@ export class View {
       {
         attributes: ['position', 'color'],
         defines: ['#define GLAZING_PASS'],
-        uniforms: ['world', 'view', 'projection', 'eye'],
+        uniforms: ['world', 'view', 'projection', 'eye', 'mood'],
         samplers: ['atmosphere', 'reflections'],
         needAlphaBlending: true,
       },
@@ -176,13 +183,38 @@ export class View {
     })
     this.resize()
   }
-  mesh(batch: Batch, name: string, casts = true) {
-    const m = batch.mesh(name, this.scene, this.mat)
+  // Architecture can drop its slivers in the distance. See setDetail.
+  mesh(batch: Batch, name: string, casts = true, layered = false) {
+    const solid = batch.take()
+    return this.solid(layered ? coarseFirst(solid) : solid, name, casts)
+  }
+  private solid(solid: Solid, name: string, casts: boolean) {
+    const m = solidMesh(name, solid, this.scene, this.mat)
     if (casts && !this.software) {
       this.shadow.setMaterialForRendering(m, this.depth)
       this.casters.push(m)
     }
     return m
+  }
+  glass(batch: Batch, name: string) {
+    return solidMesh(name, batch.take(), this.scene, this.glazing)
+  }
+  // Static geometry prepared by the tile worker.
+  place(part: Part) {
+    const mesh = part.glass
+      ? solidMesh(part.name, part, this.scene, this.glazing)
+      : this.solid(part, part.name, part.shadow)
+    mesh.freezeWorldMatrix()
+    return mesh
+  }
+  // The distance where the haze in city.frag becomes opaque.
+  haze(altitude: number) {
+    const t = clamp((altitude - 15) / 85, 0, 1)
+    return (1330 + 165 * t * t * (3 - 2 * t)) * this.clarity
+  }
+  /** Draws the haze closer for the shorter view distance. */
+  get clarity() {
+    return this.reduced && !this.lens ? 0.75 : 1
   }
   unload(mesh: Mesh) {
     const i = this.casters.indexOf(mesh)
@@ -200,6 +232,29 @@ export class View {
     return mesh
   }
   lens?: { fov: number; aspect: number }
+  // Give up extra sharpness before giving up a smooth picture. This only ever
+  // trades away pixels beyond one per CSS pixel. See resize.
+  private sharpness = 1
+  private frames = 0
+  private elapsed = 0
+  private pace(dt: number) {
+    // Ignore the pause after a menu or a hidden tab.
+    if (this.software || dt > 0.25) return
+    this.elapsed += dt
+    if (++this.frames < 90) return
+    const mean = this.elapsed / this.frames
+    this.frames = this.elapsed = 0
+    const canvas = this.engine.getRenderingCanvas()!
+    if (mean > 1 / 34 && this.engine.getRenderWidth() > canvas.clientWidth * 1.02) {
+      this.sharpness *= 0.84
+      this.resize()
+    }
+  }
+  restoreResolution() {
+    this.sharpness = 1
+    this.frames = this.elapsed = 0
+    this.resize()
+  }
   resize() {
     const canvas = this.engine.getRenderingCanvas()!
     const width = canvas.clientWidth,
@@ -213,7 +268,8 @@ export class View {
     }
     // Keep at least one rendered pixel per CSS pixel, even on slow frames.
     const cap = this.reduced ? 1.8e6 : 5.2e6
-    const scale = Math.max(1, Math.min(devicePixelRatio || 1, Math.sqrt(cap / (width * height)), 2))
+    const limit = Math.min(devicePixelRatio || 1, Math.sqrt(cap / (width * height)), 2)
+    const scale = Math.max(1, limit * this.sharpness)
     this.engine.setSize(Math.round(width * scale), Math.round(height * scale))
     this.camera.fov = this.lens
       ? Math.min(1.85, 2 * Math.atan(Math.tan(this.lens.fov / 2) * Math.max(1, this.lens.aspect / ratio)))
@@ -224,6 +280,7 @@ export class View {
       pos = cam.position,
       sun = this.sun
     if (animate) this.time += dt
+    this.pace(dt)
     cam.minZ = Math.max(0.17, p.altitude * 0.012)
     const ground = p.ground
     if (p.flying) {
@@ -275,6 +332,11 @@ export class View {
     this.glazing.setVector3('eye', pos)
     this.mat.setVector3('eye', pos)
     this.mat.setFloat('eyeHeight', pos.y - ground)
+    this.mat.setFloat('clarity', this.clarity)
+    // The reference photographs are almost all taken by day.
+    const { dusk, night } = light(this.lens ? 'day' : this.mood)
+    this.mat.setVector2('mood', this.tone.set(dusk, night))
+    this.glazing.setVector2('mood', this.tone)
     this.mat.setFloat('time', this.time)
     this.depth.setFloat('time', this.time)
     // Parked shadows can be reused while scenery moves outside the local shadow map.

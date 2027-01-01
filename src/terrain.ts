@@ -6,10 +6,12 @@ import { types, type Batch } from './geometry.ts'
 export type Relief = { x: number; z: number; step: number; rows: number[][] }
 
 const step = data.step
-function unpack(grid: Relief) {
+// The worker build holds a 0 in place of each row. See vite.config.ts.
+export function unpack(grid: Relief) {
   const size = grid.rows.length
   const values = new Float32Array(size * size)
   grid.rows.forEach((row, j) => {
+    if (!row) return
     if (row.length !== size) throw new Error('Incomplete terrain row')
     let cm = 0
     for (let i = 0; i < size; i++) {
@@ -63,14 +65,14 @@ function feather(p: Patch) {
 
 // Keep each measured district independent, with its own border against
 // the citywide grid. Disallow intersecting interiors so load order is irrelevant.
-export function installTerrain(id: string, raw: Relief) {
+export function installTerrain(id: string, raw: Relief | RegionalGrid) {
   if (patches.has(id)) return
-  const n = raw.rows.length,
+  const n = 'rows' in raw ? raw.rows.length : raw.size,
     side = (n - 1) * raw.step
   if (raw.step !== core.step || n < 2 || raw.x % step || raw.z % step || side % step)
     throw new Error('Unaligned terrain patch ' + id)
   if (intersects(raw.x, raw.z, raw.x + side, raw.z + side)) throw new Error('Overlapping terrain patch ' + id)
-  const original = unpack(raw)
+  const original = 'rows' in raw ? unpack(raw) : raw.values
   const patch = {
     west: raw.x,
     south: raw.z,
@@ -87,7 +89,7 @@ installTerrain('centre', core)
 
 // The regional file already shares the downtown 16 m grid. Older browsers
 // can also use the lighter JSON grid, interpolated to the same mesh edges.
-type RegionalGrid = { x: number; z: number; step: number; size: number; values: Float32Array }
+export type RegionalGrid = { x: number; z: number; step: number; size: number; values: Float32Array }
 export function expandTerrain(raw: Relief | RegionalGrid) {
   const n = 'rows' in raw ? raw.rows.length : raw.size
   const ratio = raw.step / step
@@ -128,6 +130,22 @@ export function expandTerrain(raw: Relief | RegionalGrid) {
       heights[k] += (centre[b * data.rows.length + a] - heights[k]) * t * t * (3 - 2 * t)
     }
   for (const patch of patches.values()) feather(patch)
+}
+
+// The tile worker starts from a copy of the ground already on the page, so
+// its buildings stand on exactly the same triangles as the player.
+export type TerrainState = {
+  heights: Float32Array
+  size: number
+  west: number
+  south: number
+  patches: Map<string, Patch>
+}
+export const terrainState = (): TerrainState => ({ heights, size, west, south, patches })
+export function adoptTerrain(state: TerrainState) {
+  ;({ heights, size, west, south } = state)
+  patches.clear()
+  for (const [id, patch] of state.patches) patches.set(id, patch)
 }
 
 // Metres relative to 150 m above sea level. Interpolate the two actual triangles

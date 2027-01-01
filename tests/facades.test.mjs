@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js'
 import { Scene } from '@babylonjs/core/scene.js'
+import { solidMesh } from '../src/mesh.ts'
 import { Batch, types } from '../src/geometry.ts'
 import { drape } from '../src/terrain.ts'
 
@@ -26,7 +27,7 @@ test('Babylon receives the local floor height for every wall and distant skyline
         0,
       )
       const localY = batch.positions.filter((_, i) => i % 3 === 1)
-      const mesh = drape(batch, 0, () => 42).mesh('test facade', scene, null)
+      const mesh = solidMesh('test facade', drape(batch, 0, () => 42).take(), scene, null)
       const above = mesh.getVerticesData('aboveGround')
       assert.ok(above, 'A missing height attribute makes windows and upper floors read as the foundation')
       assert.equal(above.length, mesh.getTotalVertices())

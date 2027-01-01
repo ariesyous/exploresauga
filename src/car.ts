@@ -3,7 +3,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import { Batch, cos, sin, tau, types, type V } from './geometry.ts'
 import type { View } from './render.ts'
-import type { Player } from './world.ts'
+import { clamp, type Player } from './world.ts'
 
 const tyre = 0x17191c,
   black = 0x10131a,
@@ -214,7 +214,9 @@ export class Car {
     if (!p.driving) return
     const { pitch, roll } = grade(p.x, p.z, p.facing, 1.39, p.bridge)
     this.root.position.set(p.x, p.ground + 0.031, p.z)
-    this.root.rotation.set(pitch, p.facing, roll)
+    // No street is steeper than this. Beside a retaining wall or a riverbank
+    // one axle can hang over the drop and would tip the whole car.
+    this.root.rotation.set(clamp(pitch, -0.24, 0.24), p.facing, clamp(roll, -0.24, 0.24))
     this.wheels.forEach((w, i) => {
       w.rotation.x = p.stride
       if (i >= 2) w.rotation.y = p.steering * 0.3

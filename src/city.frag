@@ -4,9 +4,14 @@ varying vec4 vCol;
 varying vec3 relativePos,light,smoothN;
 varying vec2 tex;
 uniform vec3 eye, vehicle, shadowRect;
-uniform float time,shadowPixel,braking,eyeHeight,exchangeConstruction;
+uniform float time,shadowPixel,braking,eyeHeight,exchangeConstruction,clarity;
 uniform sampler2D shadowMap, atmosphere, reflections, asphalt, grass, foliage, signs, groundShadow, localSigns;
 const vec3 sun=vec3(-.495,.785,-.374);
+// Evening and darkness from 0 to 1. See mood.ts.
+uniform vec2 mood;
+// Light given off by the surface itself. Only visible as the day fades.
+vec3 emission=vec3(0.);
+const vec3 lamplight=vec3(1.,.73,.41);
 
 float hash(vec2 p){
   vec3 a=fract(vec3(p.xyx)*.1031);
@@ -63,6 +68,31 @@ vec3 env(vec3 r) {
 float grain(vec2 p) {
   return texture2D(asphalt,p*.154).r;
 }
+// Filter the lit windows to an even glow once they are smaller than a pixel.
+float occupied(vec2 cell,float salt,float share,float footprint){
+  return mix(step(1.-share,hash(cell+salt)),share,smoothstep(.35,1.2,footprint));
+}
+vec3 skyMood(vec3 col,vec3 dir){
+  float low=1.-smoothstep(-.03,.5,dir.y);
+  vec2 flat2=normalize(dir.xz+vec2(1e-5,0.));
+  float west=pow(max(0.,dot(flat2,vec2(-.93,.36))),2.);
+  vec3 dusk=col*vec3(.74,.58,.66)+low*mix(vec3(.17,.06,.05),vec3(.52,.2,.0),west);
+  vec3 dark=vec3(.011,.019,.045)+col*col*vec3(.035,.045,.07)+low*low*vec3(.085,.071,.075);
+  vec2 star=dir.xz/(abs(dir.y)+.35)*96.;
+  float seed=hash(floor(star));
+  float point=1.-smoothstep(.05,.34,length(fract(star)-.5));
+  dark+=step(.984,seed)*point*smoothstep(.08,.4,dir.y)*(seed-.97)*26.;
+  return mix(mix(col,dusk,mood.x),dark,mood.y);
+}
+vec3 landMood(vec3 col,float d){
+  float luma=dot(col,vec3(.3,.56,.14));
+  vec3 dusk=mix(col,vec3(luma),.12)*vec3(.91,.68,.62)+vec3(.035,.012,.0);
+  vec3 dark=mix(col,vec3(luma),.42)*vec3(.17,.205,.31)+vec3(.006,.009,.018);
+  // Distance fades toward the glow over the city instead of a white haze.
+  dark=mix(dark,vec3(.085,.088,.115),smoothstep(300.,1330.,d)*.75);
+  float lit=mood.x*.32+mood.y;
+  return mix(mix(col,dusk,mood.x),dark,mood.y)+emission*lit*exp(-d*.0011);
+}
 #ifdef GLAZING_PASS
 // The interior and mullions have already filled the depth buffer. At shallow
 // angles the skyline reflection gradually overtakes the view through the pane.
@@ -72,24 +102,27 @@ void main(){
   float edge=pow(1.-abs(dot(n,ray)),3.);
   vec3 reflection=env(reflect(ray,n));
   vec3 tint=mix(vCol.rgb*vec3(.52,.76,.6),reflection,.41+.49*edge);
-  gl_FragColor=vec4(tint,.3+.49*edge);
+  gl_FragColor=vec4(mood.x+mood.y>0.?landMood(tint,length(relativePos)):tint,.3+.49*edge*(1.-.6*mood.y));
 }
 #else
-void main(){
+// Babylon declares its output just above main, so helpers cannot write to it.
+vec4 shaded;
+void shadeSurface(){
   float k=floor(vCol.a+.5);
   vec3 c=vCol.rgb;
   vec3 dir=normalize(relativePos);
   float d=length(relativePos);
   vec3 pos=relativePos+eye;
   if(k==6.){
-    gl_FragColor=vec4(sky(dir),1.);
+    vec3 above=sky(dir);
+    shaded=vec4(mood.x+mood.y>0.?skyMood(above,dir):above,1.);
     return;
   }
   vec3 n=normalize(cross(dFdy(relativePos),dFdx(relativePos)));
   if(k==37.){
     vec3 tower=c*(.92+.17*abs(dot(n,sun)));
     float mist=.48+.26*(1.-smoothstep(-.009,.004,dir.y));
-    gl_FragColor=vec4(mix(tower,vec3(.862,.894,.936),mist),1.);
+    shaded=vec4(mix(tower,vec3(.862,.894,.936),mist),1.);
     return;
   }
   if(k==36. || k==41. || k==44.){
@@ -109,6 +142,7 @@ void main(){
       float variation=hash(vec2(floor(floorNumber),floor(tex.x*3.)));
       vec3 pane=vec3(.065,.122,.174)+reflection*vec3(.17,.23,.275);
       pane*=.76+.4*mix(.5,variation,1.-smoothstep(.15,.53,fwidth(floorNumber)));
+      emission=lamplight*.5*occupied(vec2(floor(floorNumber),floor(tex.x*3.)),5.,.34,fwidth(floorNumber))*(1.-ribbon);
       vec3 balcony=mix(pane,vec3(.46,.566,.612),railing*.64);
       tower=mix(balcony,vec3(.988,.978,.941),min(1.,ribbon+fringe*.7))*light;
       if(level>roof-6.5)tower=(vec3(.61,.674,.71)+reflection*.22)*light;
@@ -132,6 +166,7 @@ void main(){
         face=mix(face,c,bands(col*.245,.075));
       }
       tower=mix(face,c,spandrel)*light;
+      emission=lamplight*.62*occupied(floor(vec2(col,row)),5.,office?.22:.36,max(fwidth(col),fwidth(row)))*(1.-pier)*(1.-spandrel);
     }
     float haze=1.-exp(-.00037*d);
     // Fade distant silhouettes into the same horizon as their bases.
@@ -139,7 +174,7 @@ void main(){
     float high=smoothstep(30.,110.,eyeHeight);
     float farFade=mix(smoothstep(2170.,2420.,d),smoothstep(995.,1470.,d),high);
     haze=mix(haze,1.,max(farFade,(1.-high)*(1.-smoothstep(0.,45.,level))));
-    gl_FragColor=vec4(mix(tower,vec3(.87,.903,.939),haze),1.);
+    shaded=vec4(mix(tower,vec3(.87,.903,.939),haze),1.);
     return;
   }
   if(k==12. || k==13.) n=normalize(smoothN);
@@ -184,6 +219,7 @@ void main(){
     if(seed>.82) glass=mix(glass,vec3(.72,.725,.676),.47*step(.12,t.x));
     if(seed<.12) glass*=.56;
     float grid=edge(f,.028);
+    emission=lamplight*(.5+.5*seed)*.7*occupied(cell+floor(pos.xz*.28),9.,k==3.?.24:.38,max(fwidth(f.x),fwidth(f.y)))*(1.-grid)*step(.14,t.y);
     if(k==3.||k==20.){
       if(k==20.)glass*=vec3(.65,.84,.91);
       lit=mix(glass,lit,grid*.82);
@@ -191,6 +227,7 @@ void main(){
     }else if(k==4.){
       float side=step(.815,hash(vec2(cell.x,1.)));
       float wall=max(side,1.-step(.2,t.y));
+      emission*=1.-wall;
       vec3 front=mix(glass,c*lighting,max(wall,grid*.74));
       front*=.62+.38*smoothstep(.0,.4,1.-t.y);
       if(t.y<.315)front=mix(glass*.83,front,.29);
@@ -268,8 +305,11 @@ void main(){
       bool lane=kerb>.4 && stripe<.07 && mod(tex.y,9.)<3.;
       bool side=width>7. && abs(kerb-.21)<.056;
       if (yellow||side||lane) lit=mix(lit,lighting*(yellow?vec3(1.,.75,.2):vec3(.96)),.88*(1.-smoothstep(50.,150.,d)));
+      // Pools of light beneath the lamps along named streets.
+      float pool=.5+.5*cos(tex.y*.19635);
+      emission=lamplight*lit*(.14+.75*pool*pool);
     }
-  } else if(k==10.)lit=c;
+  } else if(k==10.){lit=c;emission=c*1.1;}
   else if(k==12. || k==13.) {
     vec3 reflectance=env(refl);
     float spec=pow(max(0.,dot(refl,sun)),113.)*(1.-shadow);
@@ -286,7 +326,8 @@ void main(){
     if(leaves.a<.38)discard;
     lit=c*(.54+leaves.r*leaves.r*1.33)*(.78+ndl*.41)*(.62+.38*tex.y)*(1.-.45*shadow);
   }else if(k==17.) {
-    float row=floor(vCol.r*255.+.5);
+    // Numbers past 255 carry over into green. See packColors.
+    float row=floor(vCol.r*255.+.5)+256.*floor(vCol.g*255.+.5);
     bool badge=(row>=25. && row<32.) || row==50.;
     float u=badge?.5+(tex.x-.5)*.154:tex.x;
     vec2 st=vec2(.5*(floor(row/32.)+clamp(u,.001,.999)),1.-(mod(row,32.)+1.-tex.y)/32.);
@@ -307,7 +348,8 @@ void main(){
     bool letters=row==14.||row==17.||row==18.||row==19.;
     if(letters&&label.r<.37)discard;
     lit=letters?vec3(.97):label*(.51+.56*lighting);
-  }else if(k==18.)lit=c+braking*vec3(.39,.29,.17);
+    emission=lit*.62;
+  }else if(k==18.){lit=c+braking*vec3(.39,.29,.17);emission=lit*(.55+.5*braking);}
   else if(k==22.)lit*=.76+.45*grain(tex);
   else if(k==23.){
     // Continuous tinted curtain wall. Keep adjacent panes in the same reflection.
@@ -319,6 +361,7 @@ void main(){
     interior+=ceiling*vec3(.21,.14,.08);
     vec3 pane=mix(interior,gl*c*1.26,.44+.46*fresnel);
     lit=mix(pane,vec3(.63,.69,.68)*lighting,edge(panel,.016)*.89);
+    emission=lamplight*.5*occupied(floor(panel),3.,.45,max(fwidth(panel.x),fwidth(panel.y)))*(1.-edge(panel,.016));
     lit*=.83+.17*smoothstep(.0,4.,level);
   }else if(k==24.){
     vec2 panel=tex/vec2(1.7,1.1);
@@ -340,6 +383,7 @@ void main(){
     float frame=edge(uv,.013);
     vec3 silver=c*(.2+reflected*.99)*(.95+.1*cell);
     vec3 dark=c*(.34+.72*reflected+.18*cell);
+    emission=lamplight*.42*occupied(floor(uv),3.,.3,max(fwidth(uv.x),fwidth(uv.y)))*(1.-frame);
     lit=k==27.?mix(silver,vec3(.47,.53,.6),frame):mix(dark,c*.27,frame);
   }
   if(k==34.) {
@@ -368,6 +412,7 @@ void main(){
     float sill=step(cell.y,.13);
     float pier=max(step(cell.x,.094),step(.87,hash(vec2(floor(panel.x),.2))));
     lit=mix(glass,lit,max(pier,sill));
+    emission=lamplight*.6*occupied(floor(panel),3.,.35,max(fwidth(panel.x),fwidth(panel.y)))*(1.-max(pier,sill));
     if(cell.y>.13 && cell.y<.39 && pier<.5)lit=mix(glass,lit,.43)+.046;
     if(cell.y>.38 && cell.y<.409)lit=c*lighting*.72;
     lit*=.74+.26*smoothstep(.0,.33,1.-cell.y);
@@ -417,6 +462,7 @@ void main(){
           if(!store && seed>.65 && t.y>.362+1.1*(seed-.65))
             glass=mix(glass,vec3(.607,.591,.555)*lighting,.61);
           lit=glass*(.79+.21*smoothstep(.0,.071,top-t.y));
+          emission=lamplight*(store?.95:.72)*step(store?.12:.5,hash(floor(tex)+c.gb+4.));
         }
       }else if(t.y<sill)lit=lighting*vec3(.68,.65,.6);
     }
@@ -430,11 +476,25 @@ void main(){
     float ao=length(max(abs(uv)-vec2(.71,1.95),vec2(0.)));
     lit*=.29+.71*smoothstep(.0,.65,ao);
   }
+  if(mood.x+mood.y>0. && vehicle.z<100. && d<75.) {
+    // Two headlights merge into one wedge a few metres ahead of the bumper.
+    vec2 axis=vec2(sin(vehicle.z),cos(vehicle.z));
+    vec2 v=pos.xz-vehicle.xy;
+    float ahead=dot(v,axis)-2.1;
+    float across=abs(dot(v,vec2(axis.y,-axis.x)));
+    float beam=smoothstep(.0,3.5,ahead)*exp(-ahead*.052)*(1.-smoothstep(.55,1.,across/(1.4+.36*max(0.,ahead))));
+    emission+=lit*vec3(1.,.95,.83)*beam*1.15*(1.-smoothstep(2.,6.,level));
+  }
   float aerial=smoothstep(15.,100.,eyeHeight);
   float fog=1.-exp(-(.00039*d+.0000007*d*d)*mix(1.,.43,aerial));
-  fog=mix(fog,1.,smoothstep(690.+170.*aerial,1330.+165.*aerial,d));
+  fog=mix(fog,1.,smoothstep(690.+170.*aerial,1330.+165.*aerial,d/clarity));
 
-  gl_FragColor=vec4(mix(lit,mix(vec3(.76,.832,.915),vec3(.893,.917,.949),smoothstep(800.,1310.,d)),fog),1.);
+  shaded=vec4(mix(lit,mix(vec3(.76,.832,.915),vec3(.893,.917,.949),smoothstep(800.,1310.,d)),fog),1.);
+}
+void main(){
+  shadeSurface();
+  gl_FragColor=shaded;
+  if(mood.x+mood.y>0. && floor(vCol.a+.5)!=6.)gl_FragColor.rgb=landMood(gl_FragColor.rgb,length(relativePos));
 }
 
 #endif

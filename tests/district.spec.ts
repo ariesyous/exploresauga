@@ -5,7 +5,7 @@ test('start at the MiWay platform, tour the fare hall and walk to the new landma
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('./?visit=terminal', { waitUntil: 'commit' })
   await expect(page.locator('#hud')).toBeVisible()
-  await expect(page.locator('#total')).toHaveText('10')
+  await expect(page.locator('#total')).toHaveText('63')
   await expect(page.locator('#location')).toContainText('City Centre Transit Terminal')
   await expect(page.getByRole('button', { name: 'Walk', exact: true })).toHaveAttribute(
     'aria-pressed',

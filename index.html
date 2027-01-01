@@ -117,11 +117,14 @@
         <button
           id="collection"
           class="rim"
-          title="Discovered landmarks (L)"
-          aria-label="Discovered landmarks"
+          title="Discovered cards (L)"
+          aria-label="Discovered cards"
         >
           <i data-icon="star"></i><span id="count">0</span><span class="slash">/</span
           ><span id="total"></span>
+        </button>
+        <button id="play" class="circle rim" title="Things to do (P)" aria-label="Things to do">
+          <i data-icon="flag"></i>
         </button>
         <button
           id="camera"
@@ -210,6 +213,15 @@
       <button class="rim circle" id="home" title="Reset position" aria-label="Reset position">
         <i data-icon="reset"></i>
       </button>
+      <section id="race" class="rim" aria-label="Timed drive" hidden>
+        <div>
+          <strong id="raceTime">0:00.0</strong>
+          <span id="raceGate"></span>
+        </div>
+        <button id="raceEnd" class="circle" aria-label="End drive" title="End drive">
+          <i data-icon="close"></i>
+        </button>
+      </section>
       <button id="notice" hidden aria-live="polite"></button>
     </main>
     <dialog id="panel" class="rim" aria-labelledby="title">

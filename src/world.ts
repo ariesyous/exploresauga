@@ -2,6 +2,7 @@ import { inRing } from './spatial.ts'
 export { random, inRing } from './spatial.ts'
 import { advanceDeck, deckAt, type Bridge } from './bridges.ts'
 import { elevation, surfaceHeight } from './terrain.ts'
+import { sites } from './sites.ts'
 export type Point = [number, number]
 export type Shape = { p: Point[]; holes?: Point[][] }
 export type Building = Shape & { id: number; height: number; kind: string; name?: string }
@@ -147,10 +148,12 @@ export const storageKey = 'exploresauga.v1'
 export const clamp = (x: number, min: number, max: number) => Math.min(max, Math.max(min, x))
 export const approachAngle = (a: number, b: number, k: number) =>
   a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k
+/** Every card in the city: the City Centre landmarks, then the neighbourhoods. */
+export const cards: readonly { id: string; name: string; x: number; z: number }[] = [...landmarks, ...sites]
 export function loadProgress(value: string | null): Set<string> {
   try {
     const saved = JSON.parse(value || '[]')
-    if (Array.isArray(saved)) return new Set(landmarks.filter((l) => saved.includes(l.id)).map((l) => l.id))
+    if (Array.isArray(saved)) return new Set(cards.filter((l) => saved.includes(l.id)).map((l) => l.id))
   } catch {
     /* Ignore corrupt data. */
   }
@@ -200,12 +203,40 @@ export class World {
       if (road.width >= 3 || this.allowCrossings) this.index(road, this.tarmac, road.width / 2 + 2)
     }
   }
+  // Rebuild a tile indexed in the worker without indexing it again.
+  static restore(city: City, indexes: Pick<World, 'grid' | 'tarmac' | 'streets'>) {
+    const world = new World({ ...city, buildings: [], roads: [], surfaces: [] }, undefined, true)
+    world.city = city
+    world.grid = indexes.grid
+    world.tarmac = indexes.tarmac
+    world.streets = indexes.streets
+    return world
+  }
   onRoad(x: number, z: number, margin = 0.35) {
     for (const r of this.tarmac.get(key(x, z)) || []) {
       for (let i = 1; i < r.p.length; i++)
         if (nearEdge(x, z, r.p[i - 1], r.p[i], r.width / 2 + margin)) return true
     }
     return false
+  }
+  /** The closest indexed road within r metres that passes the test. */
+  nearestRoad(x: number, z: number, r: number, test: (road: Road) => boolean) {
+    let road: Road | undefined,
+      best = r
+    for (const candidate of this.tarmac.get(key(x, z)) || []) {
+      if (!test(candidate)) continue
+      for (let i = 1; i < candidate.p.length; i++) {
+        const [a, b] = candidate.p[i - 1],
+          [c, d] = candidate.p[i]
+        const t = clamp(((x - a) * (c - a) + (z - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2 || 1), 0, 1)
+        const gap = Math.hypot(x - a - t * (c - a), z - b - t * (d - b))
+        if (gap < best) {
+          best = gap
+          road = candidate
+        }
+      }
+    }
+    return road && { road, gap: best }
   }
   index<T extends Shape>(item: T, grid: Map<number, T[]>, r: number) {
     const xs = item.p.map((p) => p[0]),
@@ -383,19 +414,11 @@ export class Player {
       z = this.z + Math.cos(a) * ds
     let travel = Math.abs(ds)
     this.atEdge = false
-    const deck = advanceDeck(this.bridge, x, z, 1)
-    if (travel && deck !== false && this.canPark(x, z, this.facing + da, world, deck)) {
-      this.bridge = deck
-      this.x = x
-      this.z = z
-      this.facing += da
-      if (!this.autoCenter) this.yaw += da
-      this.distance += travel
-      this.stride += ds / 0.36
-    } else if (travel) {
+    if (travel && !this.roll(a, ds, da, world)) {
       const [l, b, r, t] = world.bounds
       this.atEdge = Math.min(x - l, r - x, z - b, t - z) < 2.4 || world.region?.inside(x, z) === false
-      travel = this.speed = 0
+      travel = this.scrape(a, ds, dt, world)
+      if (!travel) this.speed = 0
     }
     this.freeLook = Math.max(0, this.freeLook - dt)
     if (this.autoCenter && !this.freeLook && speed > 0.1) {
@@ -403,6 +426,44 @@ export class Player {
       this.pitch += ((this.firstPerson ? 0 : 0.032) - this.pitch) * (1 - Math.exp(-dt * 2.8))
     }
     return travel
+  }
+  // Move the car if its whole body fits, turning it by da.
+  private roll(angle: number, ds: number, da: number, world: World) {
+    const x = this.x + Math.sin(angle) * ds,
+      z = this.z + Math.cos(angle) * ds
+    const deck = advanceDeck(this.bridge, x, z, 1)
+    if (deck === false || !this.canPark(x, z, this.facing + da, world, deck)) return false
+    this.bridge = deck
+    this.x = x
+    this.z = z
+    this.facing += da
+    if (!this.autoCenter) this.yaw += da
+    this.distance += Math.abs(ds)
+    this.stride += ds / 0.36
+    return true
+  }
+  // Slide along a wall met at an angle. Each contact turns the nose toward the
+  // clear side and costs the part of the speed that was driving into the wall,
+  // so a glancing touch barely slows the car and a head-on one still stops it.
+  private scrape(angle: number, ds: number, dt: number, world: World) {
+    if (this.roll(angle, ds, 0, world)) return Math.abs(ds)
+    for (let off = 0.12; off < 1; off += 0.14)
+      for (const side of [1, -1]) {
+        const course = angle + side * off
+        // Look a car's width ahead. Without it the last few centimetres in
+        // front of a wall would read as a way around it.
+        const reach = Math.sign(ds) * 1.2
+        const u = this.x + Math.sin(course) * reach,
+          v = this.z + Math.cos(course) * reach
+        if (!this.canPark(u, v, this.facing, world)) continue
+        const along = ds * Math.cos(off)
+        for (const turn of [side * Math.min(off, dt * 2.4), 0])
+          if (this.roll(course, along, turn, world)) {
+            this.speed *= Math.cos(off) ** (dt * 60)
+            return Math.abs(along)
+          }
+      }
+    return 0
   }
   fly(dt: number, right: number, forward: number, up: number, world: World) {
     const pitch = this.followPitch ? this.pitch : 0

@@ -1,4 +1,4 @@
-import { installTerrain, type Relief } from './terrain.ts'
+import { installTerrain, type RegionalGrid, type Relief } from './terrain.ts'
 
 // See scripts/outer_terrain.py. Integrate the two signed differences as
 // integer centimetres before converting each node to floating point metres.
@@ -66,15 +66,21 @@ type Area = (typeof regionalTerrain)[number]
 const pending = new Map<string, Promise<void>>()
 const installed = new Set<string>()
 
-function load(area: Area) {
+type Source = (id: string) => Promise<Relief | RegionalGrid>
+async function download(id: string): Promise<Relief> {
+  const response = await fetch('./terrain/' + id + '.json')
+  if (!response.ok) throw new Error('Could not load terrain for ' + id)
+  return response.json()
+}
+
+function load(area: Area, source: Source) {
   const { id, x, z, side } = area
   const active = pending.get(id)
   if (active) return active
-  const task = fetch('./terrain/' + id + '.json')
-    .then(async (response) => {
-      if (!response.ok) throw new Error('Could not load terrain for ' + id)
-      const data = (await response.json()) as Relief
-      if (data.x !== x || data.z !== z || (data.rows.length - 1) * data.step !== side)
+  const task = source(id)
+    .then((data) => {
+      const count = 'rows' in data ? data.rows.length : data.size
+      if (data.x !== x || data.z !== z || (count - 1) * data.step !== side)
         throw new Error('Unexpected extent for ' + id)
       installTerrain(id, data)
       installed.add(id)
@@ -87,7 +93,7 @@ function load(area: Area) {
 // Return the affected squares, so the renderer need only replace coarse
 // ground within those squares once a download finishes. Concurrent requests
 // for streets, photo cameras and distant terrain share one download.
-export function prepareRelief(x: number, z: number, margin: number) {
+export function prepareRelief(x: number, z: number, margin: number, source: Source = download) {
   const areas = regionalTerrain.filter(
     (a) =>
       !installed.has(a.id) &&
@@ -96,5 +102,5 @@ export function prepareRelief(x: number, z: number, margin: number) {
       x - margin < a.x + a.side &&
       z - margin < a.z + a.side,
   )
-  if (areas.length) return Promise.all(areas.map(load)).then(() => areas)
+  if (areas.length) return Promise.all(areas.map((area) => load(area, source))).then(() => areas)
 }

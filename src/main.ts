@@ -1,4 +1,4 @@
-import { sites } from './district.ts'
+import { sites } from './sites.ts'
 import { localTour, walkingPose } from './region-photos.ts'
 import { Stream, loadRegion } from './stream.ts'
 import { MunicipalMap } from './municipal-map.ts'
@@ -9,6 +9,12 @@ import { Car } from './car.ts'
 import { Rider } from './rider.ts'
 import { cityWorld, CityScene } from './city.ts'
 import { HUD, initIcons } from './hud.ts'
+import { DistrictLife } from './district-life.ts'
+import { Gates } from './gates.ts'
+import { light } from './mood.ts'
+import { readSpot } from './share.ts'
+import { Stats } from './stats.ts'
+import { withinCentre } from './tiles.ts'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!
 const start = document.querySelector<HTMLButtonElement>('#start')!
@@ -33,8 +39,10 @@ async function boot() {
   const localShot = group?.find((p) => p.id === spot)
   const visit = params.get('visit') ?? (downtownPhoto ? null : (localShot?.landmark ?? spot))
   const site = index && sites.find((s) => s.id === visit)
-  const city = new CityScene(view, world, !!site)
-  if (site) city.ensureNear(site.x, site.z)
+  const shared = readSpot(centre, params.get('at'))
+  const arrival = shared ?? site
+  const city = new CityScene(view, world, !!arrival && !!index && !withinCentre(arrival.x, arrival.z))
+  if (arrival) city.ensureNear(arrival.x, arrival.z)
   const car = new Car(view)
   const rider = new Rider(view)
   const player = new Player()
@@ -44,13 +52,22 @@ async function boot() {
   if (stream) {
     hud.region = new MunicipalMap(stream, hud)
     hud.atlas.stream = stream
+    hud.count()
     hud.tour.prepare = (p) => stream.prepare(p.x, p.z)
     stream.onError = () => hud.notice('Could not load nearby streets. Retrying shortly.')
     const all = document.getElementById('allCity')!
     all.hidden = false
     all.onclick = () => hud.region?.open()
   }
-  if (visit && !(await hud.region?.visit(visit))) hud.visit(visit)
+  const life = stream && new DistrictLife(view, stream)
+  const gates = new Gates(view)
+  const stats = params.has('stats') ? new Stats(view) : undefined
+  let lake = 0,
+    shoreX = Infinity,
+    shoreZ = Infinity
+  if (shared) {
+    if (!(await hud.goTo(shared))) hud.notice('Could not open that spot. Starting downtown instead.')
+  } else if (visit && !(await hud.region?.visit(visit))) hud.visit(visit)
   let resized = true
   window.addEventListener('resize', () => {
     resized = true
@@ -75,8 +92,19 @@ async function boot() {
     // Keep collision checks close together even with slow frames.
     const steps = Math.max(1, Math.ceil(dt * 60))
     if (!hud.tour.active)
-      for (let i = 0; i < steps; i++) traveled += player.step(dt / steps, right, forward, world, brake, up)
+      for (let i = 0; i < steps; i++) {
+        traveled += player.step(dt / steps, right, forward, world, brake, up)
+        hud.play.step(dt / steps)
+      }
     stream?.update(cameraPlayer, player)
+    if (stream && Math.hypot(player.x - shoreX, player.z - shoreZ) > 15) {
+      shoreX = player.x
+      shoreZ = player.z
+      lake = stream.shore(shoreX, shoreZ)
+    }
+    hud.sound.pause(hud.tour.active || hud.panel.open)
+    hud.sound.update(player, dt, { lake, night: light(view.mood).night, traveled })
+    const settled = !stream || stream.settled
     if (!hud.tour.active) hud.update()
     // With software WebGL a single draw can occupy the CPU for seconds.
     // Let input, menus and physics continue between stationary frames.
@@ -91,7 +119,10 @@ async function boot() {
         p.mode,
         p.firstPerson,
         view.reduced,
-        stream?.tiles.size,
+        stream?.revision,
+        settled,
+        view.mood,
+        hud.play.drive?.gate,
         hud.tour.active,
         view.camera.fov,
         view.engine.getRenderWidth(),
@@ -117,12 +148,18 @@ async function boot() {
       hud.tour.active,
     )
     if (!cameraPlayer.driving && !cameraPlayer.flying) rider.update(player, dt, view.time, traveled > 0.0001)
+    life?.update(cameraPlayer, dt, hud.motion && !hud.tour.active)
+    gates.update(hud.play.drive, hud.tour.active)
     view.update(cameraPlayer, world, dt, hud.motion)
     car.update(cameraPlayer, view)
     rider.root.setEnabled(
       !cameraPlayer.driving && !cameraPlayer.flying && !player.firstPerson && view.distance > 0.75,
     )
     view.scene.render()
+    stats?.update()
+    // Tell screenshot tests when nothing else is on its way.
+    const scene = ready && settled && view.scene.isReady() ? 'settled' : 'loading'
+    if (document.documentElement.dataset.scene !== scene) document.documentElement.dataset.scene = scene
     if (gl && ready) {
       fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
       gl.flush()

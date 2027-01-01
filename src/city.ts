@@ -15,6 +15,7 @@ import { bespoke, skyline } from './skyline.ts'
 import { absolute, rail, workZone } from './hurontario.ts'
 import { parking } from './parking.ts'
 import { Matrix } from '@babylonjs/core/Maths/math.vector.js'
+import { distant, setDetail } from './mesh.ts'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import { Batch, types, sin, cos, tau, tint } from './geometry.ts'
 import { coupe as car } from './car.ts'
@@ -229,7 +230,7 @@ export class CityScene {
         b.p.reduce((sum, q) => sum + q[1], 0) / n,
       )
     }
-    this.exchange = view.mesh(drape(exchange), 'Exchange District')
+    this.exchange = view.mesh(drape(exchange), 'Exchange District', true, true)
     this.chunk(this.exchange, false)
     terminal(group(295, 670, 'building'), world)
     campus(group(10, 655, 'building'), world)
@@ -241,9 +242,9 @@ export class CityScene {
     ] as const) {
       const batch = new Batch()
       build(batch, world, civicGlass)
-      this.chunk(view.mesh(drape(batch), label), false)
+      this.chunk(view.mesh(drape(batch), label, true, true), false)
     }
-    this.chunk(drape(civicGlass).mesh('City Hall and Living Arts glazing', view.scene, view.glazing), false)
+    this.chunk(view.glass(drape(civicGlass), 'City Hall and Living Arts glazing'), false)
     const shops = new Batch()
     speck(world, group, shops)
     parking(world, group)
@@ -252,7 +253,7 @@ export class CityScene {
     office55(group(730, 150, 'building'), world)
     embankment(group(857, 72, 'building'), world)
     absolute(group(948, 65, 'building'), world, shops)
-    this.chunk(drape(shops).mesh('Hurontario glazing', view.scene, view.glazing), false)
+    this.chunk(view.glass(drape(shops), 'Hurontario glazing'), false)
     rail(group(897, 100, 'building'), world)
     workZone(group(897, 100, 'building'), world)
     const junctions = new Batch()
@@ -395,7 +396,7 @@ export class CityScene {
               : key.startsWith('parking:')
                 ? 'parking'
                 : 'buildings'
-        this.chunk(view.mesh(drape(groupBatch), label, cast), false)
+        this.chunk(view.mesh(drape(groupBatch), label, cast, cast), false)
       }
     for (const [key, all] of placements) {
       const id = key.split(':')[0]
@@ -423,9 +424,8 @@ export class CityScene {
       const g = new Batch()
       const glazing = new Batch()
       fn(g, world, glazing)
-      if (glazing.indices.length)
-        this.chunk(drape(glazing).mesh(label + ' glass', view.scene, view.glazing), false)
-      this.chunk(view.mesh(drape(g), label), false)
+      if (glazing.indices.length) this.chunk(view.glass(drape(glazing), label + ' glass'), false)
+      this.chunk(view.mesh(drape(g), label, true, true), false)
     }
     const twin = new Batch()
     towers(twin, 948, 24, 175.6, 56)
@@ -660,7 +660,9 @@ export class CityScene {
           small ? 260 : 480,
           altitude * (g.detail ? 0.8 : g.mesh.name === 'parking' ? 3 : 2.3),
         )
-        g.mesh.setEnabled(Math.hypot(g.x - x, g.z - z) < range + extra + g.radius)
+        const distance = Math.hypot(g.x - x, g.z - z) - g.radius
+        g.mesh.setEnabled(distance < range + extra)
+        setDetail(g.mesh, distant(distance, altitude, small))
       }
       this.lastAltitude = altitude
       this.lastX = x
