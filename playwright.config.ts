@@ -8,6 +8,9 @@ export default defineConfig({
   testMatch: '*.spec.ts',
   timeout: 420_000,
   expect: { timeout: 80_000 },
+  // One reference picture per view. They come from the pinned Chromium with
+  // software rendering, which draws the same on every computer.
+  snapshotPathTemplate: '{testDir}/views/{arg}{ext}',
   workers: 1,
   webServer: live
     ? undefined

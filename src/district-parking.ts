@@ -1,5 +1,5 @@
 import { type Batch } from './geometry.ts'
-import { neighbourhoods } from './neighbourhoods.ts'
+import { sites } from './sites.ts'
 import { parked } from './parking.ts'
 import { inRing, random, type Obstacle, type Point, type World } from './world.ts'
 
@@ -8,7 +8,7 @@ type Stall = { x: number; z: number; u: number; v: number; seed: number; distanc
 // bay against its aisle and lot. Both levels expire when the tile is unloaded.
 const checked = new WeakMap<World, WeakMap<Point, Int8Array>>()
 const signs = [-1, 1]
-const clear = neighbourhoods.flatMap((site) =>
+const clear = sites.flatMap((site) =>
   [0, 5, 10].map((d): Point => [site.x + d * Math.sin(site.yaw), site.z + d * Math.cos(site.yaw)]),
 )
 

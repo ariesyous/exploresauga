@@ -1,0 +1,7 @@
+/* Compare the city alone. Interface changes have their own tests. */
+#tour,
+.viewLabel,
+.viewCaption,
+#zoom {
+  visibility: hidden !important;
+}

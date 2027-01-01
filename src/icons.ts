@@ -25,6 +25,8 @@ const paths = {
   mouse: '<rect x="5" y="1.5" width="14" height="21" rx="7"/><path d="M12 6v4"/>',
   star: '<path d="m12 2.2 3.2 6 6.8 1.1-4.9 4.8 1.1 6.9-6.2-3.1L5.8 21l1.1-6.9L2 9.3l6.8-1.1z" fill="currentColor" stroke-width="1.5"/>',
   eye: '<path d="M1 12S5 5 12 5s11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/>',
+  flag: '<path d="M5 22V3m0 1c5-3 9 3 15 0v10c-6 3-10-3-15 0"/>',
+  share: '<path d="M12 15V2m-5 5 5-5 5 5M4 12v9h16v-9"/>',
   compass: '<path d="m21 2-6.6 19-3-8-8.2-3.4Z" fill="currentColor"/>',
 }
 export type Icon = keyof typeof paths

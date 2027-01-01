@@ -27,34 +27,11 @@ import { airportAccess } from './airport-access.ts'
 import { driveways } from './driveways.ts'
 import { airport } from './airport.ts'
 import { neighbourhoods } from './neighbourhoods.ts'
+import { downtown, tileKey, type Index, type Tile } from './tiles.ts'
 
-export type Site = {
-  id: string
-  name: string
-  x: number
-  z: number
-  yaw: number
-  pitch: number
-  fact: string
-  skip?: number[]
-  onDeck?: boolean
-  deckName?: string
-  custom?: Set<number>
-  build: (g: Batch, world: World, glazing?: Batch) => void
-}
-export const sites: readonly Site[] = neighbourhoods
-export type Tile = Pick<City, 'buildings' | 'surfaces' | 'roads'>
-export type Index = {
-  tiles: string[]
-  roads: Road[]
-  surfaces?: City['surfaces']
-  coast?: City['surfaces'][number]
-  boundary: Point[]
-  runways?: Parameters<typeof airport>[2]
-}
-export const tileKey = (x: number, z: number) => Math.floor(x / 1000) + '_' + Math.floor(z / 1000)
-export const downtown = (x: number, z: number) => x >= -1020 && x <= 1380 && z >= -1100 && z <= 1300
-export const withinCentre = (x: number, z: number) => x >= -820 && x <= 1180 && z >= -900 && z <= 1100
+export type { Index, Tile } from './tiles.ts'
+export { tileKey, downtown, withinCentre } from './tiles.ts'
+export const sites = neighbourhoods
 
 // Low-rise residential footprints keep their surveyed perimeter. Fit a pitched
 // roof to simple plans, using the longest eave to orient the ridge.
@@ -284,7 +261,7 @@ export function modelTile(key: string, tile: Tile, index: Index, central: World)
   if (weston) maltonGO(features, world, ix, iz, glazing)
   if (key === '9_6') pearsonSatellite(features, world)
   pearsonStructures(features, world, ix, iz)
-  for (const s of locations) s.build(features, world, glazing)
+  for (const s of locations) s.build?.(features, world, glazing)
   const decks = regionalBridges
     .filter((b) => !isPearson(b) && tileKey(b.x, b.z) === key)
     .map((bridge) => {

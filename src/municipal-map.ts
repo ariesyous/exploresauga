@@ -1,21 +1,22 @@
 import { arrivalDeck } from './world.ts'
 import { regionPhotos, localTour } from './region-photos.ts'
-import { sites, type Site, withinCentre } from './district.ts'
+import { sites, type Place } from './sites.ts'
+import { withinCentre } from './tiles.ts'
 import { type Point } from './world.ts'
 import type { Stream } from './stream.ts'
 import type { HUD } from './hud.ts'
 import { icon } from './icons.ts'
 import { streetView } from './photos.ts'
 
-const center: Site = {
+const center: Place = {
   id: 'downtown',
   name: 'City Centre',
+  area: 'City Centre',
   x: 303,
   z: 202,
   yaw: 0,
   pitch: -0.22,
   fact: 'Start at the glass atrium of Square One or open the detailed City Centre map.',
-  build() {},
 }
 const stops = [center, ...sites]
 
@@ -68,6 +69,30 @@ export class MunicipalMap {
     if (!place) return false
     this.open(stops.indexOf(place))
     return true
+  }
+  // The star to follow: the closest card still to be found. City Centre has
+  // its own landmarks until all of them are collected.
+  target(anywhere = false) {
+    const { player, lock, found } = this.hud
+    if (!anywhere && (lock || withinCentre(player.x, player.z))) return
+    let best: Place | undefined,
+      distance = Infinity
+    for (const site of sites) {
+      const d = Math.hypot(site.x - player.x, site.z - player.z)
+      if (d >= distance || found.has(site.id)) continue
+      distance = d
+      best = site
+    }
+    return best ?? this.nearest()
+  }
+  showTarget() {
+    const place = this.target(this.hud.tracking < 0)
+    if (!place) return false
+    this.open(stops.indexOf(place))
+    return true
+  }
+  show(id: string) {
+    this.open(stops.findIndex((s) => s.id === id))
   }
   point(x: number, z: number): Point {
     return [475 + (x - this.cx) * this.scale, 475 - (z - this.cz) * this.scale]
@@ -165,7 +190,7 @@ export class MunicipalMap {
       g.strokeStyle = '#101f28'
       g.lineWidth = 4
       g.stroke()
-      g.fillStyle = i === selected ? '#54f0ce' : '#edfafb'
+      g.fillStyle = i === selected ? '#54f0ce' : this.hud.found.has(site.id) ? '#ffce53' : '#edfafb'
       g.fill()
       g.fillStyle = '#10212b'
       g.font = '800 25px Inter'
@@ -217,23 +242,25 @@ export class MunicipalMap {
     const list = stops
       .map(
         (site, i) =>
-          `<button class="place" data-site="${site.id}"><span class="medal">${i || 'C'}</span><span>${site.name}</span></button>`,
+          `<button class="place" data-site="${site.id}"><span class="medal${h.found.has(site.id) ? ' found' : ''}">${i || 'C'}</span><span>${site.name}</span></button>`,
       )
       .join('')
     h.open(
       'map',
       'Mississauga',
       `<div class="mapBody citywide"><div class="cityChart"><canvas id="atlas" width="950" height="950" aria-label="Mississauga destinations"></canvas>
-      <small>Choose a destination or select a spot on the map to fly there.</small>
+      <small>Choose a destination or select a spot on the map to fly there. Gold pins are cards you have found.</small>
       <small><a id="localStreet" target="_blank" rel="noopener noreferrer" href="${streetView(h.world.city, custom ? { ...center, x: custom[0], z: custom[1], pitch: 0 } : (s ?? h.player))}">Open in Google Street View ↗</a> · Coverage varies</small></div>
       <div class="cityOptions">${card || `<div class="places">${list}</div>`}
-      <button class="viewPlace switchMap" id="centralMap"><i>${icon('star')}</i>City Centre landmarks</button></div>
+      <button class="viewPlace switchMap" id="centralMap"><i>${icon('star')}</i>City Centre landmarks</button>
+      <button class="viewPlace" id="share"><i>${icon('share')}</i>Share your current spot</button></div>
       </div>`,
     )
     const back = document.getElementById('returnToCity')
     if (back) back.onclick = () => this.open()
     const canvas = h.content.querySelector<HTMLCanvasElement>('#atlas')!
     this.draw(canvas, selected, custom)
+    document.getElementById('share')!.onclick = () => h.share()
     document.getElementById('centralMap')!.onclick = () => h.places(true, -1, true)
     h.content
       .querySelectorAll<HTMLButtonElement>('.place')
@@ -273,7 +300,7 @@ export class MunicipalMap {
       if (matchMedia('(max-width:760px)').matches) button.scrollIntoView({ block: 'nearest' })
     }
   }
-  async travel(s: Site, fly = false, button?: HTMLElement) {
+  async travel(s: Place, fly = false, button?: HTMLElement) {
     if (this.travelling) return false
     this.travelling = true
     const h = this.hud,

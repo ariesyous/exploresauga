@@ -1,6 +1,7 @@
 import type { Stream } from './stream.ts'
 import { landmarks, type City, type Player, type Point } from './world.ts'
 import { isPath } from './streets.ts'
+import { sites } from './sites.ts'
 
 const ink = '#0a151d'
 const tau = Math.PI * 2
@@ -55,6 +56,7 @@ export class Atlas {
   player: Player
   found: Set<string>
   lastDraw = 0
+  route?: Point[]
   constructor(city: City, player: Player, found: Set<string>) {
     this.city = city
     this.player = player
@@ -187,6 +189,20 @@ export class Atlas {
           }
         }
     }
+    if (this.route && !overview) {
+      line(
+        g,
+        this.route.map(([x, z]) => map(x, z)),
+      )
+      for (const [width, style] of [
+        [13, ink],
+        [8, '#ffce53'],
+      ] as const) {
+        g.lineWidth = width
+        g.strokeStyle = style
+        g.stroke()
+      }
+    }
     const [px, py] = map(p.x, p.z)
     if (tracking >= 0) {
       const l = landmarks[tracking]
@@ -230,6 +246,11 @@ export class Atlas {
         g.fillText(String(i + 1), x, y + 1)
       } else star(g, x, y, 21, this.found.has(l.id))
     })
+    if (!overview && this.stream)
+      for (const s of sites) {
+        const [x, y] = map(s.x, s.z)
+        if (Math.hypot(x - half, y - half) < half - 21) star(g, x, y, 18, this.found.has(s.id))
+      }
     g.save()
     g.translate(px, py)
     g.rotate(p.facing - yaw)

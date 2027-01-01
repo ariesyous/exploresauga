@@ -165,6 +165,27 @@ test('bonnet stops before an obstacle, reverse frees it, changing to a car requi
   assert.ok(p.switchTo(3, w))
 })
 
+test('a glancing touch slides the car along a wall, turns it parallel and keeps most of its speed', () => {
+  for (const dt of [1 / 60, 1 / 120]) {
+    const w = new World({ ...city, roads: [], buildings: [], surfaces: [] })
+    // A long wall just north of the lane, met at 14 degrees.
+    w.block(start.x + 60, start.z + 6, 200, 1)
+    const p = new Player()
+    p.facing = p.yaw = Math.PI / 2 - 0.25
+    let slowest = Infinity,
+      touched = false
+    for (let i = 0; i < 5 / dt; i++) {
+      p.step(dt, 0, 1, w)
+      assert.ok(p.canPark(p.x, p.z, p.facing, w))
+      if (p.z > start.z + 4.1) touched = true
+      if (touched) slowest = Math.min(slowest, p.speed)
+    }
+    assert.ok(touched && p.x > start.x + 35, `slid to ${p.x - start.x}`)
+    assert.ok(slowest > 3, `slowest ${slowest}`)
+    assert.ok(Math.abs(p.facing - Math.PI / 2) < 0.13, `heading ${p.facing}`)
+  }
+})
+
 test('Square One wings, doors, Hurontario transit alignments and the Absolute parking lot are present', () => {
   assert.equal(city.mallParts.length, 26)
   assert.deepEqual([...new Set(city.entrances.map((d) => d.number))].sort(), [1, 3, 7, 8, 9])

@@ -29,8 +29,10 @@ void main(){
     model=world*mat4(world0,world1,world2,world3);
   #endif
   vec4 p=model*vec4(position,1.);
-  if(color.a==11.) p.z+=.17*uv.x*sin(4.*time-3.6*p.x+p.y);
-  vCol=color;
+  // Four bytes per colour. The last one is the surface finish.
+  float finish=floor(color.a*255.+.5);
+  if(finish==11.) p.z+=.17*uv.x*sin(4.*time-3.6*p.x+p.y);
+  vCol=vec4(color.rgb,finish);
   tex=uv;
   #ifdef DEPTH_PASS
     gl_Position=viewProjection*p;
@@ -42,7 +44,7 @@ void main(){
     gl_Position=projection*vec4(mat3(view)*relativePos,1.);
     level=aboveGround;
     light=(sunVP*p).xyz*.5+.5;
-    if(color.a==12.||color.a==13.){
+    if(finish==12.||finish==13.){
       vec3 n=vec3(uv,1.-abs(uv.x)-abs(uv.y));
       n.xy+=mix(vec2(1.),vec2(-1.),step(vec2(0.),n.xy))*max(0.,-n.z);
       smoothN=mat3(model)*normalize(n);

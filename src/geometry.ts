@@ -1,6 +1,3 @@
-import { Mesh } from '@babylonjs/core/Meshes/mesh.js'
-import type { Scene } from '@babylonjs/core/scene.js'
-import type { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial.js'
 import earcut from 'earcut'
 import type { Point, Shape } from './world.ts'
 
@@ -269,26 +266,150 @@ export class Batch {
       prev = next
     }
   }
-  mesh(name: string, scene: Scene, mat: ShaderMaterial) {
-    const mesh = new Mesh(name, scene)
-    const above = this.aboveGround ?? new Float32Array(this.positions.length / 3)
-    if (!this.aboveGround) for (let i = 0; i < above.length; i++) above[i] = this.positions[3 * i + 1]
-    // Babylon initializes Geometry through VertexData on the first call.
-    // That path accepts standard attributes only. Create positions before
-    // uploading our per-vertex height for foundations, windows and haze.
-    mesh.setVerticesData('position', new Float32Array(this.positions), false, 3)
-    mesh.setVerticesData('aboveGround', above, false, 1)
-    mesh.setVerticesData('color', new Float32Array(this.colors), false, 4)
-    mesh.setVerticesData('uv', new Float32Array(this.uv), false, 2)
-    mesh.setIndices(this.indices)
-    mesh.material = mat
-    mesh.isPickable = false
+  // Hand the finished triangles over as typed arrays and empty the batch.
+  take(): Solid {
+    const { positions, colors, uv, indices } = this
+    const count = positions.length / 3
+    let above = this.aboveGround
+    if (!above) {
+      above = new Float32Array(count)
+      for (let i = 0; i < count; i++) above[i] = positions[3 * i + 1]
+    }
+    const solid = {
+      positions: new Float32Array(positions),
+      above,
+      colors: packColors(colors),
+      uv: new Float32Array(uv),
+      indices: count > 65535 ? new Uint32Array(indices) : new Uint16Array(indices),
+      coarse: indices.length,
+    }
     this.aboveGround = undefined
     this.foundations = []
     this.positions = []
     this.indices = []
     this.colors = []
     this.uv = []
-    return mesh
+    return solid
   }
+}
+
+// Geometry ready for the graphics card. Plain arrays of numbers can move
+// between the tile worker and the page without copying.
+export type Solid = {
+  positions: Float32Array
+  above: Float32Array
+  colors: Uint8Array
+  uv: Float32Array
+  indices: Uint16Array | Uint32Array
+  /** Indices to draw from far away. Railings, mullions and wires follow them. */
+  coarse: number
+}
+
+// Every colour is one of 256 levels and every finish is a small integer, so a
+// byte per channel is exact. It takes a quarter of the memory of a float.
+// Signs keep their number in red. Numbers past 255 carry over into green.
+function packColors(colors: number[]) {
+  const bytes = new Uint8Array(colors.length)
+  for (let i = 0; i < colors.length; i += 4) {
+    const red = Math.round(colors[i] * 255)
+    bytes[i] = red & 255
+    bytes[i + 1] = Math.round(colors[i + 1] * 255) + (red >> 8)
+    bytes[i + 2] = Math.round(colors[i + 2] * 255)
+    bytes[i + 3] = colors[i + 3]
+  }
+  return bytes
+}
+
+// A sliver narrower than this covers less than a pixel from across a park.
+const sliver = 0.22
+export function isSliver(p: ArrayLike<number>, a: number, b: number, c: number) {
+  const ux = p[3 * b] - p[3 * a],
+    uy = p[3 * b + 1] - p[3 * a + 1],
+    uz = p[3 * b + 2] - p[3 * a + 2]
+  const vx = p[3 * c] - p[3 * a],
+    vy = p[3 * c + 1] - p[3 * a + 1],
+    vz = p[3 * c + 2] - p[3 * a + 2]
+  const nx = uy * vz - uz * vy,
+    ny = uz * vx - ux * vz,
+    nz = ux * vy - uy * vx
+  const longest = Math.max(
+    ux * ux + uy * uy + uz * uz,
+    vx * vx + vy * vy + vz * vz,
+    (ux - vx) ** 2 + (uy - vy) ** 2 + (uz - vz) ** 2,
+  )
+  return nx * nx + ny * ny + nz * nz < longest * sliver * sliver
+}
+
+// Draw the broad surfaces first, then the slivers. Both halves keep their
+// original order, so paint and trim at the same depth resolve as before.
+export function coarseFirst(solid: Solid) {
+  const { positions, indices } = solid
+  const fine: number[] = []
+  let n = 0
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = indices[i],
+      b = indices[i + 1],
+      c = indices[i + 2]
+    if (isSliver(positions, a, b, c)) fine.push(a, b, c)
+    else {
+      indices[n++] = a
+      indices[n++] = b
+      indices[n++] = c
+    }
+  }
+  indices.set(fine, n)
+  solid.coarse = n
+  return solid
+}
+
+// Cut a square of ground or city into smaller squares. The renderer skips the
+// pieces behind the camera and beyond the haze. Triangles are never clipped.
+export function partition(g: Batch, x: number, z: number, side: number, cells: number) {
+  const solid = g.take()
+  const { positions: p, indices } = solid
+  const cellOf = (v: number, start: number) =>
+    Math.min(cells - 1, Math.max(0, Math.floor(((v - start) / side) * cells)))
+  const lists: number[][] = Array.from({ length: cells * cells }, () => [])
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = 3 * indices[i],
+      b = 3 * indices[i + 1],
+      c = 3 * indices[i + 2]
+    const u = cellOf((p[a] + p[b] + p[c]) / 3, x),
+      v = cellOf((p[a + 2] + p[b + 2] + p[c + 2]) / 3, z)
+    lists[u * cells + v].push(indices[i], indices[i + 1], indices[i + 2])
+  }
+  const remap = new Int32Array(p.length / 3)
+  const out: Solid[] = []
+  for (const list of lists) {
+    if (!list.length) continue
+    remap.fill(-1)
+    const used: number[] = []
+    for (let i = 0; i < list.length; i++) {
+      const k = list[i]
+      if (remap[k] < 0) {
+        remap[k] = used.length
+        used.push(k)
+      }
+      list[i] = remap[k]
+    }
+    const n = used.length
+    const part: Solid = {
+      positions: new Float32Array(3 * n),
+      above: new Float32Array(n),
+      colors: new Uint8Array(4 * n),
+      uv: new Float32Array(2 * n),
+      indices: n > 65535 ? new Uint32Array(list) : new Uint16Array(list),
+      coarse: list.length,
+    }
+    for (let i = 0; i < n; i++) {
+      const k = used[i]
+      for (let j = 0; j < 3; j++) part.positions[3 * i + j] = p[3 * k + j]
+      for (let j = 0; j < 4; j++) part.colors[4 * i + j] = solid.colors[4 * k + j]
+      part.uv[2 * i] = solid.uv[2 * k]
+      part.uv[2 * i + 1] = solid.uv[2 * k + 1]
+      part.above[i] = solid.above[k]
+    }
+    out.push(part)
+  }
+  return out
 }
